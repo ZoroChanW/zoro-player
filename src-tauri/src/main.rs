@@ -387,6 +387,39 @@ fn set_tray_tooltip(app: AppHandle, text: String) {
     }
 }
 
+/// Audio files passed on the command line (double-click in Explorer / "Open with").
+struct OpenArgs(Mutex<Vec<String>>);
+
+fn audio_args<I: IntoIterator<Item = String>>(args: I) -> Vec<String> {
+    args.into_iter()
+        .filter(|a| !a.starts_with('-'))
+        .filter(|a| {
+            let p = Path::new(a);
+            p.is_file() && library::is_audio(p)
+        })
+        .collect()
+}
+
+/// Hands the UI the files the app was launched with (once).
+#[tauri::command]
+fn take_open_paths(app: AppHandle) -> Vec<String> {
+    std::mem::take(&mut *app.state::<OpenArgs>().0.lock().unwrap())
+}
+
+/// Registers Zoro Player as an "Open with" candidate for audio files (current user only) and
+/// opens Windows' Default apps page, where the person picks it as the default.
+#[tauri::command]
+async fn register_file_types() -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        tauri::async_runtime::spawn_blocking(|| smtc::register_file_types()).await.map_err(|e| e.to_string())?
+    }
+    #[cfg(not(windows))]
+    {
+        Err("Windows only".into())
+    }
+}
+
 struct PendingUpdate(Mutex<Option<tauri_plugin_updater::Update>>);
 
 #[derive(serde::Serialize)]
@@ -517,9 +550,14 @@ fn main() {
     smtc::set_app_id();
     tauri::Builder::default()
         // must be the first plugin: a second launch just brings the running app forward
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+        .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
             show_main(app);
+            let files = audio_args(args.into_iter().skip(1));
+            if !files.is_empty() {
+                let _ = app.emit("zp-open", files);
+            }
         }))
+        .manage(OpenArgs(Mutex::new(audio_args(std::env::args().skip(1)))))
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(PendingUpdate(Mutex::new(None)))
         .manage(SmtcTx(Mutex::new(None)))
@@ -614,6 +652,8 @@ fn main() {
             set_tray_tooltip,
             smtc_update,
             app_version,
+            take_open_paths,
+            register_file_types,
             check_update,
             install_update
         ])

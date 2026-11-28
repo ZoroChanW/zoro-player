@@ -389,8 +389,10 @@ function renderFolders() {
 let scanning = false;
 function setScanning(v) { scanning = v; $('#scanning').hidden = !v; $('#empty').hidden = st.lib.length > 0 || v; }
 let scanBusy = false, scanAgain = false;
+const opened = [];                                  // files opened from Explorer / "Open with" (this session only)
+const allPaths = () => [...folders, ...files, ...opened];
 async function rescan(opt = {}) {
-  const paths = [...folders, ...files];
+  const paths = allPaths();
   syncWatch();
   if (!paths.length) { swapLib([]); afterLibChange(); return; }
   if (scanBusy) { scanAgain = true; return; }
@@ -458,6 +460,29 @@ async function addFiles() {
   toast(T('{n} فایل اضافه شد', { n: fa(arr.length) }));
 }
 const AUDIO_RE = /\.(mp3|flac|wav|ogg|oga|opus|m4a|aac|weba|webm|wma|ape|wv|aif|aiff|aifc|caf|mka|mpc|tta)$/i;
+/* double-click in Explorer / "Open with": play the file(s) right away */
+let openBuf = [], openT = 0;
+function queueOpen(paths) {
+  openBuf.push(...paths); clearTimeout(openT);
+  openT = setTimeout(() => { const p = openBuf; openBuf = []; openFromOS(p); }, 300);   // Explorer may start one process per selected file
+}
+async function openFromOS(paths) {
+  const kinds = await invoke('path_kinds', { paths });
+  const list = [], seen = new Set();
+  kinds.forEach(k => { const n = normPath(k.path); if (!k.is_dir && AUDIO_RE.test(k.path) && !seen.has(n)) { seen.add(n); list.push(k.path); } });
+  if (!list.length) { toast(T('این فایل قابل‌پخش نیست')); return; }
+  if (list.some(p => excluded.delete(p))) store.set('excluded', [...excluded]);
+  const find = p => st.lib.findIndex(t => normPath(t.path) === normPath(p));
+  if (list.some(p => find(p) < 0)) {
+    list.forEach(p => { if (find(p) < 0 && !opened.some(o => normPath(o) === normPath(p))) opened.push(p); });
+    await rescan({ quiet: true });
+    for (let n = 0; n < 40 && list.some(p => find(p) < 0); n++) await new Promise(r => setTimeout(r, 250));   // a scan may already be running
+  }
+  const idxs = list.map(find).filter(i => i >= 0);
+  if (!idxs.length) { toast(T('این فایل قابل‌پخش نیست')); return; }
+  await playFrom(idxs[0], idxs);
+}
+listen('zp-open', e => { if (Array.isArray(e.payload)) queueOpen(e.payload); });
 async function addPaths(paths) {
   if (!paths.length) return;
   const kinds = await invoke('path_kinds', { paths });
@@ -1358,7 +1383,7 @@ async function init() {
   });
 
   // show the cached library instantly, then refresh from disk in the background
-  const startPaths = [...folders, ...files];
+  const startPaths = allPaths();
   if (startPaths.length) {
     try {
       const cached = (await invoke('cached_library', { paths: startPaths })).filter(t => !excluded.has(t.path));
@@ -1373,6 +1398,7 @@ async function init() {
     if (i >= 0) await playIndex(i, { autoplay: false, startAt: last.t || 0, rebuild: true });
   }
   if (S.widgetAuto) toggleWidget();
+  try { const op = await invoke('take_open_paths'); if (op && op.length) queueOpen(op); } catch { /* ignore */ }
 }
 const nTracks = n => T('{n} آهنگ', { n: fa(n) });
 window.ZP = {

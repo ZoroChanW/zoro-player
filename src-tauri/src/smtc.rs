@@ -25,6 +25,7 @@ mod imp {
     #[link(name = "shell32")]
     extern "system" {
         fn SetCurrentProcessExplicitAppUserModelID(app_id: *const u16) -> i32;
+        fn SHChangeNotify(event: i32, flags: u32, item1: *const std::ffi::c_void, item2: *const std::ffi::c_void);
     }
 
     /// Must run before any window is created.
@@ -54,6 +55,62 @@ mod imp {
         if !exe.is_empty() {
             run(&["add", &key, "/v", "IconUri", "/t", "REG_SZ", "/d", &exe, "/f"]);
         }
+    }
+
+    const ASSOC_EXTS: &[&str] = &["mp3", "flac", "wav", "ogg", "oga", "opus", "m4a", "aac", "wma", "ape", "wv", "aif", "aiff", "aifc", "caf", "mka", "mpc", "tta"];
+
+    fn reg_esc(s: &str) -> String {
+        s.replace('\\', "\\\\").replace('"', "\\\"")
+    }
+
+    /// Per-user "Open with" registration + Default apps capabilities, imported with one `reg import`.
+    pub fn register_file_types() -> Result<(), String> {
+        use std::os::windows::process::CommandExt;
+        let exe = std::env::current_exe().map_err(|e| e.to_string())?.display().to_string();
+        let (prog, cap) = ("ZoroPlayer.Audio", "Software\\ZoroPlayer\\Capabilities");
+        let mut r = String::from("Windows Registry Editor Version 5.00\r\n\r\n");
+        let mut sec = |path: &str, kv: &[(&str, String)]| {
+            r.push_str(&format!("[HKEY_CURRENT_USER\\{}]\r\n", path));
+            for (k, v) in kv {
+                let name = if k.is_empty() { "@".to_string() } else { format!("\"{}\"", reg_esc(k)) };
+                r.push_str(&format!("{}=\"{}\"\r\n", name, reg_esc(v)));
+            }
+            r.push_str("\r\n");
+        };
+        sec(&format!("Software\\Classes\\{}", prog), &[("", "Zoro Player audio file".into())]);
+        sec(&format!("Software\\Classes\\{}\\DefaultIcon", prog), &[("", format!("\"{}\",0", exe))]);
+        sec(&format!("Software\\Classes\\{}\\shell\\open\\command", prog), &[("", format!("\"{}\" \"%1\"", exe))]);
+        for e in ASSOC_EXTS {
+            sec(&format!("Software\\Classes\\.{}\\OpenWithProgids", e), &[(prog, String::new())]);
+        }
+        sec(cap, &[("ApplicationName", "Zoro Player".into()), ("ApplicationDescription", "Zoro Player music player".into())]);
+        let assoc: Vec<(String, String)> = ASSOC_EXTS.iter().map(|e| (format!(".{}", e), prog.to_string())).collect();
+        let kv: Vec<(&str, String)> = assoc.iter().map(|(k, v)| (k.as_str(), v.clone())).collect();
+        sec(&format!("{}\\FileAssociations", cap), &kv);
+        sec("Software\\RegisteredApplications", &[("ZoroPlayer", cap.to_string())]);
+
+        // reg.exe wants UTF-16LE with BOM for non-ASCII paths
+        let mut bytes: Vec<u8> = vec![0xFF, 0xFE];
+        for u in r.encode_utf16() {
+            bytes.extend_from_slice(&u.to_le_bytes());
+        }
+        let file = std::env::temp_dir().join("zoro-player-assoc.reg");
+        std::fs::write(&file, bytes).map_err(|e| e.to_string())?;
+        let st = std::process::Command::new("reg")
+            .arg("import")
+            .arg(&file)
+            .creation_flags(0x0800_0000)
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .status()
+            .map_err(|e| e.to_string())?;
+        let _ = std::fs::remove_file(&file);
+        if !st.success() {
+            return Err("reg import failed".into());
+        }
+        unsafe { SHChangeNotify(0x0800_0000, 0, std::ptr::null(), std::ptr::null()) };   // SHCNE_ASSOCCHANGED
+        let _ = std::process::Command::new("explorer.exe").arg("ms-settings:defaultapps").creation_flags(0x0800_0000).spawn();
+        Ok(())
     }
 
     pub fn start(app: AppHandle, hwnd: isize) -> Sender<Msg> {
@@ -116,6 +173,8 @@ mod imp {
     }
 }
 
+#[cfg(windows)]
+pub use imp::register_file_types;
 pub use imp::{set_app_id, start};
 
 /// souvlaki (Windows) strips a leading "file://" and opens the rest as a plain

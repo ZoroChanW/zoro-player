@@ -299,6 +299,10 @@ function openModal({ title, body, buttons = [], wide = false, dismiss = true, on
   });
 }
 Z.openModal = openModal; Z.closeModal = closeModal;
+on($('#btnAssoc'), 'click', async () => {
+  try { await invoke('register_file_types'); toast(T('ثبت شد؛ توی صفحهٔ Default apps، Zoro Player رو انتخاب کن')); }
+  catch (e) { toast(T('ثبت انجام نشد: {e}', { e })); }
+});
 on(modal, 'mousedown', e => { downOnBackdrop = e.target === modal; });
 on(modal, 'mouseup', e => { if (downOnBackdrop && e.target === modal && modalState && modalState.dismiss) closeModal(null); downOnBackdrop = false; });
 on($('#dlgX'), 'click', () => { if (modalState && modalState.dismiss) closeModal(null); });
