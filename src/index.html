@@ -2,7 +2,7 @@
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Zoro Player</title>
   <link rel="stylesheet" href="schemes.css">
   <link rel="stylesheet" href="style.css">
@@ -53,6 +53,7 @@
     </div>
     <div class="tb-actions">
       <button class="tb-btn upd" id="btnUpdate" hidden title="به‌روزرسانی"><span>&uarr; <b id="updBadge"></b></span></button>
+      <button class="tb-btn mob-only" id="btnView" title="نمای پخش"><span>در حال پخش</span></button>
       <button class="tb-btn" id="btnSpotify" title="Spotify" hidden><span>Spotify</span></button>
       <button class="tb-btn" id="btnLib" title="کتابخانه (L)"><span>کتابخانه</span></button>
       <button class="tb-btn" id="btnQueue" title="صف پخش (Q)"><span>صف</span></button>
@@ -505,7 +506,8 @@
 </div>
 <div id="toast" role="status"></div>
 
-<script src="i18n.js"></script>
+<script>try{var m=/Android|iPhone|iPad/i.test(navigator.userAgent)||innerWidth<760;if(m){document.documentElement.classList.add("mobile");if(/Android/i.test(navigator.userAgent))document.documentElement.classList.add("android")}}catch(e){}</script>
+  <script src="i18n.js"></script>
 <script src="app.js"></script>
 <script src="stats.js"></script>
 <script src="features.js"></script>

@@ -467,7 +467,20 @@ function afterLibChange() {
   renderList(); renderFolders(); updateStatus();
   document.dispatchEvent(new CustomEvent('zp:lib'));
 }
+const IS_ANDROID = document.documentElement.classList.contains('android');
+/* Android has no folder picker: scan the device's standard media folders (needs the audio permission) */
+async function addDeviceMusic(quiet) {
+  const roots = await invoke('device_music_roots').catch(() => []);
+  if (!roots.length) { if (!quiet) toast(T('پوشهٔ آهنگی روی گوشی پیدا نشد')); return 0; }
+  let added = false;
+  roots.forEach(r => { if (!folders.some(f => normPath(f) === normPath(r))) { folders.push(r); added = true; } });
+  if (added) store.set('folders', folders);
+  await rescan({ quiet: !!quiet });
+  if (!quiet) toast(st.lib.length ? T('{n} آهنگ پیدا شد', { n: fa(st.lib.length) }) : T('آهنگی پیدا نشد؛ اجازهٔ دسترسی به آهنگ‌ها رو توی تنظیمات گوشی بده'));
+  return st.lib.length;
+}
 async function addFolder() {
+  if (IS_ANDROID) { await addDeviceMusic(false); return; }
   const p = await invoke('pick_folder');
   if (!p) return;
   if (!folders.some(f => normPath(f) === normPath(p))) { folders.push(p); store.set('folders', folders); }
@@ -1223,6 +1236,14 @@ function bindUI() {
   $('#btnLib').onclick = () => openSheet('lib');
   $('#btnQueue').onclick = () => openSheet('queue');
   $('#btnLyrics').onclick = () => openSheet('lyrics');
+  /* mobile: one pane at a time — the track list or the now-playing view */
+  const root = document.documentElement;
+  const setView = v => { root.dataset.view = v; const b = $('#btnView'); if (b) b.firstElementChild.textContent = T(v === 'now' ? 'کتابخانه' : 'در حال پخش'); };
+  if (root.classList.contains('mobile')) {
+    setView('lib');
+    $('#btnView').onclick = () => { closeSheets(); setView(root.dataset.view === 'now' ? 'lib' : 'now'); };
+    document.addEventListener('zp:view', e => setView(e.detail));
+  }
   $('#btnSpotify').onclick = () => openSheet('spotify');
   $('#btnEq').onclick = () => openSheet('eq');
   $('#btnTheme').onclick = () => openSheet('theme');
@@ -1434,7 +1455,16 @@ async function init() {
     const i = st.lib.findIndex(t => t.path === last.path);
     if (i >= 0) await playIndex(i, { autoplay: false, startAt: last.t || 0, rebuild: true });
   }
-  if (S.widgetAuto) toggleWidget();
+  if (IS_ANDROID) {
+    // first run / permission just granted: keep trying for a while until audio becomes readable
+    let tries = 0;
+    const poll = async () => {
+      if (st.lib.length || tries++ > 25) return;
+      await addDeviceMusic(true);
+      if (!st.lib.length) setTimeout(poll, 3000);
+    };
+    if (!st.lib.length) poll();
+  } else if (S.widgetAuto) toggleWidget();
   try { const op = await invoke('take_open_paths'); if (op && op.length) queueOpen(op); } catch { /* ignore */ }
 }
 const nTracks = n => T('{n} آهنگ', { n: fa(n) });

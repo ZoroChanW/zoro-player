@@ -609,3 +609,43 @@ html[dir=ltr] .field output { text-align: right; }
 .set-tabs button:hover { color: var(--fg); border-color: var(--fg3); }
 .set-tabs button.on { background: var(--accent); border-color: var(--accent); color: var(--bg); }
 .theme-body > section[data-tab][hidden] { display: none; }
+
+/* ───────── mobile / small screens ───────── */
+.mob-only { display: none; }
+html.mobile .mob-only { display: flex; }
+html.mobile, html.mobile body { overflow: hidden; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+html.mobile #app { height: 100dvh; grid-template-rows: 44px minmax(0, 1fr) auto; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+html.mobile #titlebar { overflow: hidden; }
+html.mobile .brand, html.mobile .spacer, html.mobile .win-ctrls, html.mobile #btnWidget, html.mobile #statusbar, html.mobile #status { display: none !important; }
+html.mobile .tb-actions { flex: 1; overflow-x: auto; scrollbar-width: none; }
+html.mobile .tb-actions::-webkit-scrollbar { display: none; }
+html.mobile .tb-btn { flex: none; padding: 0 10px; font-size: .95rem; min-height: 44px; }
+html.mobile #main { display: block; position: relative; padding: 14px 6px 6px; }
+html.mobile #library, html.mobile #stage { position: absolute; inset: 14px 6px 6px; }
+html.mobile[data-view="lib"] #stage, html.mobile:not([data-view]) #stage { visibility: hidden; pointer-events: none; }
+html.mobile[data-view="now"] #library { visibility: hidden; pointer-events: none; }
+html.mobile #stage .sheet { visibility: visible; }
+html.mobile .sheet { position: fixed; inset: 0; top: calc(44px + env(safe-area-inset-top)); z-index: 40; visibility: hidden; }
+html.mobile .sheet.open { visibility: visible; }
+html.mobile .sheet-head { padding: 10px 12px 8px; }
+html.mobile .sheet-body { padding: 8px 12px 14px; }
+html.mobile #playbar { margin: 0 6px 6px; padding: 12px 12px 8px; }
+html.mobile .ctl-row { grid-template-columns: 1fr; gap: 8px; }
+html.mobile .ctl-row > * { justify-self: center; }
+html.mobile .btn, html.mobile .ctl button, html.mobile .icon-btn { min-height: 40px; min-width: 40px; }
+html.mobile .lib-tabs button { min-height: 42px; }
+html.mobile .list > * { min-height: 46px; }
+html.mobile .field { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+html.mobile .field output { justify-self: end; }
+html.mobile .set-tabs button { padding: 8px 14px; }
+html.mobile .tile[data-title]::before { display: none; }
+html.mobile #modal .dlg { width: 94vw; max-height: 90dvh; }
+html.mobile .cover-beat { max-width: 76vw; }
+html.mobile #toast { bottom: calc(110px + env(safe-area-inset-bottom)); max-width: 92vw; }
+html.mobile #speed, html.mobile #btnViz { display: none; }
+html.mobile #app { grid-template-columns: minmax(0, 1fr); width: 100%; overflow: hidden; }
+html.mobile #titlebar, html.mobile #main, html.mobile #playbar { min-width: 0; }
+html.mobile #statusline { display: none !important; }
+html.mobile .tb-actions { min-width: 0; }
+html.mobile .ctl-row > * { flex-wrap: wrap; justify-content: center; max-width: 100%; }
+html.mobile .ctl-row button { padding-inline: 10px; }
