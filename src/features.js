@@ -305,7 +305,7 @@ on($('#btnAssoc'), 'click', async () => {
 });
 on(modal, 'mousedown', e => { downOnBackdrop = e.target === modal; });
 on(modal, 'mouseup', e => { if (downOnBackdrop && e.target === modal && modalState && modalState.dismiss) closeModal(null); downOnBackdrop = false; });
-on($('#dlgX'), 'click', () => { if (modalState && modalState.dismiss) closeModal(null); });
+on($('#dlgX'), 'click', () => { if (!modalState) return; if (modalState.dismiss || !$$('button', dlgFoot).some(b => b.disabled)) closeModal(null); });
 
 function askText({ title, label, value = '', ok }) {
   return new Promise(resolve => {
@@ -912,7 +912,7 @@ on($('#qShuffle'), 'click', () => {
 on(window, 'keydown', e => {
   if (e.key === 'Escape') {
     if (ctxOpen) { e.preventDefault(); e.stopImmediatePropagation(); closeMenu(); return; }
-    if (modalState) { e.preventDefault(); e.stopImmediatePropagation(); if (modalState.dismiss) closeModal(null); return; }
+    if (modalState) { e.preventDefault(); e.stopImmediatePropagation(); if (modalState.dismiss || !$$('button', dlgFoot).some(b => b.disabled)) closeModal(null); return; }
     if (libOpen() && sel.size) { e.preventDefault(); e.stopImmediatePropagation(); clearSel(); return; }
   }
   if (modalState && e.key === 'Enter' && e.target && e.target.tagName === 'INPUT') {

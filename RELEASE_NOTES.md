@@ -1,5 +1,4 @@
-## Zoro Player 1.5.1
+## Zoro Player 1.5.2
 
-- Top menu tidied: Library · Queue · Lyrics · Equalizer · Widget · **Settings** (the old "Theme" button, shortcut `,`).
-- Settings are now organized in tabs: Appearance, Display, Playback, Lyrics, General.
-- Language switching lives only in Settings → General (the title-bar button is gone).
+- **Fix:** editing the tags/name of the track that is playing no longer makes playback cut off a few seconds later (the player could be served stale cached audio of the old file; every load now uses a fresh stream URL).
+- **Fix:** the ✕ button (and Esc) in the tag editor now closes it like Cancel.

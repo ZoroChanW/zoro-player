@@ -553,9 +553,11 @@ const isRiff = b => { const u = new Uint8Array(b, 0, Math.min(4, b.byteLength));
 /* Streaming: plain files are played straight from disk through Tauri's asset protocol (range requests),
    so the whole file never sits in WebView memory. Formats that need decoding fall back to the Blob path. */
 const toSrc = window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core.convertFileSrc;
+// unique URL per load: WebView2 must never serve cached byte ranges of an older version of the file
+let srcSeq = Date.now();
 async function streamSrc(path) {
   if (!toSrc) return null;
-  try { return (await invoke('prepare_stream', { path })) ? toSrc(path) : null; } catch { return null; }
+  try { return (await invoke('prepare_stream', { path })) ? toSrc(path) + '?v=' + (++srcSeq) : null; } catch { return null; }
 }
 const mimeFor = p => MIME[(p.split('.').pop() || '').toLowerCase()] || 'audio/mpeg';
 
