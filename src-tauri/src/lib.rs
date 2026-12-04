@@ -48,6 +48,7 @@ const WIDGET_H: f64 = 160.0;
 
 // ───────────────────────── commands ─────────────────────────
 
+#[cfg(desktop)]
 #[tauri::command]
 async fn pick_folder(app: AppHandle) -> Option<String> {
     app.dialog()
@@ -56,6 +57,29 @@ async fn pick_folder(app: AppHandle) -> Option<String> {
         .blocking_pick_folder()
         .and_then(|p| p.into_path().ok())
         .map(|p| p.to_string_lossy().to_string())
+}
+
+#[cfg(not(desktop))]
+#[tauri::command]
+async fn pick_folder() -> Option<String> {
+    None // no folder picker on mobile: the library scans the device's music folders instead
+}
+
+/// Android: the standard media folders that exist on the device (empty elsewhere).
+#[tauri::command]
+fn device_music_roots() -> Vec<String> {
+    #[cfg(target_os = "android")]
+    {
+        ["Music", "Download", "Podcasts", "Audiobooks", "Documents", "Recordings"]
+            .iter()
+            .map(|d| format!("/storage/emulated/0/{d}"))
+            .filter(|p| Path::new(p).is_dir())
+            .collect()
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        Vec::new()
+    }
 }
 
 #[tauri::command]
@@ -722,6 +746,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             pick_folder,
+            device_music_roots,
             pick_files,
             path_kinds,
             scan_paths,
