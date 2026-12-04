@@ -55,6 +55,7 @@
       <button class="tb-btn upd" id="btnUpdate" hidden title="به‌روزرسانی"><span>&uarr; <b id="updBadge"></b></span></button>
       <button class="tb-btn" id="btnLang" title="زبان / Language"><span>EN</span></button>
       <button class="tb-btn" id="btnSpotify" title="Spotify" hidden><span>Spotify</span></button>
+      <button class="tb-btn" id="btnLyrics" title="متن آهنگ (Y)"><span>متن</span></button>
       <button class="tb-btn" id="btnQueue" title="صف پخش (Q)"><span>صف</span></button>
       <button class="tb-btn" id="btnLib" title="کتابخانه (L)"><span>کتابخانه</span></button>
       <button class="tb-btn" id="btnWidget" title="ویجت دسکتاپ"><span>ویجت</span></button>
@@ -135,6 +136,7 @@
         </div>
         <h1 data-no-i18n id="npTitle">آمادهٔ پخش</h1>
         <p data-no-i18n id="npArtist" class="np-artist">یه پوشه اضافه کن و از آهنگ‌هات لذت ببر</p>
+        <p data-no-i18n id="npLyric" class="np-lyric" dir="auto" hidden></p>
         <p data-no-i18n id="npAlbum" class="np-album"></p>
       </div>
 
@@ -289,6 +291,23 @@
         <button class="icon-btn" data-close title="بستن">&times;</button>
       </div>
       <div class="sheet-body q-body"><div data-no-i18n id="qList" class="q-list"></div></div>
+    </section>
+
+    <!-- ───────── lyrics ───────── -->
+    <section id="lyricsSheet" class="sheet">
+      <div class="sheet-head">
+        <h2>متن آهنگ <small id="lyInfo" data-no-i18n></small></h2>
+        <button class="tbtn" id="lyRetry" title="جستجوی دوباره در اینترنت">جستجوی دوباره</button>
+        <button class="icon-btn" data-close title="بستن">&times;</button>
+      </div>
+      <div class="sheet-body ly-body">
+        <div id="lyBox" class="ly-box" data-no-i18n></div>
+        <div class="ly-foot">
+          <label class="switch"><input type="checkbox" data-set="lyricsOnline"><i></i><span>دریافت متن از اینترنت (LRCLIB)</span></label>
+          <label class="switch"><input type="checkbox" data-set="lyricsLine"><i></i><span>نمایش خط فعلی زیر نام هنرمند</span></label>
+          <p class="ly-hint">فقط نام آهنگ، هنرمند، آلبوم و مدت‌زمان برای lrclib.net فرستاده می‌شه. اول فایل .lrc کنار آهنگ و متن داخل تگ بررسی می‌شه.</p>
+        </div>
+      </div>
     </section>
 
     <!-- ───────── spotify ───────── -->
@@ -465,6 +484,7 @@
 <script src="stats.js"></script>
 <script src="features.js"></script>
 <script src="updater.js"></script>
+  <script src="lyrics.js"></script>
 <script src="spotify.js"></script>
 </body>
 </html>

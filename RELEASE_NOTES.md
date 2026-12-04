@@ -1,8 +1,7 @@
-Zoro Player 1.3.0
+## Zoro Player 1.4.0
 
-• Open audio files straight from Windows: double-click or "Open with → Zoro Player" plays the file right away (if the app is already running, the running window is reused).
-• The installer registers Zoro Player for common audio formats (mp3, flac, wav, ogg, opus, m4a, aac, wma, ape, wv, aiff…). Windows 10/11 never lets an app make itself the default, so after installing pick it once: right-click a file → Open with → Choose another app → Zoro Player → Always.
-• Settings → General → "Set as default player" registers the app for the current user (also for the portable build) and opens Windows' Default apps page.
-
-Downloads: Zoro Player_x64-setup.exe (installer, supports auto-update) or Zoro-Player-portable-x64.exe (no install, update manually).
-WMA / APE / WavPack playback needs ffmpeg.exe next to the app.
+### New: lyrics (متن آهنگ)
+- Synced lyrics that follow the song, highlight the current line and auto-scroll; click a line to jump there (key `Y` or the «متن» button).
+- Current line is also shown under the artist name in the main window (can be turned off).
+- Sources, in order: a `.lrc`/`.txt` file next to the song → lyrics embedded in the tags → local cache → [LRCLIB](https://lrclib.net) (free, no account). Only title, artist, album and duration are sent, and online lookup can be disabled in the lyrics panel.
+- Supports Persian/RTL lines and old Windows-1256 `.lrc` files.

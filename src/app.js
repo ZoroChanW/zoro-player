@@ -78,7 +78,7 @@ const DEF = {
   vizStyle: 'blocks', vizColor: 'accent', vizBars: 48, vizSens: 1,
   coverShape: 'square', coverSize: 300,
   widgetAuto: false, widgetTop: false, widgetOpacity: 96,
-  resume: true, trayClose: true, watch: true, gapless: true, xfade: 0, autoUpdate: true,
+  resume: true, trayClose: true, watch: true, gapless: true, xfade: 0, autoUpdate: true, lyricsOnline: true, lyricsLine: true,
 };
 const THEME_KEYS = ['scheme', 'bgMode', 'bgBlur', 'bgBright', 'gradA', 'gradB', 'gradAngle', 'solid', 'accentMode', 'accent', 'glass', 'radius', 'vignette', 'grayscale'];
 const THEMES = {
@@ -1104,8 +1104,8 @@ async function toggleWidget() {
 
 /* ═════════════════════════ UI wiring ═════════════════════════ */
 function openSheet(name) {
-  const map = { eq: $('#eqSheet'), theme: $('#themeSheet'), lib: $('#libSheet'), queue: $('#queueSheet'), spotify: $('#spSheet') };
-  const btn = { eq: $('#btnEq'), theme: $('#btnTheme'), lib: $('#btnLib'), queue: $('#btnQueue'), spotify: $('#btnSpotify') };
+  const map = { eq: $('#eqSheet'), theme: $('#themeSheet'), lib: $('#libSheet'), queue: $('#queueSheet'), spotify: $('#spSheet'), lyrics: $('#lyricsSheet') };
+  const btn = { eq: $('#btnEq'), theme: $('#btnTheme'), lib: $('#btnLib'), queue: $('#btnQueue'), spotify: $('#btnSpotify'), lyrics: $('#btnLyrics') };
   Object.keys(map).forEach(k => {
     const open = k === name && !map[k].classList.contains('open');
     map[k].classList.toggle('open', open);
@@ -1195,6 +1195,7 @@ function bindUI() {
   // title actions
   $('#btnLib').onclick = () => openSheet('lib');
   $('#btnQueue').onclick = () => openSheet('queue');
+  $('#btnLyrics').onclick = () => openSheet('lyrics');
   $('#btnSpotify').onclick = () => openSheet('spotify');
   $('#btnEq').onclick = () => openSheet('eq');
   $('#btnTheme').onclick = () => openSheet('theme');
@@ -1337,6 +1338,7 @@ function bindUI() {
     else if (k === 'e') openSheet('eq');
     else if (k === 'l') openSheet('lib');
     else if (k === 'q') openSheet('queue');
+    else if (k === 'y') openSheet('lyrics');
     else if (k === 'v') $('#btnViz').click();
   });
 

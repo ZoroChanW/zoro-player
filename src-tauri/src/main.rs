@@ -6,6 +6,7 @@
 mod db;
 mod decode;
 mod library;
+mod lyrics;
 mod oauth;
 mod smtc;
 
@@ -400,6 +401,22 @@ fn audio_args<I: IntoIterator<Item = String>>(args: I) -> Vec<String> {
         .collect()
 }
 
+/// Lyrics for a track: .lrc next to the file → tags → cache → LRCLIB (if `online`).
+#[tauri::command]
+async fn get_lyrics(
+    app: AppHandle,
+    path: String,
+    title: String,
+    artist: String,
+    album: String,
+    duration: f64,
+    online: bool,
+    refresh: bool,
+) -> Result<lyrics::Lyrics, String> {
+    let dir = app.path().app_cache_dir().ok();
+    lyrics::find(dir, path, title, artist, album, duration, online, refresh).await
+}
+
 /// Hands the UI the files the app was launched with (once).
 #[tauri::command]
 fn take_open_paths(app: AppHandle) -> Vec<String> {
@@ -653,6 +670,7 @@ fn main() {
             smtc_update,
             app_version,
             take_open_paths,
+            get_lyrics,
             register_file_types,
             check_update,
             install_update

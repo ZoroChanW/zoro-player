@@ -1,0 +1,129 @@
+/* Zoro Player — lyrics. Source order is decided in Rust (get_lyrics): .lrc beside the file →
+   embedded tag → local cache → LRCLIB. Here: LRC parsing, sheet with synced highlight, one-line display. */
+(() => {
+'use strict';
+const Z = window.ZP;
+if (!Z || !Z.invoke || !(window.__TAURI__ && window.__TAURI__.core)) return;
+const { $, invoke, st, esc, toast } = Z;
+const T = window.T;
+
+let lines = [];          // [{t, text}] synced, or [{t:null,text}] plain
+let synced = false, cur = -1, token = 0, userScrollUntil = 0;
+const mem = new Map();   // path -> result
+
+/* "[mm:ss.xx]" LRC → sorted [{t,text}] — multiple tags per line, [offset:], word tags <mm:ss.xx> removed */
+function parseLRC(text) {
+  const out = []; let off = 0;
+  const off_m = /^\s*\[offset:\s*(-?\d+)\s*\]/im.exec(text); if (off_m) off = +off_m[1] / 1000;
+  for (const raw of text.split(/\r?\n/)) {
+    const tags = []; let rest = raw;
+    for (;;) {
+      const m = /^\s*\[(\d+):(\d{1,2})(?:[.:](\d{1,3}))?\]/.exec(rest);
+      if (!m) break;
+      const frac = m[3] ? +('0.' + m[3]) : 0;
+      tags.push(+m[1] * 60 + +m[2] + frac);
+      rest = rest.slice(m[0].length);
+    }
+    if (!tags.length) continue;
+    const txt = rest.replace(/<\d+:\d{1,2}(?:[.:]\d{1,3})?>/g, '').trim();
+    for (const t of tags) out.push({ t: Math.max(0, t - off), text: txt });
+  }
+  return out.sort((a, b) => a.t - b.t);
+}
+const parsePlain = text => text.replace(/\r\n?/g, '\n').split('\n').map(x => ({ t: null, text: x.replace(/\s+$/, '') }));
+Z.parseLRC = parseLRC;
+
+const box = () => $('#lyBox');
+function msg(txt) { const b = box(); if (b) { b.className = 'ly-box'; b.innerHTML = `<p class="ly-msg">${esc(txt)}</p>`; } lines = []; synced = false; cur = -1; setLine(''); }
+function setInfo(txt) { const e = $('#lyInfo'); if (e) e.textContent = txt || ''; }
+function setLine(txt) {
+  const e = $('#npLyric'); if (!e) return;
+  const on = !!(Z.S && Z.S.lyricsLine) && !!txt;
+  e.hidden = !on; e.textContent = on ? txt : '';
+}
+
+function render(res) {
+  const b = box(); if (!b) return;
+  if (res.instrumental) { msg(T('این آهنگ بی‌کلامه 🎵')); setInfo('instrumental'); return; }
+  if (!res.text) { msg(T('متنی برای این آهنگ پیدا نشد.')); setInfo(''); return; }
+  synced = !!res.synced;
+  lines = synced ? parseLRC(res.text) : parsePlain(res.text);
+  if (!lines.length) { msg(T('متنی برای این آهنگ پیدا نشد.')); return; }
+  b.className = 'ly-box' + (synced ? ' synced' : '');
+  b.innerHTML = lines.map((l, i) => `<div class="ly-line" data-i="${i}" dir="auto">${l.text ? esc(l.text) : '&nbsp;'}</div>`).join('');
+  b.scrollTop = 0; cur = -1;
+  const src = { file: 'LRC file', tag: 'tag', cache: 'cache', lrclib: 'LRCLIB' }[res.source] || res.source;
+  setInfo(`${synced ? 'synced' : 'plain'} · ${src}`);
+  tick(true);
+}
+
+async function load(refresh) {
+  const t = st.lib[st.cur];
+  const my = ++token;
+  if (!t) { msg(T('آهنگی در حال پخش نیست.')); setInfo(''); return; }
+  const key = t.path;
+  if (!refresh && mem.has(key)) { render(mem.get(key)); return; }
+  msg(T('در حال جستجوی متن…')); setInfo('');
+  try {
+    const res = await invoke('get_lyrics', {
+      path: t.path, title: t.title || '', artist: t.artist || '', album: t.album || '',
+      duration: t.duration || 0, online: !!(Z.S && Z.S.lyricsOnline), refresh: !!refresh,
+    });
+    if (my !== token) return;
+    if (res.source !== 'none' || Z.S.lyricsOnline) mem.set(key, res);
+    render(res);
+  } catch (e) {
+    if (my !== token) return;
+    msg(T('اتصال به اینترنت برقرار نشد؛ بعداً دوباره امتحان کن.'));
+  }
+}
+
+function findIdx(time) {   // last line with t <= time
+  let lo = 0, hi = lines.length - 1, r = -1;
+  while (lo <= hi) { const m = (lo + hi) >> 1; if (lines[m].t <= time) { r = m; lo = m + 1; } else hi = m - 1; }
+  return r;
+}
+function tick(force) {
+  if (!synced || !lines.length) return;
+  const a = Z.audio; if (!a) return;
+  const i = findIdx(a.currentTime + 0.15);
+  if (i === cur && !force) return;
+  cur = i;
+  const b = box();
+  if (b && b.closest('.sheet.open')) {
+    const els = b.children;
+    for (let k = 0; k < els.length; k++) els[k].className = 'ly-line' + (k === i ? ' cur' : (k < i ? ' past' : ''));
+    const el = els[i];
+    if (el && Date.now() > userScrollUntil) b.scrollTo({ top: el.offsetTop - b.clientHeight / 2 + el.offsetHeight / 2, behavior: force ? 'auto' : 'smooth' });
+  }
+  setLine(i >= 0 ? lines[i].text : '');
+}
+
+let raf = 0;
+function loop() { tick(false); raf = requestAnimationFrame(loop); }
+function startLoop() { if (!raf) raf = requestAnimationFrame(loop); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else startLoop(); });
+setInterval(() => { if (document.hidden) tick(false); }, 500);
+
+let deb = 0;
+document.addEventListener('zp:track', () => { clearTimeout(deb); deb = setTimeout(() => load(false), 350); setLine(''); });
+document.addEventListener('zp:sheet', e => { if (e.detail && e.detail.name === 'lyrics') tick(true); });
+
+const bx = box();
+if (bx) {
+  const hold = () => { userScrollUntil = Date.now() + 4000; };
+  bx.addEventListener('wheel', hold, { passive: true });
+  bx.addEventListener('touchmove', hold, { passive: true });
+  bx.addEventListener('click', e => {
+    const el = e.target.closest('.ly-line'); if (!el || !synced) return;
+    const l = lines[+el.dataset.i]; if (!l) return;
+    Z.audio.currentTime = l.t; userScrollUntil = 0; tick(true);
+  });
+}
+const rb = $('#lyRetry'); if (rb) rb.onclick = () => { mem.delete(st.lib[st.cur] && st.lib[st.cur].path); load(true); };
+document.addEventListener('change', e => { if (e.target && e.target.dataset && e.target.dataset.set === 'lyricsOnline' && e.target.checked) load(false); });
+document.addEventListener('change', e => { if (e.target && e.target.dataset && e.target.dataset.set === 'lyricsLine') tick(true); });
+
+startLoop();
+if (st.cur >= 0) load(false);
+})();
