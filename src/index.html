@@ -275,6 +275,11 @@
               <div class="upd-status" id="updStatus" data-no-i18n></div>
               <div class="btn-row"><button class="btn" id="updCheck">بررسی به‌روزرسانی</button></div>
             </div>
+            <label class="switch"><input type="checkbox" data-set="lyricsOnline"><i></i><span>دریافت متن از اینترنت (LRCLIB)</span></label>
+            <p class="hint">فقط نام آهنگ، هنرمند، آلبوم و مدت‌زمان برای lrclib.net فرستاده می‌شه. اول فایل .lrc کنار آهنگ و متن داخل تگ بررسی می‌شه.</p>
+            <label class="switch"><input type="checkbox" data-set="lyricsLine"><i></i><span>نمایش خط فعلی زیر نام هنرمند</span></label>
+            <label class="switch"><input type="checkbox" data-set="lyricsBg"><i></i><span>پس‌زمینهٔ کاور محو پشت متن آهنگ</span></label>
+            <label class="field"><span>اندازهٔ متن آهنگ</span><input type="range" min="70" max="200" step="5" data-set="lyricsSize"><output></output></label>
             <label class="switch"><input type="checkbox" data-set="autoUpdate"><i></i><span>بررسی خودکار به‌روزرسانی هنگام باز شدن برنامه</span></label>
             <div class="btn-row"><button class="btn danger" id="resetAll">بازنشانی همهٔ تنظیمات ظاهر</button></div>
           </section>
@@ -297,16 +302,12 @@
     <section id="lyricsSheet" class="sheet">
       <div class="sheet-head">
         <h2>متن آهنگ <small id="lyInfo" data-no-i18n></small></h2>
-        <button class="tbtn" id="lyRetry" title="جستجوی دوباره در اینترنت">جستجوی دوباره</button>
+        <button class="tbtn" id="lyRetry" hidden title="جستجوی دوباره در اینترنت">جستجوی دوباره</button>
         <button class="icon-btn" data-close title="بستن">&times;</button>
       </div>
       <div class="sheet-body ly-body">
+        <div class="ly-bg" id="lyBg"></div>
         <div id="lyBox" class="ly-box" data-no-i18n></div>
-        <div class="ly-foot">
-          <label class="switch"><input type="checkbox" data-set="lyricsOnline"><i></i><span>دریافت متن از اینترنت (LRCLIB)</span></label>
-          <label class="switch"><input type="checkbox" data-set="lyricsLine"><i></i><span>نمایش خط فعلی زیر نام هنرمند</span></label>
-          <p class="ly-hint">فقط نام آهنگ، هنرمند، آلبوم و مدت‌زمان برای lrclib.net فرستاده می‌شه. اول فایل .lrc کنار آهنگ و متن داخل تگ بررسی می‌شه.</p>
-        </div>
       </div>
     </section>
 

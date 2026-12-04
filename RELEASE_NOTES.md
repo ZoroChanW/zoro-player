@@ -1,7 +1,7 @@
-## Zoro Player 1.4.0
+## Zoro Player 1.4.1
 
-### New: lyrics (متن آهنگ)
-- Synced lyrics that follow the song, highlight the current line and auto-scroll; click a line to jump there (key `Y` or the «متن» button).
-- Current line is also shown under the artist name in the main window (can be turned off).
-- Sources, in order: a `.lrc`/`.txt` file next to the song → lyrics embedded in the tags → local cache → [LRCLIB](https://lrclib.net) (free, no account). Only title, artist, album and duration are sent, and online lookup can be disabled in the lyrics panel.
-- Supports Persian/RTL lines and old Windows-1256 `.lrc` files.
+### Lyrics polish
+- Lyrics options moved to Settings; new **lyrics text size** slider.
+- "Search again" button hides itself when lyrics were found.
+- Blurred cover background with slow drift behind the lyrics, smoother line animations (glow on the current line, fade-in), no more side scrollbars.
+- Download-site signatures in tags (`examplemusic.ir`, `www.x.com`, …) are ignored when searching for lyrics.

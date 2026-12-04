@@ -34,7 +34,17 @@ const parsePlain = text => text.replace(/\r\n?/g, '\n').split('\n').map(x => ({ 
 Z.parseLRC = parseLRC;
 
 const box = () => $('#lyBox');
-function msg(txt) { const b = box(); if (b) { b.className = 'ly-box'; b.innerHTML = `<p class="ly-msg">${esc(txt)}</p>`; } lines = []; synced = false; cur = -1; setLine(''); }
+function msg(txt, retry) { setRetry(!!retry); const b = box(); if (b) { b.className = 'ly-box'; b.innerHTML = `<p class="ly-msg">${esc(txt)}</p>`; } lines = []; synced = false; cur = -1; setLine(''); }
+function setRetry(show) { const r = $('#lyRetry'); if (r) r.hidden = !show; }
+function applyLook() {
+  const b = box(), body = b && b.parentElement; if (!body) return;
+  body.style.setProperty('--ly-size', ((Z.S && Z.S.lyricsSize) || 100) / 100);
+  const on = !!(Z.S && Z.S.lyricsBg) && !!st.coverUrl;
+  body.classList.toggle('bg-on', on);
+  const bg = $('#lyBg'); const u = on ? `url("${st.coverUrl}")` : '';
+  if (bg && bg.dataset.u !== u) { bg.dataset.u = u; bg.style.backgroundImage = u; }
+}
+setInterval(applyLook, 1000);
 function setInfo(txt) { const e = $('#lyInfo'); if (e) e.textContent = txt || ''; }
 function setLine(txt) {
   const e = $('#npLyric'); if (!e) return;
@@ -45,13 +55,13 @@ function setLine(txt) {
 function render(res) {
   const b = box(); if (!b) return;
   if (res.instrumental) { msg(T('این آهنگ بی‌کلامه 🎵')); setInfo('instrumental'); return; }
-  if (!res.text) { msg(T('متنی برای این آهنگ پیدا نشد.')); setInfo(''); return; }
+  if (!res.text) { msg(T('متنی برای این آهنگ پیدا نشد.'), true); setInfo(''); return; }
   synced = !!res.synced;
   lines = synced ? parseLRC(res.text) : parsePlain(res.text);
-  if (!lines.length) { msg(T('متنی برای این آهنگ پیدا نشد.')); return; }
-  b.className = 'ly-box' + (synced ? ' synced' : '');
+  if (!lines.length) { msg(T('متنی برای این آهنگ پیدا نشد.'), true); return; }
+  b.className = 'ly-box fresh' + (synced ? ' synced' : '');
   b.innerHTML = lines.map((l, i) => `<div class="ly-line" data-i="${i}" dir="auto">${l.text ? esc(l.text) : '&nbsp;'}</div>`).join('');
-  b.scrollTop = 0; cur = -1;
+  b.scrollTop = 0; cur = -1; setRetry(false); applyLook();
   const src = { file: 'LRC file', tag: 'tag', cache: 'cache', lrclib: 'LRCLIB' }[res.source] || res.source;
   setInfo(`${synced ? 'synced' : 'plain'} · ${src}`);
   tick(true);
@@ -74,7 +84,7 @@ async function load(refresh) {
     render(res);
   } catch (e) {
     if (my !== token) return;
-    msg(T('اتصال به اینترنت برقرار نشد؛ بعداً دوباره امتحان کن.'));
+    msg(T('اتصال به اینترنت برقرار نشد؛ بعداً دوباره امتحان کن.'), true);
   }
 }
 
@@ -92,7 +102,7 @@ function tick(force) {
   const b = box();
   if (b && b.closest('.sheet.open')) {
     const els = b.children;
-    for (let k = 0; k < els.length; k++) els[k].className = 'ly-line' + (k === i ? ' cur' : (k < i ? ' past' : ''));
+    for (let k = 0; k < els.length; k++) els[k].className = 'ly-line' + (k === i ? ' cur' : (k === i + 1 || k === i - 1 ? ' near' : (k < i ? ' past' : '')));
     const el = els[i];
     if (el && Date.now() > userScrollUntil) b.scrollTo({ top: el.offsetTop - b.clientHeight / 2 + el.offsetHeight / 2, behavior: force ? 'auto' : 'smooth' });
   }
@@ -107,7 +117,7 @@ setInterval(() => { if (document.hidden) tick(false); }, 500);
 
 let deb = 0;
 document.addEventListener('zp:track', () => { clearTimeout(deb); deb = setTimeout(() => load(false), 350); setLine(''); });
-document.addEventListener('zp:sheet', e => { if (e.detail && e.detail.name === 'lyrics') tick(true); });
+document.addEventListener('zp:sheet', e => { if (e.detail && e.detail.name === 'lyrics') { applyLook(); tick(true); } });
 
 const bx = box();
 if (bx) {
@@ -122,7 +132,8 @@ if (bx) {
 }
 const rb = $('#lyRetry'); if (rb) rb.onclick = () => { mem.delete(st.lib[st.cur] && st.lib[st.cur].path); load(true); };
 document.addEventListener('change', e => { if (e.target && e.target.dataset && e.target.dataset.set === 'lyricsOnline' && e.target.checked) load(false); });
-document.addEventListener('change', e => { if (e.target && e.target.dataset && e.target.dataset.set === 'lyricsLine') tick(true); });
+document.addEventListener('change', e => { if (e.target && e.target.dataset && /^lyrics(Line|Bg|Size)$/.test(e.target.dataset.set)) { tick(true); applyLook(); } });
+document.addEventListener('input', e => { if (e.target && e.target.dataset && e.target.dataset.set === 'lyricsSize') setTimeout(applyLook, 0); });
 
 startLoop();
 if (st.cur >= 0) load(false);

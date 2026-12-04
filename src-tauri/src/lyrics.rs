@@ -155,6 +155,43 @@ pub fn best_of(arr: &[Value], duration: f64) -> Option<Lyrics> {
     best.map(|(_, l)| l)
 }
 
+const TLDS: &[&str] = &[
+    "com", "ir", "net", "org", "info", "biz", "co", "me", "tv", "cc", "ws", "xyz", "online", "site", "club", "app",
+    "fm", "ru", "in", "us", "uk", "de", "tk", "ml", "ga", "cf", "gq", "top", "link", "pro", "music", "pw", "to",
+];
+
+fn is_site(tok: &str) -> bool {
+    let t = tok.trim_matches(|c: char| !c.is_alphanumeric() && c != '.' && c != '/' && c != ':').to_lowercase();
+    if t.is_empty() {
+        return false;
+    }
+    if t.starts_with("www.") || t.starts_with("http://") || t.starts_with("https://") {
+        return true;
+    }
+    let host = t.split('/').next().unwrap_or("");
+    let mut parts = host.split('.');
+    let first = parts.next().unwrap_or("");
+    let rest: Vec<&str> = parts.collect();
+    !first.is_empty()
+        && !rest.is_empty()
+        && rest.iter().all(|p| !p.is_empty())
+        && TLDS.contains(rest.last().unwrap())
+        && host.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-' || c == '_')
+}
+
+/// Removes download-site signatures ("examplemusic.ir", "www.x.com", "(site.com)") from a tag value.
+pub fn strip_sites(s: &str) -> String {
+    let kept: Vec<&str> = s.split_whitespace().filter(|w| !is_site(w)).collect();
+    let mut out = kept.join(" ");
+    // dangling separators left behind: "Song - ", "| Artist"
+    let sep = |c: char| c.is_whitespace() || matches!(c, '-' | '–' | '—' | '|' | '_' | ':' | '@' | '~' | '•' | ',');
+    out = out.trim_matches(sep).to_string();
+    for (o, c) in [("()", ""), ("[]", ""), ("{}", "")] {
+        out = out.replace(o, c);
+    }
+    out.trim_matches(sep).to_string()
+}
+
 fn clean_title(t: &str) -> String {
     let mut out = String::new();
     let mut depth = 0;
@@ -238,6 +275,7 @@ pub async fn find(
     go_online: bool,
     refresh: bool,
 ) -> Result<Lyrics, String> {
+    let (title, artist, album) = (strip_sites(&title), strip_sites(&artist), strip_sites(&album));
     let p = PathBuf::from(&path);
     let p2 = p.clone();
     let local = tauri::async_runtime::spawn_blocking(move || local_file(&p2).or_else(|| embedded(&p2))).await.map_err(|e| e.to_string())?;
@@ -297,6 +335,17 @@ mod tests {
         assert!(best_of(&arr, 500.0).is_none());
         let inst: Value = serde_json::from_str(r#"{"instrumental":true}"#).unwrap();
         assert!(pick(&inst).unwrap().instrumental);
+    }
+
+    #[test]
+    fn site_signatures_removed() {
+        assert_eq!(strip_sites("Song Name - examplemusic.ir"), "Song Name");
+        assert_eq!(strip_sites("Artist (www.Example-Music.com)"), "Artist");
+        assert_eq!(strip_sites("[examplemusic.ir] Artist"), "Artist");
+        assert_eq!(strip_sites("نام آهنگ | example.ir"), "نام آهنگ");
+        assert_eq!(strip_sites("Mr. Brightside"), "Mr. Brightside");
+        assert_eq!(strip_sites("Vol.2 Remix"), "Vol.2 Remix");
+        assert_eq!(strip_sites("https://x.com/abc Song"), "Song");
     }
 
     #[test]
