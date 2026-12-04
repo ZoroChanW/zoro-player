@@ -53,14 +53,13 @@
     </div>
     <div class="tb-actions">
       <button class="tb-btn upd" id="btnUpdate" hidden title="به‌روزرسانی"><span>&uarr; <b id="updBadge"></b></span></button>
-      <button class="tb-btn" id="btnLang" title="زبان / Language"><span>EN</span></button>
       <button class="tb-btn" id="btnSpotify" title="Spotify" hidden><span>Spotify</span></button>
-      <button class="tb-btn" id="btnLyrics" title="متن آهنگ (Y)"><span>متن</span></button>
-      <button class="tb-btn" id="btnQueue" title="صف پخش (Q)"><span>صف</span></button>
       <button class="tb-btn" id="btnLib" title="کتابخانه (L)"><span>کتابخانه</span></button>
-      <button class="tb-btn" id="btnWidget" title="ویجت دسکتاپ"><span>ویجت</span></button>
+      <button class="tb-btn" id="btnQueue" title="صف پخش (Q)"><span>صف</span></button>
+      <button class="tb-btn" id="btnLyrics" title="متن آهنگ (Y)"><span>متن</span></button>
       <button class="tb-btn" id="btnEq" title="اکولایزر (E)"><span>اکولایزر</span></button>
-      <button class="tb-btn" id="btnTheme" title="ظاهر و شخصی‌سازی"><span>ظاهر</span></button>
+      <button class="tb-btn" id="btnWidget" title="ویجت دسکتاپ"><span>ویجت</span></button>
+      <button class="tb-btn" id="btnTheme" title="تنظیمات (,)"><span>تنظیمات</span></button>
     </div>
     <div class="spacer" data-tauri-drag-region></div>
     <div class="win-ctrls">
@@ -165,17 +164,20 @@
       <!-- Theme / customization sheet -->
       <div class="sheet" id="themeSheet">
         <div class="sheet-head">
-          <h2><svg class="i"><use href="#i-palette"/></svg>ظاهر و شخصی‌سازی</h2>
+          <h2><svg class="i"><use href="#i-palette"/></svg>تنظیمات</h2>
           <button class="icon-btn" data-close title="بستن"><svg class="i"><use href="#i-close"/></svg></button>
         </div>
         <div class="sheet-body theme-body">
+          <nav class="set-tabs" id="setTabs">
+            <button data-tab="look">ظاهر</button><button data-tab="view">نمایش</button><button data-tab="play">پخش</button><button data-tab="lyrics">متن آهنگ</button><button data-tab="general">عمومی</button>
+          </nav>
 
-          <section>
+          <section data-tab="look">
             <h3>پوسته‌های آماده</h3>
             <div class="chips" id="themeChips"></div>
           </section>
 
-          <section>
+          <section data-tab="look">
             <h3>پس‌زمینه</h3>
             <div class="seg" data-set="bgMode">
               <button data-v="cover">کاور محو</button>
@@ -201,7 +203,7 @@
             <label class="field"><span>تیرگی حاشیه‌ها</span><input type="range" min="0" max="100" step="1" data-set="vignette"><output></output></label>
           </section>
 
-          <section>
+          <section data-tab="look">
             <h3>رنگ تأکیدی</h3>
             <div class="seg" data-set="accentMode">
               <button data-v="auto">رنگ از کاور</button>
@@ -210,14 +212,14 @@
             <div class="field" data-need-accent><span>رنگ</span><input type="color" data-set="accent"></div>
           </section>
 
-          <section>
+          <section data-tab="look">
             <h3>شیشه و گوشه‌ها</h3>
             <label class="field"><span>شفافیت پنل‌ها</span><input type="range" min="0" max="100" step="1" data-set="glass"><output></output></label>
             <label class="field"><span>گردی گوشه‌ها</span><input type="range" min="0" max="36" step="1" data-set="radius"><output></output></label>
             <label class="field"><span>اندازهٔ نوشته‌ها</span><input type="range" min="85" max="125" step="1" data-set="fontScale"><output></output></label>
           </section>
 
-          <section>
+          <section data-tab="view">
             <h3>ویژوالایزر</h3>
             <div class="seg" data-set="vizStyle">
               <button data-v="blocks">بلوکی</button>
@@ -240,7 +242,7 @@
             <label class="field"><span>حساسیت</span><input type="range" min="0.4" max="2.5" step="0.1" data-set="vizSens"><output></output></label>
           </section>
 
-          <section>
+          <section data-tab="view">
             <h3>کاور</h3>
             <div class="seg" data-set="coverShape">
               <button data-v="square">مربع</button>
@@ -250,41 +252,62 @@
             <label class="field"><span>اندازه</span><input type="range" min="180" max="420" step="5" data-set="coverSize"><output></output></label>
           </section>
 
-          <section>
+          <section data-tab="view">
             <h3>ویجت دسکتاپ</h3>
             <label class="switch"><input type="checkbox" data-set="widgetAuto"><i></i><span>با باز شدن برنامه، ویجت هم باز بشه</span></label>
             <label class="switch"><input type="checkbox" data-set="widgetTop"><i></i><span>ویجت همیشه روی پنجره‌ها بمونه</span></label>
             <label class="field"><span>شفافیت ویجت</span><input type="range" min="30" max="100" step="1" data-set="widgetOpacity"><output></output></label>
           </section>
 
-          <section>
-            <h3>عمومی</h3>
-            <div class="field"><span>زبان</span><div class="seg"><button data-lang-set="fa">فارسی</button><button data-lang-set="en">English</button></div></div>
-            <label class="switch"><input type="checkbox" data-set="watch"><i></i><span>پوشه‌ها رو زیر نظر بگیر و آهنگ‌های جدید رو خودکار اضافه کن</span></label>
-            <label class="switch"><input type="checkbox" data-set="trayClose"><i></i><span>با بستن پنجره، برنامه به ترای بره (بسته نشه)</span></label>
+          <section data-tab="play">
+            <h3>پخش</h3>
             <label class="switch"><input type="checkbox" data-set="gapless"><i></i><span>پخش بدون وقفه بین آهنگ‌ها (Gapless)</span></label>
             <label class="field"><span>کراس‌فید بین آهنگ‌ها (۰ = خاموش)</span><input type="range" min="0" max="12" step="1" data-set="xfade"><output></output></label>
             <div class="field"><span>یکسان‌سازی بلندی صدا (ReplayGain)</span><div class="seg" data-set="rgMode"><button data-v="off">خاموش</button><button data-v="track">آهنگ</button><button data-v="album">آلبوم</button></div></div>
             <p class="hint">اگه آهنگ تگ ReplayGain داشته باشه، بلندی صداش با بقیه یکی می‌شه (بدون کلیپ شدن). آهنگ‌های بدون تگ دست نمی‌خورن.</p>
             <label class="switch"><input type="checkbox" data-set="resume"><i></i><span>ادامهٔ آخرین آهنگ هنگام باز شدن برنامه</span></label>
-            <div class="upd-box" id="assocBox">
-              <div class="upd-row"><span>پخش‌کنندهٔ پیش‌فرض فایل‌های صوتی</span></div>
-              <p class="hint">با این دکمه Zoro Player توی لیست «Open with» ویندوز ثبت می‌شه و صفحهٔ Default apps باز می‌شه. اونجا .mp3 و بقیهٔ فرمت‌ها رو روی Zoro Player بذار. (ویندوز اجازه نمی‌ده برنامه‌ها خودشون پیش‌فرض بشن.)</p>
-              <div class="btn-row"><button class="btn" id="btnAssoc">تنظیم به‌عنوان پخش‌کنندهٔ پیش‌فرض</button></div>
-            </div>
-            <div class="upd-box">
-              <div class="upd-row"><span>نسخهٔ فعلی</span><b id="updVer" dir="ltr">—</b></div>
-              <div class="upd-status" id="updStatus" data-no-i18n></div>
-              <div class="btn-row"><button class="btn" id="updCheck">بررسی به‌روزرسانی</button></div>
-            </div>
+          </section>
+
+          <section data-tab="lyrics">
+            <h3>متن آهنگ</h3>
             <label class="switch"><input type="checkbox" data-set="lyricsOnline"><i></i><span>دریافت متن از اینترنت (LRCLIB)</span></label>
             <p class="hint">فقط نام آهنگ، هنرمند، آلبوم و مدت‌زمان برای lrclib.net فرستاده می‌شه. اول فایل .lrc کنار آهنگ و متن داخل تگ بررسی می‌شه.</p>
             <label class="switch"><input type="checkbox" data-set="lyricsLine"><i></i><span>نمایش خط فعلی زیر نام هنرمند</span></label>
             <label class="switch"><input type="checkbox" data-set="lyricsBg"><i></i><span>پس‌زمینهٔ کاور محو پشت متن آهنگ</span></label>
             <label class="field"><span>اندازهٔ متن آهنگ</span><input type="range" min="70" max="200" step="5" data-set="lyricsSize"><output></output></label>
+          </section>
+
+          <section data-tab="general">
+            <h3>زبان</h3>
+            <div class="field"><span>زبان</span><div class="seg"><button data-lang-set="fa">فارسی</button><button data-lang-set="en">English</button></div></div>
+          </section>
+
+          <section data-tab="general">
+            <h3>سیستم و فایل‌ها</h3>
+            <label class="switch"><input type="checkbox" data-set="watch"><i></i><span>پوشه‌ها رو زیر نظر بگیر و آهنگ‌های جدید رو خودکار اضافه کن</span></label>
+            <label class="switch"><input type="checkbox" data-set="trayClose"><i></i><span>با بستن پنجره، برنامه به ترای بره (بسته نشه)</span></label>
+            <div class="upd-box" id="assocBox">
+              <div class="upd-row"><span>پخش‌کنندهٔ پیش‌فرض فایل‌های صوتی</span></div>
+              <p class="hint">با این دکمه Zoro Player توی لیست «Open with» ویندوز ثبت می‌شه و صفحهٔ Default apps باز می‌شه. اونجا .mp3 و بقیهٔ فرمت‌ها رو روی Zoro Player بذار. (ویندوز اجازه نمی‌ده برنامه‌ها خودشون پیش‌فرض بشن.)</p>
+              <div class="btn-row"><button class="btn" id="btnAssoc">تنظیم به‌عنوان پخش‌کنندهٔ پیش‌فرض</button></div>
+            </div>
+          </section>
+
+          <section data-tab="general">
+            <h3>به‌روزرسانی</h3>
+            <div class="upd-box">
+              <div class="upd-row"><span>نسخهٔ فعلی</span><b id="updVer" dir="ltr">—</b></div>
+              <div class="upd-status" id="updStatus" data-no-i18n></div>
+              <div class="btn-row"><button class="btn" id="updCheck">بررسی به‌روزرسانی</button></div>
+            </div>
             <label class="switch"><input type="checkbox" data-set="autoUpdate"><i></i><span>بررسی خودکار به‌روزرسانی هنگام باز شدن برنامه</span></label>
+          </section>
+
+          <section data-tab="general">
+            <h3>بازنشانی</h3>
             <div class="btn-row"><button class="btn danger" id="resetAll">بازنشانی همهٔ تنظیمات ظاهر</button></div>
           </section>
+
         </div>
       </div>
     </section>

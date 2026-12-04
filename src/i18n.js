@@ -7,7 +7,7 @@
 const norm = s => String(s).replace(/[‌‏‎]/g, '').replace(/\s+/g, ' ').trim();
 const EN_RAW = {
   /* titlebar / window */
-  'کتابخانه': 'Library', 'ویجت': 'Widget', 'اکولایزر': 'Equalizer', 'ظاهر': 'Theme',
+  'کتابخانه': 'Library', 'ویجت': 'Widget', 'اکولایزر': 'Equalizer', 'ظاهر': 'Appearance',
   'کتابخانه (L)': 'Library (L)', 'ویجت دسکتاپ': 'Desktop widget', 'اکولایزر (E)': 'Equalizer (E)', 'ظاهر و شخصی‌سازی': 'Appearance & customization',
   'کوچک‌کردن': 'Minimize', 'بزرگ‌کردن': 'Maximize', 'بستن': 'Close', 'زبان': 'Language',
   /* left panel */
@@ -146,6 +146,10 @@ const EN_RAW = {
   'یکسان‌سازی بلندی صدا (ReplayGain)': 'Loudness normalization (ReplayGain)',
   'آهنگ': 'Track',
   'اگه آهنگ تگ ReplayGain داشته باشه، بلندی صداش با بقیه یکی می‌شه (بدون کلیپ شدن). آهنگ‌های بدون تگ دست نمی‌خورن.': 'If a track has ReplayGain tags its loudness is matched to the others (without clipping). Untagged tracks are left as they are.',
+  'تنظیمات': 'Settings',
+  'تنظیمات (,)': 'Settings (,)',
+  'نمایش': 'Display',
+  'سیستم و فایل‌ها': 'System & files',
   'عمومی': 'General', 'پخش بدون وقفه بین آهنگ‌ها (Gapless)': 'Gapless playback between tracks', 'کراس‌فید بین آهنگ‌ها (۰ = خاموش)': 'Crossfade between tracks (0 = off)', 'ادامهٔ آخرین آهنگ هنگام باز شدن برنامه': 'Resume last track on startup', 'بازنشانی همهٔ تنظیمات ظاهر': 'Reset all appearance settings',
   'Mono + کاور': 'Mono + cover',
   'با بستن پنجره، برنامه به ترای بره (بسته نشه)': 'Closing the window keeps the app running in the tray', 'نمایش Zoro Player': 'Show Zoro Player', 'خروج': 'Quit',

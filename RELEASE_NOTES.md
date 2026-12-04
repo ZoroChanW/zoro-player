@@ -1,4 +1,5 @@
-## Zoro Player 1.5.0
+## Zoro Player 1.5.1
 
-- **ReplayGain**: loudness normalization from file tags (Settings → General → Off / Track / Album). Never clips; untagged tracks are left alone; works with gapless and crossfade.
-- README updated with the new features, shortcuts and a short Persian section.
+- Top menu tidied: Library · Queue · Lyrics · Equalizer · Widget · **Settings** (the old "Theme" button, shortcut `,`).
+- Settings are now organized in tabs: Appearance, Display, Playback, Lyrics, General.
+- Language switching lives only in Settings → General (the title-bar button is gone).

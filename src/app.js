@@ -1224,6 +1224,13 @@ function bindUI() {
   $('#btnSpotify').onclick = () => openSheet('spotify');
   $('#btnEq').onclick = () => openSheet('eq');
   $('#btnTheme').onclick = () => openSheet('theme');
+  const setTab = t => { try { localStorage.setItem('zp.setTab', t); } catch {}
+    $$('#setTabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+    $$('#themeSheet section[data-tab]').forEach(x => { x.hidden = x.dataset.tab !== t; });
+    const bd = $('#themeSheet .theme-body'); if (bd) bd.scrollTop = 0; };
+  $$('#setTabs button').forEach(b => { b.onclick = () => setTab(b.dataset.tab); });
+  let t0 = 'look'; try { t0 = localStorage.getItem('zp.setTab') || 'look'; } catch {}
+  setTab($('#setTabs button[data-tab="' + t0 + '"]') ? t0 : 'look');
   $('#btnWidget').onclick = toggleWidget;
   $$('[data-close]').forEach(b => b.addEventListener('click', closeSheets));
 
@@ -1364,6 +1371,7 @@ function bindUI() {
     else if (k === 'l') openSheet('lib');
     else if (k === 'q') openSheet('queue');
     else if (k === 'y') openSheet('lyrics');
+    else if (k === ',') openSheet('theme');
     else if (k === 'v') $('#btnViz').click();
   });
 

@@ -602,3 +602,10 @@ html[dir=ltr] .field output { text-align: right; }
 .ly-box:not(.synced) .ly-line { color: var(--fg); opacity: .9; filter: none; transform: none; }
 .ly-box.fresh .ly-line { animation: lyIn .5s ease both; }
 @media (prefers-reduced-motion: reduce) { .ly-bg, .ly-line, .np-lyric { animation: none !important; transition: none !important; } }
+
+/* settings tabs */
+.set-tabs { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 0 10px; margin-bottom: 4px; background: var(--bg); border-bottom: 1px solid var(--line); }
+.set-tabs button { padding: 3px 14px; border: 1px solid var(--line); color: var(--fg2); font-size: .86rem; }
+.set-tabs button:hover { color: var(--fg); border-color: var(--fg3); }
+.set-tabs button.on { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.theme-body > section[data-tab][hidden] { display: none; }
