@@ -2,7 +2,6 @@
 //! local cache → LRCLIB (https://lrclib.net, free and open; only title / artist / album / duration are sent).
 
 use lofty::prelude::*;
-use lofty::probe::Probe;
 use lofty::tag::ItemKey;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -73,7 +72,7 @@ fn local_file(path: &Path) -> Option<Lyrics> {
 }
 
 fn embedded(path: &Path) -> Option<Lyrics> {
-    let file = Probe::open(path).ok()?.read().ok()?;
+    let file = crate::library::read_tagged(path, false).ok()?;
     let tag = file.primary_tag().or_else(|| file.first_tag())?;
     let s = tag.get_string(&ItemKey::Lyrics)?;
     from_text("tag", s.to_string())

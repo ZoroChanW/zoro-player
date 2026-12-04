@@ -2,7 +2,7 @@
 //! writing tags, cover lookup, renaming files, opening Explorer.
 //! Keeping it separate lets it be compiled and tested without a WebView.
 
-use lofty::config::{ParseOptions, WriteOptions};
+use lofty::config::{ParseOptions, ParsingMode, WriteOptions};
 use lofty::file::FileType;
 use lofty::picture::{Picture, PictureType};
 use lofty::prelude::*;
@@ -80,11 +80,17 @@ fn file_added(path: &Path) -> i64 {
         .unwrap_or(0)
 }
 
+/// Opens a file with lenient tag parsing: a malformed frame (e.g. a bad ID3 timestamp) is skipped
+/// instead of making the whole file unreadable.
+pub fn read_tagged(path: &Path, cover: bool) -> lofty::error::Result<lofty::file::TaggedFile> {
+    let opts = ParseOptions::new().parsing_mode(ParsingMode::Relaxed).read_cover_art(cover);
+    Probe::open(path)?.options(opts).read()
+}
+
 pub fn read_meta(path: &Path) -> Track {
     let mut t = basic_track(path);
-    let opts = ParseOptions::new().read_cover_art(false);
-    if let Ok(probe) = Probe::open(path) {
-        if let Ok(tagged) = probe.options(opts).read() {
+    {
+        if let Ok(tagged) = read_tagged(path, false) {
             t.duration = tagged.properties().duration().as_secs_f64();
             if let Some(tag) = tagged.primary_tag().or_else(|| tagged.first_tag()) {
                 if let Some(v) = tag.title() {
@@ -165,7 +171,7 @@ pub fn scan_blocking(paths: Vec<String>) -> Vec<Track> {
 }
 
 fn embedded_cover(path: &Path) -> Option<Vec<u8>> {
-    let tagged = lofty::read_from_path(path).ok()?;
+    let tagged = read_tagged(path, true).ok()?;
     let mut first: Option<Vec<u8>> = None;
     for tag in tagged.tags() {
         for pic in tag.pictures() {
@@ -243,7 +249,7 @@ fn format_name(ft: FileType) -> String {
 
 pub fn track_info(path: &Path) -> Result<TrackInfo, String> {
     let meta = std::fs::metadata(path).map_err(|e| e.to_string())?;
-    let tagged = lofty::read_from_path(path).map_err(|e| e.to_string())?;
+    let tagged = read_tagged(path, true).map_err(|e| e.to_string())?;
     let props = tagged.properties();
     let tag = tagged.primary_tag().or_else(|| tagged.first_tag());
 
@@ -396,7 +402,7 @@ fn apply_edit(tag: &mut Tag, e: &TagEdit) -> Result<(), String> {
 
 fn write_tags(path: &Path, e: &TagEdit) -> Result<(), String> {
     let mut tagged =
-        lofty::read_from_path(path).map_err(|er| format!("خواندن تگ‌های فایل ممکن نشد: {er}"))?;
+        read_tagged(path, true).map_err(|er| format!("خواندن تگ‌های فایل ممکن نشد: {er}"))?;
 
     // Edit the tag the file already uses (primary, else whatever exists) so we never
     // leave a stale second tag behind; only create one for files that have none.
@@ -489,4 +495,40 @@ pub fn reveal(path: &str) -> Result<(), String> {
 #[cfg(not(windows))]
 pub fn reveal(_path: &str) -> Result<(), String> {
     Err("این قابلیت فقط روی ویندوز کار می‌کند".into())
+}
+
+#[cfg(test)]
+mod tolerance_tests {
+    use super::*;
+
+    fn frame(id: &str, body: &[u8]) -> Vec<u8> {
+        let n = body.len();
+        let mut f = id.as_bytes().to_vec();
+        f.extend_from_slice(&[((n >> 21) & 0x7f) as u8, ((n >> 14) & 0x7f) as u8, ((n >> 7) & 0x7f) as u8, (n & 0x7f) as u8, 0, 0]);
+        f.extend_from_slice(body);
+        f
+    }
+
+    #[test]
+    fn bad_id3_timestamp_does_not_break_reading() {
+        let mut frames = frame("TIT2", b"\x00Hello");
+        frames.extend(frame("TDRC", b"\x002020-ab-01T99"));
+        let n = frames.len();
+        let mut data = b"ID3\x04\x00\x00".to_vec();
+        data.extend_from_slice(&[((n >> 21) & 0x7f) as u8, ((n >> 14) & 0x7f) as u8, ((n >> 7) & 0x7f) as u8, (n & 0x7f) as u8]);
+        data.extend(frames);
+        for _ in 0..12 {
+            let mut fr = vec![0xFF, 0xFB, 0x90, 0x00];
+            fr.resize(417, 0);
+            data.extend(fr);
+        }
+        let p = std::env::temp_dir().join("zp-badts-test.mp3");
+        std::fs::write(&p, &data).unwrap();
+        let strict = lofty::read_from_path(&p);
+        let relaxed = read_tagged(&p, true);
+        let _ = std::fs::remove_file(&p);
+        println!("strict ok: {}, relaxed ok: {}", strict.is_ok(), relaxed.is_ok());
+        let t = relaxed.expect("relaxed parse must succeed");
+        assert_eq!(t.primary_tag().and_then(|t| t.title().map(|c| c.to_string())).as_deref(), Some("Hello"));
+    }
 }

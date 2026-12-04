@@ -1,4 +1,3 @@
-## Zoro Player 1.5.2
+## Zoro Player 1.5.3
 
-- **Fix:** editing the tags/name of the track that is playing no longer makes playback cut off a few seconds later (the player could be served stale cached audio of the old file; every load now uses a fresh stream URL).
-- **Fix:** the ✕ button (and Esc) in the tag editor now closes it like Cancel.
+- **Fix:** files with a malformed tag field (e.g. an invalid ID3 date/timestamp) could not be edited ("Encountered an invalid timestamp") and their cover art did not load. Tags are now read leniently: the broken field is skipped and everything else (cover, title, artist…) works. Saving such a file drops the broken field.

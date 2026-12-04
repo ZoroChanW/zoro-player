@@ -1,7 +1,6 @@
 //! ReplayGain tags (track / album gain in dB, track / album peak) read lazily per track.
 
 use lofty::prelude::*;
-use lofty::probe::Probe;
 use lofty::tag::ItemKey;
 use serde::Serialize;
 use std::path::Path;
@@ -25,7 +24,7 @@ fn parse_peak(s: &str) -> Option<f64> {
 }
 
 pub fn read(path: &Path) -> Gain {
-    let Some(file) = Probe::open(path).ok().and_then(|p| p.read().ok()) else { return Gain::default() };
+    let Some(file) = crate::library::read_tagged(path, false).ok() else { return Gain::default() };
     let mut g = Gain::default();
     for tag in file.tags() {
         let get = |k: &ItemKey| tag.get_string(k).map(str::to_string);
