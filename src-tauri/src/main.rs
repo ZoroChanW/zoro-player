@@ -8,6 +8,7 @@ mod decode;
 mod library;
 mod lyrics;
 mod oauth;
+mod rg;
 mod smtc;
 
 use library::{
@@ -401,6 +402,12 @@ fn audio_args<I: IntoIterator<Item = String>>(args: I) -> Vec<String> {
         .collect()
 }
 
+/// ReplayGain tag values of a file (all `None` when untagged).
+#[tauri::command]
+async fn get_replaygain(path: String) -> rg::Gain {
+    tauri::async_runtime::spawn_blocking(move || rg::read(std::path::Path::new(&path))).await.unwrap_or_default()
+}
+
 /// Lyrics for a track: .lrc next to the file → tags → cache → LRCLIB (if `online`).
 #[tauri::command]
 async fn get_lyrics(
@@ -671,6 +678,7 @@ fn main() {
             app_version,
             take_open_paths,
             get_lyrics,
+            get_replaygain,
             register_file_types,
             check_update,
             install_update

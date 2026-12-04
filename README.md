@@ -65,8 +65,22 @@ Releases are built automatically by GitHub Actions whenever a `v*` tag is pushed
 - Block, bar, mirrored, wave, and circular visualizers; cover artwork reacts to bass.
 - Compact transparent desktop widget with cover art, playback controls, and a visualizer.
 
+### Lyrics
+- Time-synced lyrics with the current line highlighted, click-to-seek, adjustable size and a blurred-cover background.
+- Sources in order: `.lrc`/`.txt` next to the song → embedded tags → local cache → [LRCLIB](https://lrclib.net) (optional; only title, artist, album and duration are sent).
+
+### Smarter listening
+- Play counts, favorites, 1–5 star ratings and smart playlists (rule-based, e.g. "2020+ with 4★ or more").
+- Gapless playback, crossfade and ReplayGain loudness normalization (track or album mode).
+- Open audio files straight from Explorer; register as a default player; single instance.
+- Signed in-app updates from GitHub Releases.
+
 ### Languages
 - Persian (RTL) and English (LTR) interfaces, including the desktop widget.
+
+## فارسی (خلاصه)
+
+**Zoro Player** یک پخش‌کنندهٔ موسیقی ویندوز با Tauri و Rust است؛ رابط فارسی راست‌به‌چپ (و انگلیسی)، اکولایزر ۱۰ باندی، متن آهنگ همگام با موسیقی، پلی‌لیست هوشمند، امتیاز و علاقه‌مندی، پخش بدون وقفه و کراس‌فید، ویجت دسکتاپ و ویرایش تگ. از صفحهٔ [Releases](https://github.com/ZoroChanW/zoro-player/releases) فایل نصب یا نسخهٔ قابل‌حمل را بگیرید. اگر باگی دیدید در Issues بنویسید.
 
 ## Audio formats
 
@@ -142,6 +156,8 @@ src-tauri/target/release/bundle/nsis/
 | `V` | Change visualizer |
 | `L` | Open the library |
 | `Q` | Open the play queue |
+| `Y` | Open the lyrics |
+| `F` / `0`–`5` | Favorite / rate the current track |
 
 ## Data and privacy
 

@@ -78,7 +78,7 @@ const DEF = {
   vizStyle: 'blocks', vizColor: 'accent', vizBars: 48, vizSens: 1,
   coverShape: 'square', coverSize: 300,
   widgetAuto: false, widgetTop: false, widgetOpacity: 96,
-  resume: true, trayClose: true, watch: true, gapless: true, xfade: 0, autoUpdate: true, lyricsOnline: true, lyricsLine: true, lyricsBg: true, lyricsSize: 100,
+  resume: true, trayClose: true, watch: true, gapless: true, xfade: 0, autoUpdate: true, lyricsOnline: true, lyricsLine: true, lyricsBg: true, rgMode: 'off', lyricsSize: 100,
 };
 const THEME_KEYS = ['scheme', 'bgMode', 'bgBlur', 'bgBright', 'gradA', 'gradB', 'gradAngle', 'solid', 'accentMode', 'accent', 'glass', 'radius', 'vignette', 'grayscale'];
 const THEMES = {
@@ -188,10 +188,34 @@ const activePlayer = () => players.find(p => p.el === audio);
 const idlePlayer = () => players.find(p => p.el !== audio);
 let ctx, preamp, filters = [], curveFilters = [], analyser, limiter, master, freq, wave;
 
+/* ReplayGain: per-player gain node (separate from the crossfade gain) */
+const rgCache = new Map();
+async function rgFor(path) {
+  if (!rgCache.has(path)) { try { rgCache.set(path, await invoke('get_replaygain', { path })); } catch { rgCache.set(path, {}); } }
+  return rgCache.get(path);
+}
+function rgLinear(g) {
+  const mode = S.rgMode; if (mode === 'off' || !g) return 1;
+  const db = mode === 'album' ? (g.album_gain ?? g.track_gain) : (g.track_gain ?? g.album_gain);
+  if (db == null) return 1;
+  let lin = Math.pow(10, db / 20);
+  const peak = mode === 'album' ? (g.album_peak ?? g.track_peak) : (g.track_peak ?? g.album_peak);
+  if (peak > 0) lin = Math.min(lin, 1 / peak);       // never clip
+  return Math.min(lin, 4);
+}
+async function applyRG(p, path) {
+  const g = S.rgMode === 'off' ? null : await rgFor(path);
+  p.rgPath = path; p.rgLin = rgLinear(g);
+  if (p.rg && ctx) p.rg.gain.setTargetAtTime(p.rgLin, ctx.currentTime, 0.01);
+}
+function reapplyRG() { players.forEach(p => { if (p.rgPath) applyRG(p, p.rgPath); }); }
+document.addEventListener('change', e => { if (e.target && e.target.closest && e.target.closest('[data-set="rgMode"]')) setTimeout(reapplyRG, 0); });
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-set="rgMode"] button')) setTimeout(reapplyRG, 0); });
+
 function initAudio() {
   ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'playback' });
   preamp = ctx.createGain();
-  players.forEach(p => { p.gain = ctx.createGain(); ctx.createMediaElementSource(p.el).connect(p.gain); p.gain.connect(preamp); });
+  players.forEach(p => { p.gain = ctx.createGain(); p.rg = ctx.createGain(); p.rg.gain.value = p.rgLin || 1; ctx.createMediaElementSource(p.el).connect(p.rg); p.rg.connect(p.gain); p.gain.connect(preamp); });
   filters = EQ_FREQS.map((f, i) => {
     const b = ctx.createBiquadFilter();
     b.type = i === 0 ? 'lowshelf' : i === EQ_FREQS.length - 1 ? 'highshelf' : 'peaking';
@@ -559,6 +583,7 @@ async function playIndex(i, o = {}) {
     }
     const old = st.blobUrl; st.blobUrl = stream ? null : url;
     activePlayer().url = stream ? null : url; pre.bad = -1;
+    applyRG(activePlayer(), t.path);
     audio.src = url;
     if (old) URL.revokeObjectURL(old);
     audio.playbackRate = +$('#speed').value || 1;
@@ -649,7 +674,7 @@ async function preloadNext() {
       if (my !== pre.token) return;
       url = URL.createObjectURL(new Blob([buf], { type: isRiff(buf) ? 'audio/wav' : mimeFor(t.path) })); blob = true;
     }
-    pl.url = blob ? url : null; pl.el.src = url; pl.el.playbackRate = audio.playbackRate;
+    applyRG(pl, t.path); pl.url = blob ? url : null; pl.el.src = url; pl.el.playbackRate = audio.playbackRate;
     if (ctx) pl.gain.gain.setValueAtTime(0, ctx.currentTime);
     await new Promise((res, rej) => {
       const ok = () => { pl.el.removeEventListener('error', bad); res(); };
@@ -1407,7 +1432,7 @@ window.ZP = {
   st, store, toast, esc, fa, fmt, baseName, normPath, inFolder, invoke, listen, $, $$, clamp, appWindow,
   get S() { return S; }, get folders() { return folders; }, get files() { return files; }, get excluded() { return excluded; },
   releaseFile, getVisible, sortIdx, playFrom, playIndex, queueInsert, togglePlay, removeFromLibrary, restoreExcluded,
-  get audio() { return audio; }, nTracks, updateTrack, reloadCover, renderList, renderFolders, rescan, openSheet, closeSheets,
+  get audio() { return audio; }, get rgGains() { return players.map(p => p.rg ? +p.rg.gain.value.toFixed(3) : null); }, nTracks, updateTrack, reloadCover, renderList, renderFolders, rescan, openSheet, closeSheets,
 };
 
 document.addEventListener('zp:lang', () => {
