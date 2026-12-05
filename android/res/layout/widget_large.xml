@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_bg" android:orientation="vertical" android:gravity="center_horizontal" android:padding="14dp">
+    <ImageView android:id="@+id/w_cover" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:scaleType="centerCrop" android:background="@drawable/widget_cover_ph" />
+    <TextView android:id="@+id/w_title" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center" android:paddingTop="10dp" android:fontFamily="monospace" android:textStyle="bold"
+        android:textColor="#FFFFFFFF" android:textSize="17sp" android:singleLine="true" android:ellipsize="end" />
+    <TextView android:id="@+id/w_artist" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center" android:fontFamily="monospace" android:textColor="#FF9A9A9A" android:textSize="13sp"
+        android:singleLine="true" android:ellipsize="end" android:paddingBottom="8dp" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+        <TextView android:id="@+id/w_prev" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1"
+            android:gravity="center" android:fontFamily="monospace" android:textColor="#FFFFFFFF" android:textSize="15sp" android:text="|&lt;&lt;" />
+        <TextView android:id="@+id/w_play" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1.5"
+            android:gravity="center" android:fontFamily="monospace" android:textColor="#FFFFFFFF" android:textSize="16sp"
+            android:background="@drawable/widget_cover_ph" />
+        <TextView android:id="@+id/w_next" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1"
+            android:gravity="center" android:fontFamily="monospace" android:textColor="#FFFFFFFF" android:textSize="15sp" android:text="&gt;&gt;|" />
+        <TextView android:id="@+id/w_fav" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1"
+            android:gravity="center" android:textColor="#FFFFFFFF" android:textSize="22sp" />
+    </LinearLayout>
+</LinearLayout>

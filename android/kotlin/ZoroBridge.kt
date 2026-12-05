@@ -26,6 +26,9 @@ class ZoroBridge(private val ctx: Context) {
                 MediaState.cover = BitmapFactory.decodeByteArray(b, 0, b.size)
             } catch (_: Exception) {}
         }
+        var coverBytes: ByteArray? = null
+        if (coverB64.isNotEmpty()) { try { coverBytes = Base64.decode(coverB64, Base64.DEFAULT) } catch (_: Exception) {} }
+        WidgetUi.save(ctx, title, artist, playing, fav, coverBytes)
         val svc = MediaState.service
         if (svc != null) {
             svc.refresh()
@@ -61,7 +64,7 @@ class ZoroBridge(private val ctx: Context) {
     }
 
     @JavascriptInterface
-    fun clearCover() { MediaState.cover = null }
+    fun clearCover() { MediaState.cover = null; WidgetUi.clearCover(ctx) }
 
     @JavascriptInterface
     fun stopMedia() {

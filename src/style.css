@@ -727,4 +727,4 @@ html.mobile .ed-note { display: flex; flex-direction: column; gap: 8px; align-it
 html.mobile #modal { z-index: 90; }
 html.mobile .dlg-body { display: flex; flex-direction: column; }
 html.mobile .ed-note { order: -1; margin: 0 0 12px; }
-html.mobile .ed-err { order: 5; }
+html.mobile .ed-err { order: -2; margin: 0 0 12px; position: sticky; top: 0; z-index: 3; background: var(--bg); }

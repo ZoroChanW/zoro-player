@@ -16,6 +16,11 @@ perms = '''    <uses-permission android:name="android.permission.FOREGROUND_SERV
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 '''
+if 'ZoroWidgetSmall' not in s:
+    recv = ''.join(f'        <receiver android:name=".{n}" android:exported="true"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/{x}" /></receiver>\n'
+                   for n, x in (('ZoroWidgetSmall', 'widget_small_info'), ('ZoroWidgetMedium', 'widget_medium_info'), ('ZoroWidgetLarge', 'widget_large_info')))
+    recv += '        <receiver android:name=".WidgetActionReceiver" android:exported="false" />\n'
+    s = s.replace('</application>', recv + '    </application>', 1)
 if 'MediaService' not in s:
     s = s.replace('</application>', '        <service android:name=".MediaService" android:exported="false" android:foregroundServiceType="mediaPlayback" />\n    </application>', 1)
 if 'READ_MEDIA_AUDIO' not in s:
@@ -69,8 +74,11 @@ for f in pathlib.Path('android/kotlin').glob('*.kt'):
 import shutil
 res = root / 'res' / 'drawable'
 res.mkdir(parents=True, exist_ok=True)
-for f in pathlib.Path('android/res/drawable').glob('*.xml'):
-    shutil.copy(f, res / f.name)
+for sub in ('drawable', 'layout', 'xml'):
+    d = root / 'res' / sub
+    d.mkdir(parents=True, exist_ok=True)
+    for f in pathlib.Path('android/res/' + sub).glob('*.xml'):
+        shutil.copy(f, d / f.name)
 # dark status / navigation bar until the web UI sets the theme colour (day AND night themes)
 items = ''.join(f'        <item name="{n}">#0a0a0a</item>\n' for n in (
     'android:statusBarColor', 'android:navigationBarColor', 'android:windowBackground', 'android:colorBackground',

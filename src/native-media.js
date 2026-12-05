@@ -13,6 +13,7 @@ window.__zpMedia = cmd => {
   else if (cmd === 'pause') { if (playing) $('#btnPlay').click(); }
   else if (cmd === 'fav') { const t = st.lib[st.cur]; if (t) { Z.stats.toggleFav([t.path]); soon(); } }
   else if (cmd === 'close') { if (playing) $('#btnPlay').click(); N.stopMedia(); }
+  else if (cmd === 'toggle') $('#btnPlay').click();
   else if (cmd === 'next') $('#btnNext').click();
   else if (cmd === 'prev') $('#btnPrev').click();
   else if (cmd.startsWith('seek:')) { const a = Z.audio; if (a) a.currentTime = (+cmd.slice(5)) / 1000; }

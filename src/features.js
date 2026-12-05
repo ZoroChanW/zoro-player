@@ -408,7 +408,10 @@ async function openEdit(i) {
   f('year').value = info.year == null ? '' : info.year; f('track').value = info.track == null ? '' : info.track;
   $$('input', body).forEach(el => el.setAttribute('data-no-i18n', ''));
   const setCv = u => { cv.style.backgroundImage = u ? `url("${u}")` : ''; cv.classList.toggle('has', !!u); };
-  const showErr = m => { errEl.textContent = m; errEl.hidden = !m; };
+  const showErr = m => {
+    errEl.textContent = m; errEl.hidden = !m;
+    if (m) { try { errEl.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) {} if (window.ZoroNative) toast(m); }
+  };
   const NATIVE = window.ZoroNative;
   const askAccess = () => {
     note.innerHTML = '';
