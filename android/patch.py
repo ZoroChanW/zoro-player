@@ -16,9 +16,9 @@ perms = '''    <uses-permission android:name="android.permission.FOREGROUND_SERV
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 '''
-if 'ZoroWidgetSmall' not in s:
-    recv = ''.join(f'        <receiver android:name=".{n}" android:exported="true"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/{x}" /></receiver>\n'
-                   for n, x in (('ZoroWidgetSmall', 'widget_small_info'), ('ZoroWidgetMedium', 'widget_medium_info'), ('ZoroWidgetLarge', 'widget_large_info')))
+if 'ZoroWidgetPill' not in s:
+    recv = ''.join(f'        <receiver android:name=".{n}" android:label="{l}" android:exported="true"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/{x}" /></receiver>\n'
+                   for n, l, x in (('ZoroWidgetPill', 'Zoro Mini', 'widget_pill_info'), ('ZoroWidgetCard', 'Zoro Card', 'widget_card_info'), ('ZoroWidgetLyrics', 'Zoro Lyrics', 'widget_lyrics_info')))
     recv += '        <receiver android:name=".WidgetActionReceiver" android:exported="false" />\n'
     s = s.replace('</application>', recv + '    </application>', 1)
 if 'MediaService' not in s:

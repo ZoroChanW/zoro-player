@@ -79,6 +79,7 @@ const DEF = {
   coverShape: 'square', coverSize: 300,
   widgetAuto: false, widgetTop: false, widgetOpacity: 96,
   resume: true, trayClose: true, watch: true, gapless: true, xfade: 0, autoUpdate: true, lyricsOnline: true, lyricsLine: true, lyricsBg: true, rgMode: 'off', lyricsSize: 100,
+  wTheme: 'dark', wOpacity: 95,
 };
 const THEME_KEYS = ['scheme', 'bgMode', 'bgBlur', 'bgBright', 'gradA', 'gradB', 'gradAngle', 'solid', 'accentMode', 'accent', 'glass', 'radius', 'vignette', 'grayscale'];
 const THEMES = {
@@ -1192,6 +1193,7 @@ function setSetting(k, v) {
   applyTheme(); syncSettingsUI(); kick();
   if (k === 'widgetTop') invoke('set_widget_pin', { onTop: !!v }).catch(() => {});
   if (k === 'widgetOpacity') queueWidgetPush();
+  if (k === 'wTheme' || k === 'wOpacity') document.dispatchEvent(new CustomEvent('zp:setting', { detail: { k, v } }));
 }
 const parseVal = v => (/^-?\d+(\.\d+)?$/.test(v) ? +v : v);
 function bindSettings() {

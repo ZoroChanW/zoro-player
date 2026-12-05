@@ -28,7 +28,7 @@ class ZoroBridge(private val ctx: Context) {
         }
         var coverBytes: ByteArray? = null
         if (coverB64.isNotEmpty()) { try { coverBytes = Base64.decode(coverB64, Base64.DEFAULT) } catch (_: Exception) {} }
-        WidgetUi.save(ctx, title, artist, playing, fav, coverBytes)
+        WidgetUi.save(ctx, title, artist, playing, fav, posMs, durMs, coverBytes)
         val svc = MediaState.service
         if (svc != null) {
             svc.refresh()
@@ -39,6 +39,16 @@ class ZoroBridge(private val ctx: Context) {
             } catch (_: Exception) {}
         }
     }
+
+    /** Widget extras: progress tick, current lyric lines, look (theme = dark | light | cover). */
+    @JavascriptInterface
+    fun setWidgetPos(posMs: Long, durMs: Long, playing: Boolean) { WidgetUi.progress(ctx, posMs, durMs, playing) }
+
+    @JavascriptInterface
+    fun setWidgetLyric(prev: String, cur: String, next: String) { WidgetUi.lyric(ctx, prev, cur, next) }
+
+    @JavascriptInterface
+    fun setWidgetStyle(theme: String, opacity: Int) { WidgetUi.style(ctx, theme, opacity) }
 
     /** Tints the status / navigation bars with the app theme. [bg] is "#rrggbb"; [lightIcons] = white icons. */
     @JavascriptInterface

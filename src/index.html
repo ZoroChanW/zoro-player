@@ -253,7 +253,14 @@
             <label class="field"><span>اندازه</span><input type="range" min="180" max="420" step="5" data-set="coverSize"><output></output></label>
           </section>
 
-          <section data-tab="view">
+          <section data-tab="view" id="wgAndroid">
+            <h3>ویجت هوم‌اسکرین</h3>
+            <div class="field"><span>تم ویجت</span><div class="seg" data-set="wTheme"><button data-v="dark">تیره</button><button data-v="light">روشن</button><button data-v="cover">رنگِ کاور</button></div></div>
+            <label class="field"><span>شفافیت ویجت</span><input type="range" min="30" max="100" step="1" data-set="wOpacity"><output></output></label>
+            <p class="hint">سه ویجت داری: Zoro Mini، Zoro Card و Zoro Lyrics (سه‌تویک: متن آهنگ + پیشرفت + کنترل). با نگه داشتن هوم‌اسکرین → ویجت‌ها اضافه‌شون کن. متن آهنگ وقتی نشون داده می‌شه که آهنگ لیریک همگام داشته باشه.</p>
+          </section>
+
+          <section data-tab="view" id="wgDesk">
             <h3>ویجت دسکتاپ</h3>
             <label class="switch"><input type="checkbox" data-set="widgetAuto"><i></i><span>با باز شدن برنامه، ویجت هم باز بشه</span></label>
             <label class="switch"><input type="checkbox" data-set="widgetTop"><i></i><span>ویجت همیشه روی پنجره‌ها بمونه</span></label>

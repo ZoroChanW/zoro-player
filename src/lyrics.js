@@ -34,7 +34,7 @@ const parsePlain = text => text.replace(/\r\n?/g, '\n').split('\n').map(x => ({ 
 Z.parseLRC = parseLRC;
 
 const box = () => $('#lyBox');
-function msg(txt, retry) { setRetry(!!retry); const b = box(); if (b) { b.className = 'ly-box'; b.innerHTML = `<p class="ly-msg">${esc(txt)}</p>`; } lines = []; synced = false; cur = -1; setLine(''); }
+function msg(txt, retry) { setRetry(!!retry); const b = box(); if (b) { b.className = 'ly-box'; b.innerHTML = `<p class="ly-msg">${esc(txt)}</p>`; } lines = []; synced = false; cur = -1; setLine(''); emitLy(); }
 function setRetry(show) { const r = $('#lyRetry'); if (r) r.hidden = !show; }
 function applyLook() {
   const b = box(), body = b && b.parentElement; if (!body) return;
@@ -46,6 +46,7 @@ function applyLook() {
 }
 setInterval(applyLook, 1000);
 function setInfo(txt) { const e = $('#lyInfo'); if (e) e.textContent = txt || ''; }
+function emitLy(p, c, n) { document.dispatchEvent(new CustomEvent('zp:lyricline', { detail: { prev: p || '', cur: c || '', next: n || '' } })); }
 function setLine(txt) {
   const e = $('#npLyric'); if (!e) return;
   const on = !!(Z.S && Z.S.lyricsLine) && !!txt;
@@ -107,6 +108,7 @@ function tick(force) {
     if (el && Date.now() > userScrollUntil) b.scrollTo({ top: el.offsetTop - b.clientHeight / 2 + el.offsetHeight / 2, behavior: force ? 'auto' : 'smooth' });
   }
   setLine(i >= 0 ? lines[i].text : '');
+  emitLy(i > 0 ? lines[i - 1].text : '', i >= 0 ? lines[i].text : '', i + 1 < lines.length ? lines[i + 1].text : '');
 }
 
 let raf = 0;
@@ -116,7 +118,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { can
 setInterval(() => { if (document.hidden) tick(false); }, 500);
 
 let deb = 0;
-document.addEventListener('zp:track', () => { clearTimeout(deb); deb = setTimeout(() => load(false), 350); setLine(''); });
+document.addEventListener('zp:track', () => { clearTimeout(deb); deb = setTimeout(() => load(false), 350); setLine(''); emitLy(); });
 document.addEventListener('zp:sheet', e => { if (e.detail && e.detail.name === 'lyrics') { applyLook(); tick(true); } });
 
 const bx = box();

@@ -46,6 +46,17 @@ function push(force) {
 }
 const soon = () => { clearTimeout(timer); timer = setTimeout(push, 150); };
 
+/* extras for the home-screen widgets: current lyric lines, progress tick, look */
+document.addEventListener('zp:lyricline', e => { try { const d = e.detail; N.setWidgetLyric && N.setWidgetLyric(d.prev, d.cur, d.next); } catch {} });
+setInterval(() => {
+  const a = Z.audio; if (!a || !N.setWidgetPos || !document.body.classList.contains('playing')) return;
+  N.setWidgetPos(Math.round((a.currentTime || 0) * 1000), Math.round((isFinite(a.duration) ? a.duration : 0) * 1000), true);
+}, 3000);
+const pushStyle = () => { try { N.setWidgetStyle && N.setWidgetStyle((Z.S && Z.S.wTheme) || 'dark', (Z.S && Z.S.wOpacity) || 95); } catch {} };
+document.addEventListener('zp:setting', e => { if (e.detail && (e.detail.k === 'wTheme' || e.detail.k === 'wOpacity')) pushStyle(); });
+pushStyle();
+document.documentElement.classList.add('zp-android'); { const d = $('#wgDesk'); if (d) d.remove(); }
+
 document.addEventListener('zp:track', soon);
 document.addEventListener('zp:stats', soon);
 document.addEventListener('seeked', soon, true);
