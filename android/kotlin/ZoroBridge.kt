@@ -45,6 +45,9 @@ class ZoroBridge(private val ctx: Context) {
             try {
                 val c = android.graphics.Color.parseColor(bg)
                 a.window.statusBarColor = c
+                // edge-to-edge (Android 15+) ignores statusBarColor: the strip behind the bars shows the window background
+                a.window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(c))
+                a.window.decorView.setBackgroundColor(c)
                 a.window.navigationBarColor = c
                 if (Build.VERSION.SDK_INT >= 30) {
                     val m = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS

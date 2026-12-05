@@ -41,6 +41,7 @@ class MainActivity : TauriActivity() {{
 
   override fun onCreate(savedInstanceState: Bundle?) {{
     super.onCreate(savedInstanceState)
+    window.decorView.setBackgroundColor(android.graphics.Color.parseColor("#0a0a0a"))
     val perms = ArrayList<String>()
     perms.add(if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE)
     if (Build.VERSION.SDK_INT >= 33) perms.add(Manifest.permission.POST_NOTIFICATIONS)
@@ -74,6 +75,6 @@ for f in pathlib.Path('android/res/drawable').glob('*.xml'):
 for st in (root / 'res' / 'values').glob('themes.xml'):
     t = st.read_text()
     if 'statusBarColor' not in t:
-        t = t.replace('</style>', '    <item name="android:statusBarColor">#0a0a0a</item>\n        <item name="android:navigationBarColor">#0a0a0a</item>\n    </style>', 1)
+        t = t.replace('</style>', '    <item name="android:statusBarColor">#0a0a0a</item>\n        <item name="android:navigationBarColor">#0a0a0a</item>\n        <item name="android:windowBackground">#0a0a0a</item>\n        <item name="android:colorBackground">#0a0a0a</item>\n    </style>', 1)
         st.write_text(t)
 print('patched', mf, act)
