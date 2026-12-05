@@ -5,6 +5,11 @@ on:
     branches: [android]
     paths: ['src/**', 'src-tauri/**', 'android/**', '.github/workflows/android.yml']
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      release:
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -34,7 +39,7 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-linux-android
+          targets: aarch64-linux-android,armv7-linux-androideabi
 
       - uses: Swatinem/rust-cache@v2
         with:
@@ -57,18 +62,29 @@ jobs:
       - name: Build APK (release, arm64)
         env:
           CARGO_PROFILE_RELEASE_OPT_LEVEL: s   # smaller native library than desktop's opt-level 3
-        run: npx tauri android build --apk --target aarch64
+        run: |
+          npx tauri android build --apk --target aarch64
+          mkdir -p out
+          cp "$(find src-tauri/gen/android -name '*release-unsigned.apk' | head -1)" out/unsigned-arm64.apk
+
+      - name: Build APK (release, armv7 — older 32-bit phones)
+        env:
+          CARGO_PROFILE_RELEASE_OPT_LEVEL: s
+        run: |
+          npx tauri android build --apk --target armv7
+          cp "$(find src-tauri/gen/android -name '*release-unsigned.apk' | head -1)" out/unsigned-armv7.apk
 
       - name: Align + sign
         run: |
-          UNSIGNED=$(find src-tauri/gen/android -name '*release-unsigned.apk' | head -1)
-          echo "unsigned: $UNSIGNED"
           BT="$ANDROID_HOME/build-tools/34.0.0"
-          mkdir -p out
-          "$BT/zipalign" -p -f 4 "$UNSIGNED" out/aligned.apk
-          "$BT/apksigner" sign --ks android/zoro-release.jks --ks-pass pass:zoroplayer --key-pass pass:zoroplayer --ks-key-alias zoro --out out/Zoro-Player-android.apk out/aligned.apk
-          "$BT/apksigner" verify --print-certs out/Zoro-Player-android.apk | head -3
-          rm out/aligned.apk
+          sign() {
+            "$BT/zipalign" -p -f 4 "out/unsigned-$1.apk" "out/aligned-$1.apk"
+            "$BT/apksigner" sign --ks android/zoro-release.jks --ks-pass pass:zoroplayer --key-pass pass:zoroplayer --ks-key-alias zoro --out "$2" "out/aligned-$1.apk"
+            "$BT/apksigner" verify --print-certs "$2" | head -2
+          }
+          sign arm64 out/Zoro-Player-android.apk
+          sign armv7 out/Zoro-Player-android-armv7.apk
+          rm out/unsigned-*.apk out/aligned-*.apk
           ls -la out
 
       - uses: actions/upload-artifact@v4
@@ -76,10 +92,18 @@ jobs:
           name: zoro-player-android
           path: out/*.apk
 
-      - name: Publish APK as a pre-release
+      - name: Publish APKs as a pre-release
+        if: ${{ !inputs.release }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release view android-preview >/dev/null 2>&1 || gh release create android-preview --prerelease --title "Android preview" --notes "APK for testing Zoro Player on Android (arm64). Not a stable release." --target "$GITHUB_SHA"
-          gh release upload android-preview out/Zoro-Player-android.apk --clobber
-          gh release delete-asset android-preview Zoro-Player-android-debug.apk -y 2>/dev/null || true
+          gh release view android-preview >/dev/null 2>&1 || gh release create android-preview --prerelease --title "Android preview" --notes "APKs for testing Zoro Player on Android. Not a stable release." --target "$GITHUB_SHA"
+          gh release upload android-preview out/*.apk --clobber
+
+      - name: Attach APKs to the release
+        if: ${{ inputs.release }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VER=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          gh release upload "v$VER" out/*.apk --clobber

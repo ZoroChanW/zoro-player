@@ -65,3 +65,9 @@ jobs:
           $tag = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } else { "v$ver" }
           Copy-Item src-tauri/target/release/zoro-player.exe Zoro-Player-portable-x64.exe
           gh release upload $tag Zoro-Player-portable-x64.exe --clobber --repo $env:GITHUB_REPOSITORY
+
+  android:
+    needs: windows
+    uses: ./.github/workflows/android.yml
+    with:
+      release: true
