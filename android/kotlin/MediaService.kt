@@ -41,18 +41,7 @@ class MediaService : Service() {
     private lateinit var session: MediaSession
     private var started = false
     private var wakeLock: PowerManager.WakeLock? = null
-    private var focusOn = false
-    private var pausedByFocus = false
-
-    private val focusListener = AudioManager.OnAudioFocusChangeListener { change ->
-        when (change) {
-            AudioManager.AUDIOFOCUS_LOSS -> { pausedByFocus = false; if (MediaState.playing) MediaState.dispatch?.invoke("pause") }
-            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> if (MediaState.playing) { pausedByFocus = true; MediaState.dispatch?.invoke("pause") }
-            AudioManager.AUDIOFOCUS_GAIN -> if (pausedByFocus) { pausedByFocus = false; MediaState.dispatch?.invoke("play") }
-        }
-    }
-
-    /** Keeps the CPU awake and owns audio focus only while music is actually playing (or briefly interrupted). */
+    /** Keeps the CPU awake while music plays. (Audio focus is left to the WebView: requesting it here made the two fight and pause the music.) */
     private fun syncPlaying(playing: Boolean) {
         try {
             val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
@@ -60,14 +49,6 @@ class MediaService : Service() {
                 if (wakeLock == null) wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "zoro:playback").apply { setReferenceCounted(false) }
                 if (wakeLock?.isHeld == false) wakeLock?.acquire()
             } else if (wakeLock?.isHeld == true) wakeLock?.release()
-            val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-            if (playing && !focusOn) {
-                @Suppress("DEPRECATION")
-                focusOn = am.requestAudioFocus(focusListener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
-            } else if (!playing && focusOn && !pausedByFocus) {
-                @Suppress("DEPRECATION") am.abandonAudioFocus(focusListener)
-                focusOn = false
-            }
         } catch (_: Exception) {}
     }
 
