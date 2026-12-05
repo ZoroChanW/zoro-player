@@ -31,7 +31,6 @@
     }
   },
   "bundle": {
-    "android": { "minSdkVersion": 23 },
     "active": true,
     "targets": [
       "nsis"

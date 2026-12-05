@@ -67,11 +67,11 @@ jobs:
           mkdir -p out
           cp "$(find src-tauri/gen/android -name '*release-unsigned.apk' | head -1)" out/unsigned-arm64.apk
 
-      - name: Build APK (release, armv7 — older 32-bit phones)
+      - name: Build APK (release, armv7 — older 32-bit phones, Android 6+)
         env:
           CARGO_PROFILE_RELEASE_OPT_LEVEL: s
         run: |
-          npx tauri android build --apk --target armv7
+          npx tauri android build --apk --target armv7 --config '{"bundle":{"android":{"minSdkVersion":23}}}'
           cp "$(find src-tauri/gen/android -name '*release-unsigned.apk' | head -1)" out/unsigned-armv7.apk
 
       - name: Align + sign

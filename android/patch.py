@@ -16,6 +16,11 @@ perms = '''    <uses-permission android:name="android.permission.FOREGROUND_SERV
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 '''
+if 'overrideLibrary' not in s:
+    if 'xmlns:tools' not in s:
+        s = s.replace('<manifest ', '<manifest xmlns:tools="http://schemas.android.com/tools" ', 1)
+    # lets the armv7 build target Android 6 (minSdk 23) although the dialog plugin declares 24
+    s = s.replace('<application', '<uses-sdk tools:overrideLibrary="app.tauri.dialog" />\n    <application', 1)
 if 'ZoroWidgetPill' not in s:
     recv = ''.join(f'        <receiver android:name=".{n}" android:label="{l}" android:exported="true"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/{x}" /></receiver>\n'
                    for n, l, x in (('ZoroWidgetPill', 'Zoro Mini 4x1', 'widget_pill_info'), ('ZoroWidgetPill3', 'Zoro Mini 3x1', 'widget_pill3_info'), ('ZoroWidgetCard', 'Zoro Card', 'widget_card_info'), ('ZoroWidgetLyrics', 'Zoro Lyrics', 'widget_lyrics_info')))
