@@ -64,4 +64,16 @@ for f in pathlib.Path('android/kotlin').glob('*.kt'):
     f.parent  # keep sources in the repo with the default package; rewrite it to the app's package
     t = re.sub(r'^package\s+[\w.]+', 'package ' + pkg, t, count=1, flags=re.M)
     (act.parent / f.name).write_text(t)
+# vector icons for the notification actions
+import shutil
+res = root / 'res' / 'drawable'
+res.mkdir(parents=True, exist_ok=True)
+for f in pathlib.Path('android/res/drawable').glob('*.xml'):
+    shutil.copy(f, res / f.name)
+# dark status / navigation bar until the web UI sets the theme colour
+for st in (root / 'res' / 'values').glob('themes.xml'):
+    t = st.read_text()
+    if 'statusBarColor' not in t:
+        t = t.replace('</style>', '    <item name="android:statusBarColor">#0a0a0a</item>\n        <item name="android:navigationBarColor">#0a0a0a</item>\n    </style>', 1)
+        st.write_text(t)
 print('patched', mf, act)

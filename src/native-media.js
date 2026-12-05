@@ -11,6 +11,8 @@ window.__zpMedia = cmd => {
   const playing = document.body.classList.contains('playing');
   if (cmd === 'play') { if (!playing) $('#btnPlay').click(); }
   else if (cmd === 'pause') { if (playing) $('#btnPlay').click(); }
+  else if (cmd === 'fav') { const t = st.lib[st.cur]; if (t) { Z.stats.toggleFav([t.path]); soon(); } }
+  else if (cmd === 'close') { if (playing) $('#btnPlay').click(); N.stopMedia(); }
   else if (cmd === 'next') $('#btnNext').click();
   else if (cmd === 'prev') $('#btnPrev').click();
   else if (cmd.startsWith('seek:')) { const a = Z.audio; if (a) a.currentTime = (+cmd.slice(5)) / 1000; }
@@ -39,14 +41,31 @@ function push(force) {
   if (!sentCover) { cv = coverB64(); if (cv) sentCover = true; }
   const dur = a && isFinite(a.duration) ? a.duration : (t.duration || 0);
   N.updateMedia(t.title || $('#npTitle').textContent || '', t.artist || '', playing,
-    Math.round(((a && a.currentTime) || 0) * 1000), Math.round(dur * 1000), cv);
+    Math.round(((a && a.currentTime) || 0) * 1000), Math.round(dur * 1000), cv, !!(Z.stats && Z.stats.fav(t.path)));
 }
 const soon = () => { clearTimeout(timer); timer = setTimeout(push, 150); };
 
 document.addEventListener('zp:track', soon);
+document.addEventListener('zp:stats', soon);
 document.addEventListener('seeked', soon, true);
 document.addEventListener('durationchange', soon, true);
 new MutationObserver(soon).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 if ($('#coverImg')) new MutationObserver(() => { sentCover = false; soon(); }).observe($('#coverImg'), { attributes: true, attributeFilter: ['src', 'hidden'] });
 $('#coverImg') && $('#coverImg').addEventListener('load', () => { sentCover = false; soon(); });
 })();
+
+/* status / navigation bar colour = the app's background */
+let lastBar = '';
+function bars() {
+  try {
+    const probe = document.createElement('i'); probe.style.cssText = 'position:fixed;width:0;height:0;background:var(--bg)'; document.body.appendChild(probe);
+    const cs = getComputedStyle(probe).backgroundColor.match(/\d+(\.\d+)?/g); probe.remove();
+    if (!cs) return;
+    const [r, g, b] = cs.map(Number);
+    const hex = '#' + [r, g, b].map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+    const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    const key = hex + (lum < 0.5);
+    if (key !== lastBar) { lastBar = key; N.setSystemBars(hex, lum < 0.5); }
+  } catch { /* ignore */ }
+}
+bars(); setInterval(bars, 1500);

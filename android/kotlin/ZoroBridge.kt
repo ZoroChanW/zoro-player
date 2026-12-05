@@ -13,7 +13,8 @@ import android.webkit.JavascriptInterface
 /** Exposed to the web UI as `window.ZoroNative`. */
 class ZoroBridge(private val ctx: Context) {
     @JavascriptInterface
-    fun updateMedia(title: String, artist: String, playing: Boolean, posMs: Long, durMs: Long, coverB64: String) {
+    fun updateMedia(title: String, artist: String, playing: Boolean, posMs: Long, durMs: Long, coverB64: String, fav: Boolean) {
+        MediaState.fav = fav
         MediaState.title = title
         MediaState.artist = artist
         MediaState.playing = playing
@@ -32,6 +33,26 @@ class ZoroBridge(private val ctx: Context) {
             try {
                 val i = Intent(ctx, MediaService::class.java)
                 if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i) else ctx.startService(i)
+            } catch (_: Exception) {}
+        }
+    }
+
+    /** Tints the status / navigation bars with the app theme. [bg] is "#rrggbb"; [lightIcons] = white icons. */
+    @JavascriptInterface
+    fun setSystemBars(bg: String, lightIcons: Boolean) {
+        val a = ctx as? android.app.Activity ?: return
+        a.runOnUiThread {
+            try {
+                val c = android.graphics.Color.parseColor(bg)
+                a.window.statusBarColor = c
+                a.window.navigationBarColor = c
+                if (Build.VERSION.SDK_INT >= 30) {
+                    val m = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+                    a.window.insetsController?.setSystemBarsAppearance(if (lightIcons) 0 else m, m)
+                } else {
+                    @Suppress("DEPRECATION")
+                    a.window.decorView.systemUiVisibility = if (lightIcons) 0 else (android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR)
+                }
             } catch (_: Exception) {}
         }
     }

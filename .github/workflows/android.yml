@@ -1,4 +1,4 @@
-name: Build Android (debug APK)
+name: Build Android (release APK)
 
 on:
   push:
@@ -48,25 +48,32 @@ jobs:
           npx tauri android init --ci
           python3 android/patch.py
 
-      - name: Build APK
-        run: npx tauri android build --apk --debug --target aarch64
+      - name: Build APK (release, arm64)
+        env:
+          CARGO_PROFILE_RELEASE_OPT_LEVEL: s   # smaller native library than desktop's opt-level 3
+        run: npx tauri android build --apk --target aarch64
 
-      - name: Collect APK
+      - name: Align + sign
         run: |
+          UNSIGNED=$(find src-tauri/gen/android -name '*release-unsigned.apk' | head -1)
+          echo "unsigned: $UNSIGNED"
+          BT="$ANDROID_HOME/build-tools/34.0.0"
           mkdir -p out
-          find src-tauri/gen/android -name '*.apk' -exec cp {} out/ \;
+          "$BT/zipalign" -p -f 4 "$UNSIGNED" out/aligned.apk
+          "$BT/apksigner" sign --ks android/zoro-release.jks --ks-pass pass:zoroplayer --key-pass pass:zoroplayer --ks-key-alias zoro --out out/Zoro-Player-android.apk out/aligned.apk
+          "$BT/apksigner" verify --print-certs out/Zoro-Player-android.apk | head -3
+          rm out/aligned.apk
           ls -la out
 
       - uses: actions/upload-artifact@v4
         with:
-          name: zoro-player-android-debug
+          name: zoro-player-android
           path: out/*.apk
 
       - name: Publish APK as a pre-release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          APK=$(ls out/*.apk | head -1)
-          cp "$APK" Zoro-Player-android-debug.apk
-          gh release view android-preview >/dev/null 2>&1 || gh release create android-preview --prerelease --title "Android preview (debug build)" --notes "Debug APK for testing Zoro Player on Android. Not a stable release." --target "$GITHUB_SHA"
-          gh release upload android-preview Zoro-Player-android-debug.apk --clobber
+          gh release view android-preview >/dev/null 2>&1 || gh release create android-preview --prerelease --title "Android preview" --notes "APK for testing Zoro Player on Android (arm64). Not a stable release." --target "$GITHUB_SHA"
+          gh release upload android-preview out/Zoro-Player-android.apk --clobber
+          gh release delete-asset android-preview Zoro-Player-android-debug.apk -y 2>/dev/null || true

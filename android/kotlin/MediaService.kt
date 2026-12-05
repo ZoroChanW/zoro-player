@@ -26,6 +26,7 @@ object MediaState {
     @Volatile var playing = false
     @Volatile var posMs = 0L
     @Volatile var durMs = 0L
+    @Volatile var fav = false
     @Volatile var cover: Bitmap? = null
     @Volatile var service: MediaService? = null
     /** set by MainActivity: forwards a command ("play","pause","next","prev","seek:<ms>") to the web UI */
@@ -42,6 +43,8 @@ class MediaService : Service() {
                 ACT_TOGGLE -> MediaState.dispatch?.invoke(if (MediaState.playing) "pause" else "play")
                 ACT_NEXT -> MediaState.dispatch?.invoke("next")
                 ACT_PREV -> MediaState.dispatch?.invoke("prev")
+                ACT_FAV -> MediaState.dispatch?.invoke("fav")
+                ACT_CLOSE -> MediaState.dispatch?.invoke("close")
             }
         }
     }
@@ -62,10 +65,14 @@ class MediaService : Service() {
                 override fun onSkipToNext() { MediaState.dispatch?.invoke("next") }
                 override fun onSkipToPrevious() { MediaState.dispatch?.invoke("prev") }
                 override fun onSeekTo(pos: Long) { MediaState.dispatch?.invoke("seek:$pos") }
+                override fun onCustomAction(action: String, extras: android.os.Bundle?) {
+                    if (action == ACT_FAV) MediaState.dispatch?.invoke("fav")
+                    else if (action == ACT_CLOSE) MediaState.dispatch?.invoke("close")
+                }
             })
             isActive = true
         }
-        val f = IntentFilter().apply { addAction(ACT_TOGGLE); addAction(ACT_NEXT); addAction(ACT_PREV) }
+        val f = IntentFilter().apply { addAction(ACT_TOGGLE); addAction(ACT_NEXT); addAction(ACT_PREV); addAction(ACT_FAV); addAction(ACT_CLOSE) }
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(actionReceiver, f, Context.RECEIVER_NOT_EXPORTED)
         else registerReceiver(actionReceiver, f)
     }
@@ -96,6 +103,8 @@ class MediaService : Service() {
                 PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS or PlaybackState.ACTION_SEEK_TO)
             .setState(if (s.playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED,
                 s.posMs, if (s.playing) 1f else 0f, SystemClock.elapsedRealtime())
+            .addCustomAction(PlaybackState.CustomAction.Builder(ACT_FAV, "Favorite", if (s.fav) R.drawable.ic_heart_on else R.drawable.ic_heart).build())
+            .addCustomAction(PlaybackState.CustomAction.Builder(ACT_CLOSE, "Close", R.drawable.ic_close).build())
             .build())
 
         val open = PendingIntent.getActivity(this, 0,
@@ -115,6 +124,8 @@ class MediaService : Service() {
             .addAction(act(if (s.playing) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play,
                 if (s.playing) "Pause" else "Play", ACT_TOGGLE))
             .addAction(act(android.R.drawable.ic_media_next, "Next", ACT_NEXT))
+            .addAction(act(if (s.fav) R.drawable.ic_heart_on else R.drawable.ic_heart, "Favorite", ACT_FAV))
+            .addAction(act(R.drawable.ic_close, "Close", ACT_CLOSE))
             .setStyle(Notification.MediaStyle().setMediaSession(session.sessionToken).setShowActionsInCompactView(0, 1, 2))
             .build()
 
@@ -149,5 +160,7 @@ class MediaService : Service() {
         const val ACT_TOGGLE = "com.zoro.player.TOGGLE"
         const val ACT_NEXT = "com.zoro.player.NEXT"
         const val ACT_PREV = "com.zoro.player.PREV"
+        const val ACT_FAV = "com.zoro.player.FAV"
+        const val ACT_CLOSE = "com.zoro.player.CLOSE"
     }
 }
