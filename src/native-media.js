@@ -57,6 +57,17 @@ document.addEventListener('zp:setting', e => { if (e.detail && (e.detail.k === '
 pushStyle();
 document.documentElement.classList.add('zp-android'); { const d = $('#wgDesk'); if (d) d.remove(); }
 
+/* a widget button pressed while the app was closed: run it as soon as the library / last track is loaded */
+if (N.hasPending) {
+  let tries = 0;
+  const iv = setInterval(() => {
+    tries++;
+    if (!N.hasPending()) { if (tries > 6) clearInterval(iv); return; }
+    const ready = Z.audio && st.lib && st.lib.length && st.cur >= 0 && st.lib[st.cur];
+    if (ready || tries > 80) { clearInterval(iv); const c = N.takePending(); if (c) setTimeout(() => window.__zpMedia(c), ready ? 400 : 0); }
+  }, 400);
+}
+
 document.addEventListener('zp:track', soon);
 document.addEventListener('zp:stats', soon);
 document.addEventListener('seeked', soon, true);

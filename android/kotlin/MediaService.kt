@@ -31,6 +31,8 @@ object MediaState {
     @Volatile var service: MediaService? = null
     /** set by MainActivity: forwards a command ("play","pause","next","prev","seek:<ms>") to the web UI */
     @Volatile var dispatch: ((String) -> Unit)? = null
+    /** command from a widget button pressed while the app was not running; the web UI picks it up once it has loaded */
+    @Volatile var pending: String? = null
 }
 
 class MediaService : Service() {
@@ -130,14 +132,10 @@ class MediaService : Service() {
             .build()
 
         try {
-            if (s.playing) {
-                if (Build.VERSION.SDK_INT >= 29) startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
-                else startForeground(ID, n)
-                started = true
-            } else {
-                if (started) { stopForeground(false); started = false }
-                getSystemService(NotificationManager::class.java).notify(ID, n)
-            }
+            // stay a foreground service even while paused: otherwise Android kills the app a few minutes after it leaves the screen
+            if (Build.VERSION.SDK_INT >= 29) startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+            else startForeground(ID, n)
+            started = true
         } catch (e: Exception) {
             // starting a foreground service from the background can be refused; the notification still updates
             getSystemService(NotificationManager::class.java).notify(ID, n)

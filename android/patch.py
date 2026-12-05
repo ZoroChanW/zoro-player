@@ -19,7 +19,7 @@ perms = '''    <uses-permission android:name="android.permission.FOREGROUND_SERV
 if 'ZoroWidgetPill' not in s:
     recv = ''.join(f'        <receiver android:name=".{n}" android:label="{l}" android:exported="true"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/{x}" /></receiver>\n'
                    for n, l, x in (('ZoroWidgetPill', 'Zoro Mini 4x1', 'widget_pill_info'), ('ZoroWidgetPill3', 'Zoro Mini 3x1', 'widget_pill3_info'), ('ZoroWidgetCard', 'Zoro Card', 'widget_card_info'), ('ZoroWidgetLyrics', 'Zoro Lyrics', 'widget_lyrics_info')))
-    recv += '        <receiver android:name=".WidgetActionReceiver" android:exported="false" />\n'
+    recv += '        <activity android:name=".WidgetCmdActivity" android:exported="false" android:theme="@android:style/Theme.NoDisplay" android:taskAffinity="" android:excludeFromRecents="true" android:noHistory="true" />\n'
     s = s.replace('</application>', recv + '    </application>', 1)
 if 'MediaService' not in s:
     s = s.replace('</application>', '        <service android:name=".MediaService" android:exported="false" android:foregroundServiceType="mediaPlayback" />\n    </application>', 1)
@@ -52,6 +52,11 @@ class MainActivity : TauriActivity() {{
     if (Build.VERSION.SDK_INT >= 33) perms.add(Manifest.permission.POST_NOTIFICATIONS)
     val need = perms.filter {{ checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }}
     if (need.isNotEmpty()) requestPermissions(need.toTypedArray(), 1)
+  }}
+
+  override fun onDestroy() {{
+    MediaState.dispatch = null
+    super.onDestroy()
   }}
 
   override fun onWebViewCreate(webView: WebView) {{

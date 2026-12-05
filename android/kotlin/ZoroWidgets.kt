@@ -3,7 +3,6 @@ package com.zoro.player
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
-import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -135,7 +134,8 @@ object WidgetUi {
     }
 
     private fun cmd(c: Context, name: String): PendingIntent =
-        PendingIntent.getBroadcast(c, name.hashCode(), Intent(c, WidgetActionReceiver::class.java).putExtra("cmd", name),
+        PendingIntent.getActivity(c, name.hashCode(),
+            Intent(c, WidgetCmdActivity::class.java).putExtra("cmd", name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
     fun render(c: Context, m: AppWidgetManager, ids: IntArray, layout: Int, kind: Int) {
@@ -194,17 +194,26 @@ class ZoroWidgetPill3 : BaseWidget(R.layout.widget_pill, 0)
 class ZoroWidgetCard : BaseWidget(R.layout.widget_card, 1)
 class ZoroWidgetLyrics : BaseWidget(R.layout.widget_lyrics, 2)
 
-/** Buttons on the widgets. If the app is not running there is nothing to play with, so open it instead. */
-class WidgetActionReceiver : BroadcastReceiver() {
-    override fun onReceive(ctx: Context, i: Intent) {
-        val c = i.getStringExtra("cmd") ?: return
-        val d = MediaState.dispatch
-        if (d != null) { d(c); return }
-        try {
-            ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)?.let {
-                it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                ctx.startActivity(it)
+/** Invisible activity behind every widget button. App running → forward the command; otherwise remember it and start the app,
+ *  which executes it as soon as the library has loaded (a widget click is allowed to start an activity, a broadcast receiver is not). */
+class WidgetCmdActivity : android.app.Activity() {
+    override fun onCreate(b: android.os.Bundle?) {
+        super.onCreate(b)
+        val c = intent.getStringExtra("cmd")
+        if (c != null) {
+            val d = MediaState.dispatch
+            if (d != null) d(c)
+            else {
+                MediaState.pending = c
+                try {
+                    packageManager.getLaunchIntentForPackage(packageName)?.let {
+                        it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        startActivity(it)
+                    }
+                } catch (_: Exception) {}
             }
-        } catch (_: Exception) {}
+        }
+        finish()
+        overridePendingTransition(0, 0)
     }
 }

@@ -32,13 +32,19 @@ class ZoroBridge(private val ctx: Context) {
         val svc = MediaState.service
         if (svc != null) {
             svc.refresh()
-        } else if (playing) {
+        } else if (playing || title.isNotEmpty()) {
             try {
                 val i = Intent(ctx, MediaService::class.java)
                 if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i) else ctx.startService(i)
             } catch (_: Exception) {}
         }
     }
+
+    @JavascriptInterface
+    fun hasPending(): Boolean = MediaState.pending != null
+
+    @JavascriptInterface
+    fun takePending(): String { val c = MediaState.pending ?: ""; MediaState.pending = null; return c }
 
     /** Widget extras: progress tick, current lyric lines, look (theme = dark | light | cover). */
     @JavascriptInterface
