@@ -53,7 +53,6 @@
     </div>
     <div class="tb-actions">
       <button class="tb-btn upd" id="btnUpdate" hidden title="به‌روزرسانی"><span>&uarr; <b id="updBadge"></b></span></button>
-      <button class="tb-btn mob-only" id="btnView" title="نمای پخش"><span>در حال پخش</span></button>
       <button class="tb-btn" id="btnSpotify" title="Spotify" hidden><span>Spotify</span></button>
       <button class="tb-btn" id="btnLib" title="کتابخانه (L)"><span>کتابخانه</span></button>
       <button class="tb-btn" id="btnQueue" title="صف پخش (Q)"><span>صف</span></button>
@@ -124,6 +123,7 @@
     <!-- ───────── stage ───────── -->
     <section id="stage" class="tile active" data-title="در حال پخش">
       <canvas id="viz"></canvas>
+      <div class="np-top mob-only"><button id="npClose" aria-label="close">&#8964;</button><span>در حال پخش</span><i></i></div>
 
       <div class="now">
         <div class="cover-beat" id="coverBeat">
@@ -459,6 +459,9 @@
   </main>
 
   <!-- ───────── playbar ───────── -->
+  <div class="np-actions mob-only" id="npActions">
+    <button data-go="lyrics">متن</button><button data-go="eq">اکولایزر</button><button data-go="queue">صف</button>
+  </div>
   <footer id="playbar" class="tile" data-title="پخش">
     <div class="seek-row">
       <span id="tCur">0:00</span>
@@ -495,6 +498,21 @@
   <div id="statusline"><span id="stMode">STOP</span><span id="stInfo"></span><span id="stTrack"></span><span id="stRight"></span></div>
 </div>
 
+<div id="mini" class="mob-only" hidden>
+  <div class="mini-prog"><i id="miniBar"></i></div>
+  <button class="mini-open" id="miniOpen"><span class="mini-cov"><img id="miniCover" alt="" hidden><b>&#9835;</b></span><span class="mini-txt"><b id="miniTitle" data-no-i18n></b><small id="miniArtist" data-no-i18n></small></span></button>
+  <button class="mini-btn" id="miniPrev">|&lt;&lt;</button>
+  <button class="mini-btn mini-play" id="miniPlay"><span class="ic-play">[ &gt; ]</span><span class="ic-pause">[ || ]</span></button>
+  <button class="mini-btn" id="miniNext">&gt;&gt;|</button>
+</div>
+<nav id="botnav" class="mob-only">
+  <button data-nav="tracks"><i>&#9835;</i><span>آهنگ‌ها</span></button>
+  <button data-nav="playlists"><i>&#9776;</i><span>پلی‌لیست</span></button>
+  <button data-nav="folders"><i>&#9633;</i><span>پوشه‌ها</span></button>
+  <button data-nav="queue"><i>&#8801;</i><span>صف</span></button>
+  <button data-nav="settings"><i>&#9881;</i><span>تنظیمات</span></button>
+</nav>
+
 <div id="dropHint"><div><svg class="i"><use href="#i-folder"/></svg><b>پوشه یا آهنگ‌ها رو اینجا رها کن</b></div></div>
 <div id="ctx" hidden></div>
 <div id="modal" hidden>
@@ -513,6 +531,7 @@
 <script src="features.js"></script>
 <script src="updater.js"></script>
   <script src="lyrics.js"></script>
+  <script src="mobile.js"></script>
 <script src="spotify.js"></script>
 </body>
 </html>

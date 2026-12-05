@@ -1236,14 +1236,6 @@ function bindUI() {
   $('#btnLib').onclick = () => openSheet('lib');
   $('#btnQueue').onclick = () => openSheet('queue');
   $('#btnLyrics').onclick = () => openSheet('lyrics');
-  /* mobile: one pane at a time — the track list or the now-playing view */
-  const root = document.documentElement;
-  const setView = v => { root.dataset.view = v; const b = $('#btnView'); if (b) b.firstElementChild.textContent = T(v === 'now' ? 'کتابخانه' : 'در حال پخش'); };
-  if (root.classList.contains('mobile')) {
-    setView('lib');
-    $('#btnView').onclick = () => { closeSheets(); setView(root.dataset.view === 'now' ? 'lib' : 'now'); };
-    document.addEventListener('zp:view', e => setView(e.detail));
-  }
   $('#btnSpotify').onclick = () => openSheet('spotify');
   $('#btnEq').onclick = () => openSheet('eq');
   $('#btnTheme').onclick = () => openSheet('theme');
