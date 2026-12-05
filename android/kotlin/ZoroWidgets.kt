@@ -120,6 +120,7 @@ object WidgetUi {
     // ---- rendering ------------------------------------------------------------------------------------------
     private val kinds = listOf(
         Triple(ZoroWidgetPill::class.java, R.layout.widget_pill, 0),
+        Triple(ZoroWidgetPill3::class.java, R.layout.widget_pill, 0),
         Triple(ZoroWidgetCard::class.java, R.layout.widget_card, 1),
         Triple(ZoroWidgetLyrics::class.java, R.layout.widget_lyrics, 2),
     )
@@ -189,6 +190,7 @@ abstract class BaseWidget(private val layout: Int, private val kind: Int) : AppW
         WidgetUi.render(c, m, intArrayOf(id), layout, kind)
 }
 class ZoroWidgetPill : BaseWidget(R.layout.widget_pill, 0)
+class ZoroWidgetPill3 : BaseWidget(R.layout.widget_pill, 0)
 class ZoroWidgetCard : BaseWidget(R.layout.widget_card, 1)
 class ZoroWidgetLyrics : BaseWidget(R.layout.widget_lyrics, 2)
 
