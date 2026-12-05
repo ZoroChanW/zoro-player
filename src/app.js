@@ -412,15 +412,17 @@ function renderFolders() {
 
 let scanning = false;
 function setScanning(v) { scanning = v; $('#scanning').hidden = !v; $('#empty').hidden = st.lib.length > 0 || v; }
-let scanBusy = false, scanAgain = false;
+let scanBusy = false, scanAgain = false, scanDone = Promise.resolve();
+listen('zp-scan', e => { const el = $('#scanning'); if (el && !el.hidden && e.payload) el.dataset.p = ' ' + fa(e.payload.done) + ' / ' + fa(e.payload.total); });
 const opened = [];                                  // files opened from Explorer / "Open with" (this session only)
 const allPaths = () => [...folders, ...files, ...opened];
 async function rescan(opt = {}) {
   const paths = allPaths();
   syncWatch();
   if (!paths.length) { swapLib([]); afterLibChange(); return; }
-  if (scanBusy) { scanAgain = true; return; }
+  if (scanBusy) { scanAgain = true; return scanDone; }      // wait for the scan that is already running
   scanBusy = true;
+  let finish; scanDone = new Promise(r => { finish = r; });
   if (!opt.quiet) setScanning(true);
   try {
     const before = new Set(st.lib.map(t => t.path));
@@ -437,7 +439,7 @@ async function rescan(opt = {}) {
   } catch (e) {
     console.error(e); toast(T('خطا در اسکن آهنگ‌ها: {e}', { e }));
   } finally {
-    scanBusy = false; if (!opt.quiet) setScanning(false);
+    scanBusy = false; if (!opt.quiet) setScanning(false); finish();
     if (scanAgain) { scanAgain = false; rescan({ quiet: true }); }
   }
 }
@@ -472,10 +474,11 @@ const IS_ANDROID = document.documentElement.classList.contains('android');
 async function addDeviceMusic(quiet) {
   const roots = await invoke('device_music_roots').catch(() => []);
   if (!roots.length) { if (!quiet) toast(T('پوشهٔ آهنگی روی گوشی پیدا نشد')); return 0; }
+  if (!quiet) toast(T('در حال اسکن آهنگ‌ها…'));
   let added = false;
   roots.forEach(r => { if (!folders.some(f => normPath(f) === normPath(r))) { folders.push(r); added = true; } });
   if (added) store.set('folders', folders);
-  await rescan({ quiet: !!quiet });
+  await rescan({ quiet: !!quiet && st.lib.length > 0 });
   if (!quiet) toast(st.lib.length ? T('{n} آهنگ پیدا شد', { n: fa(st.lib.length) }) : T('آهنگی پیدا نشد؛ اجازهٔ دسترسی به آهنگ‌ها رو توی تنظیمات گوشی بده'));
   return st.lib.length;
 }

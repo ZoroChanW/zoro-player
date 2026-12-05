@@ -247,6 +247,22 @@ fn format_name(ft: FileType) -> String {
     }
 }
 
+/// Android (scoped storage) reports files as writable even when opening them for writing is denied: try it.
+fn is_writable(path: &Path, meta: &std::fs::Metadata) -> bool {
+    if meta.permissions().readonly() {
+        return false;
+    }
+    #[cfg(target_os = "android")]
+    {
+        return std::fs::OpenOptions::new().write(true).open(path).is_ok();
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = path;
+        true
+    }
+}
+
 pub fn track_info(path: &Path) -> Result<TrackInfo, String> {
     let meta = std::fs::metadata(path).map_err(|e| e.to_string())?;
     let tagged = read_tagged(path, true).map_err(|e| e.to_string())?;
@@ -288,7 +304,7 @@ pub fn track_info(path: &Path) -> Result<TrackInfo, String> {
             .ok()
             .and_then(|m| m.duration_since(UNIX_EPOCH).ok())
             .map(|d| d.as_secs()),
-        writable: !meta.permissions().readonly(),
+        writable: is_writable(path, &meta),
         title,
         artist,
         album,

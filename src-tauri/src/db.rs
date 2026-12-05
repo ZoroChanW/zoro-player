@@ -113,7 +113,7 @@ impl Db {
     }
 
     /// Walks the folders, re-reads only new / changed files, drops vanished ones.
-    pub fn scan(&self, paths: &[String]) -> Vec<Track> {
+    pub fn scan(&self, paths: &[String], progress: impl Fn(usize, usize)) -> Vec<Track> {
         let files = collect_files(paths);
         let known = self.load_all();
         let mut result: Vec<Option<Track>> = vec![None; files.len()];
@@ -126,12 +126,23 @@ impl Db {
                 (None, _) => {}
             }
         }
-        let stale_files: Vec<PathBuf> = stale.iter().map(|(i, _)| files[*i].clone()).collect();
-        let fresh = read_many(&stale_files);
-        let mut upserts: Vec<(Stamp, Track)> = Vec::with_capacity(fresh.len());
-        for ((i, s), t) in stale.iter().zip(fresh) {
-            result[*i] = Some(t.clone());
-            upserts.push((*s, t));
+        // new / changed files are read in batches: results are saved as we go (an interrupted first scan
+        // keeps its progress) and the UI gets a counter
+        let total = stale.len();
+        let mut done = 0usize;
+        let mut all_upserts = 0usize;
+        for batch in stale.chunks(160) {
+            let batch_files: Vec<PathBuf> = batch.iter().map(|(i, _)| files[*i].clone()).collect();
+            let fresh = read_many(&batch_files);
+            let mut upserts: Vec<(Stamp, Track)> = Vec::with_capacity(fresh.len());
+            for ((i, s), t) in batch.iter().zip(fresh) {
+                result[*i] = Some(t.clone());
+                upserts.push((*s, t));
+            }
+            all_upserts += upserts.len();
+            self.save(&upserts, &[]);
+            done += batch.len();
+            progress(done, total);
         }
 
         // rows that no longer exist: under a scanned folder but not found, or an explicit file that is gone
@@ -146,9 +157,10 @@ impl Db {
             })
             .cloned()
             .collect();
-        if !upserts.is_empty() || !deletes.is_empty() {
-            self.save(&upserts, &deletes);
+        if !deletes.is_empty() {
+            self.save(&[], &deletes);
         }
+        let _ = all_upserts;
         result.into_iter().flatten().collect()
     }
 }

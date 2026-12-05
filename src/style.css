@@ -707,3 +707,24 @@ html.mobile #stage .now { padding-bottom: calc(196px + var(--bot)); }
 html.mobile #npActions { bottom: calc(136px + var(--bot)); }
 html.mobile #stage #viz { opacity: .28; }
 html.mobile #npActions button { background: var(--bg); }
+
+#scanning::after { content: attr(data-p); direction: ltr; margin-inline-start: 8px; color: var(--fg2); }
+
+/* mobile: tag editor / dialogs as full-screen pages */
+html.mobile #modal { place-items: stretch; background: var(--bg); }
+html.mobile #modal .dlg, html.mobile #modal.wide .dlg { width: 100vw; height: 100dvh; max-height: none; border: 0; box-shadow: none; padding-top: var(--top); }
+html.mobile .dlg-head { min-height: 52px; padding: 6px 14px; }
+html.mobile .dlg-head .icon-btn { width: 44px; height: 44px; font-size: 1.5rem; }
+html.mobile .dlg-body { flex: 1; padding: 14px; }
+html.mobile .dlg input[type=text] { min-height: 46px; font-size: 1rem; padding: 8px 12px; }
+html.mobile .ed-grid { flex-direction: column; gap: 14px; }
+html.mobile .ed-cover { width: 100%; align-items: center; }
+html.mobile .ed-cover .info-cover { width: min(60vw, 240px); height: min(60vw, 240px); }
+html.mobile .ed-fields { grid-template-columns: 1fr; gap: 12px; }
+html.mobile .dlg-foot { padding: 10px 14px calc(10px + var(--bot)); gap: 10px; }
+html.mobile .dlg-foot .btn, html.mobile .dlg-foot button { flex: 1; min-height: 48px; }
+html.mobile .ed-note { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+html.mobile #modal { z-index: 90; }
+html.mobile .dlg-body { display: flex; flex-direction: column; }
+html.mobile .ed-note { order: -1; margin: 0 0 12px; }
+html.mobile .ed-err { order: 5; }

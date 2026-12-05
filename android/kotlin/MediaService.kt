@@ -1,0 +1,153 @@
+package com.zoro.player
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.ServiceInfo
+import android.graphics.Bitmap
+import android.graphics.drawable.Icon
+import android.media.MediaMetadata
+import android.media.session.MediaSession
+import android.media.session.PlaybackState
+import android.os.Build
+import android.os.IBinder
+import android.os.SystemClock
+
+/** State shared between the WebView bridge and the service. */
+object MediaState {
+    @Volatile var title = ""
+    @Volatile var artist = ""
+    @Volatile var playing = false
+    @Volatile var posMs = 0L
+    @Volatile var durMs = 0L
+    @Volatile var cover: Bitmap? = null
+    @Volatile var service: MediaService? = null
+    /** set by MainActivity: forwards a command ("play","pause","next","prev","seek:<ms>") to the web UI */
+    @Volatile var dispatch: ((String) -> Unit)? = null
+}
+
+class MediaService : Service() {
+    private lateinit var session: MediaSession
+    private var started = false
+
+    private val actionReceiver = object : BroadcastReceiver() {
+        override fun onReceive(c: Context?, i: Intent?) {
+            when (i?.action) {
+                ACT_TOGGLE -> MediaState.dispatch?.invoke(if (MediaState.playing) "pause" else "play")
+                ACT_NEXT -> MediaState.dispatch?.invoke("next")
+                ACT_PREV -> MediaState.dispatch?.invoke("prev")
+            }
+        }
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        MediaState.service = this
+        val nm = getSystemService(NotificationManager::class.java)
+        if (Build.VERSION.SDK_INT >= 26) {
+            nm.createNotificationChannel(NotificationChannel(CH, "Playback", NotificationManager.IMPORTANCE_LOW).apply {
+                setShowBadge(false)
+            })
+        }
+        session = MediaSession(this, "ZoroPlayer").apply {
+            setCallback(object : MediaSession.Callback() {
+                override fun onPlay() { MediaState.dispatch?.invoke("play") }
+                override fun onPause() { MediaState.dispatch?.invoke("pause") }
+                override fun onSkipToNext() { MediaState.dispatch?.invoke("next") }
+                override fun onSkipToPrevious() { MediaState.dispatch?.invoke("prev") }
+                override fun onSeekTo(pos: Long) { MediaState.dispatch?.invoke("seek:$pos") }
+            })
+            isActive = true
+        }
+        val f = IntentFilter().apply { addAction(ACT_TOGGLE); addAction(ACT_NEXT); addAction(ACT_PREV) }
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(actionReceiver, f, Context.RECEIVER_NOT_EXPORTED)
+        else registerReceiver(actionReceiver, f)
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        refresh()
+        return START_NOT_STICKY
+    }
+
+    private fun pi(action: String): PendingIntent =
+        PendingIntent.getBroadcast(this, action.hashCode(), Intent(action).setPackage(packageName),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+
+    private fun act(res: Int, label: String, action: String) =
+        Notification.Action.Builder(Icon.createWithResource(this, res), label, pi(action)).build()
+
+    /** Rebuilds the media session + notification from [MediaState]. */
+    fun refresh() {
+        val s = MediaState
+        session.setMetadata(MediaMetadata.Builder()
+            .putString(MediaMetadata.METADATA_KEY_TITLE, s.title)
+            .putString(MediaMetadata.METADATA_KEY_ARTIST, s.artist)
+            .putLong(MediaMetadata.METADATA_KEY_DURATION, s.durMs)
+            .apply { s.cover?.let { putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, it) } }
+            .build())
+        session.setPlaybackState(PlaybackState.Builder()
+            .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or
+                PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS or PlaybackState.ACTION_SEEK_TO)
+            .setState(if (s.playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED,
+                s.posMs, if (s.playing) 1f else 0f, SystemClock.elapsedRealtime())
+            .build())
+
+        val open = PendingIntent.getActivity(this, 0,
+            packageManager.getLaunchIntentForPackage(packageName)?.apply { flags = Intent.FLAG_ACTIVITY_SINGLE_TOP },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val n = (if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CH) else Notification.Builder(this))
+            .setSmallIcon(android.R.drawable.ic_media_play)
+            .setContentTitle(s.title.ifEmpty { "Zoro Player" })
+            .setContentText(s.artist)
+            .setLargeIcon(s.cover)
+            .setContentIntent(open)
+            .setOnlyAlertOnce(true)
+            .setShowWhen(false)
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
+            .setOngoing(s.playing)
+            .addAction(act(android.R.drawable.ic_media_previous, "Previous", ACT_PREV))
+            .addAction(act(if (s.playing) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play,
+                if (s.playing) "Pause" else "Play", ACT_TOGGLE))
+            .addAction(act(android.R.drawable.ic_media_next, "Next", ACT_NEXT))
+            .setStyle(Notification.MediaStyle().setMediaSession(session.sessionToken).setShowActionsInCompactView(0, 1, 2))
+            .build()
+
+        try {
+            if (s.playing) {
+                if (Build.VERSION.SDK_INT >= 29) startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+                else startForeground(ID, n)
+                started = true
+            } else {
+                if (started) { stopForeground(false); started = false }
+                getSystemService(NotificationManager::class.java).notify(ID, n)
+            }
+        } catch (e: Exception) {
+            // starting a foreground service from the background can be refused; the notification still updates
+            getSystemService(NotificationManager::class.java).notify(ID, n)
+        }
+    }
+
+    override fun onTaskRemoved(rootIntent: Intent?) { /* keep playing */ }
+    override fun onBind(i: Intent?): IBinder? = null
+
+    override fun onDestroy() {
+        MediaState.service = null
+        try { unregisterReceiver(actionReceiver) } catch (_: Exception) {}
+        session.release()
+        super.onDestroy()
+    }
+
+    companion object {
+        const val CH = "zoro_playback"
+        const val ID = 4242
+        const val ACT_TOGGLE = "com.zoro.player.TOGGLE"
+        const val ACT_NEXT = "com.zoro.player.NEXT"
+        const val ACT_PREV = "com.zoro.player.PREV"
+    }
+}

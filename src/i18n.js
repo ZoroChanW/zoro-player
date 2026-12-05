@@ -153,6 +153,8 @@ const EN_RAW = {
   'پوشهٔ آهنگی روی گوشی پیدا نشد': 'No music folder found on the phone',
   '{n} آهنگ پیدا شد': '{n} tracks found',
   'آهنگی پیدا نشد؛ اجازهٔ دسترسی به آهنگ‌ها رو توی تنظیمات گوشی بده': 'No tracks found; allow access to audio in the phone settings',
+  'برای ویرایش تگ آهنگ‌ها، اندروید باید اجازهٔ «دسترسی به همهٔ فایل‌ها» رو بدی. بعد از دادن اجازه برگرد و دوباره ذخیره کن.': 'To edit tags, Android needs the "All files access" permission. Grant it, come back and save again.',
+  'دادن اجازه': 'Grant access',
   'عمومی': 'General', 'پخش بدون وقفه بین آهنگ‌ها (Gapless)': 'Gapless playback between tracks', 'کراس‌فید بین آهنگ‌ها (۰ = خاموش)': 'Crossfade between tracks (0 = off)', 'ادامهٔ آخرین آهنگ هنگام باز شدن برنامه': 'Resume last track on startup', 'بازنشانی همهٔ تنظیمات ظاهر': 'Reset all appearance settings',
   'Mono + کاور': 'Mono + cover',
   'با بستن پنجره، برنامه به ترای بره (بسته نشه)': 'Closing the window keeps the app running in the tray', 'نمایش Zoro Player': 'Show Zoro Player', 'خروج': 'Quit',

@@ -409,12 +409,28 @@ async function openEdit(i) {
   $$('input', body).forEach(el => el.setAttribute('data-no-i18n', ''));
   const setCv = u => { cv.style.backgroundImage = u ? `url("${u}")` : ''; cv.classList.toggle('has', !!u); };
   const showErr = m => { errEl.textContent = m; errEl.hidden = !m; };
-  if (!info.writable) { note.textContent = T('این فایل فقط‌خواندنیه؛ احتمالاً ذخیرهٔ تگ‌ها ممکن نیست.'); note.hidden = false; }
+  const NATIVE = window.ZoroNative;
+  const askAccess = () => {
+    note.innerHTML = '';
+    const m = document.createElement('div'); m.textContent = T('برای ویرایش تگ آهنگ‌ها، اندروید باید اجازهٔ «دسترسی به همهٔ فایل‌ها» رو بدی. بعد از دادن اجازه برگرد و دوباره ذخیره کن.');
+    const b = document.createElement('button'); b.className = 'btn primary'; b.type = 'button'; b.textContent = T('دادن اجازه');
+    b.onclick = () => NATIVE.requestAllFilesAccess();
+    note.append(m, b); note.hidden = false;
+  };
+  if (!info.writable && NATIVE) askAccess();
+  else if (!info.writable) { note.textContent = T('این فایل فقط‌خواندنیه؛ احتمالاً ذخیرهٔ تگ‌ها ممکن نیست.'); note.hidden = false; }
   else if (info.format === 'WAV') { note.textContent = T('فرمت WAV از کاور و هنرمند آلبوم داخل فایل پشتیبانی نمی‌کنه.'); note.hidden = false; }
   coverUrlOf(t.path).then(u => { urlA = u; if (modalState) setCv(u); else if (u) URL.revokeObjectURL(u); });
   on($('#edPick', body), 'click', async () => {
     try {
-      const p = await invoke('pick_image'); if (!p) return;
+      let p;
+      if (NATIVE) {            // Android: the system chooser gives no real path — pick via <input type=file> and stash a copy
+        const f = await new Promise(res => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.onchange = () => res(i.files[0] || null); i.click(); });
+        if (!f) return;
+        const dataUrl = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); });
+        p = await invoke('stash_image', { b64: String(dataUrl).split(',')[1] || '' });
+      } else p = await invoke('pick_image');
+      if (!p) return;
       const buf = await invoke('read_image', { path: p });
       if (urlB) URL.revokeObjectURL(urlB);
       urlB = URL.createObjectURL(new Blob([buf])); setCv(urlB); coverPath = p; removeCover = false; showErr('');
@@ -442,7 +458,7 @@ async function openEdit(i) {
       applyEdit(t.path, res, !!coverPath || removeCover);
       resume();
       return true;
-    } catch (e) { resume(); showErr(errText(e)); return false; } finally { btns.forEach(b => { b.disabled = false; }); }
+    } catch (e) { resume(); showErr(errText(e)); if (NATIVE && !NATIVE.hasAllFilesAccess()) askAccess(); return false; } finally { btns.forEach(b => { b.disabled = false; }); }
   };
   await openModal({
     title: T('ویرایش نام و تگ‌ها'), body, wide: true, dismiss: false,

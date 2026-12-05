@@ -122,7 +122,12 @@ struct Watcher(Mutex<Option<Debouncer<notify_debouncer_mini::notify::Recommended
 /// Scans folders / files; only new or changed files have their tags re-read (SQLite cache).
 #[tauri::command]
 async fn scan_paths(app: AppHandle, paths: Vec<String>) -> Result<Vec<Track>, String> {
-    tauri::async_runtime::spawn_blocking(move || app.state::<db::Db>().scan(&paths))
+    tauri::async_runtime::spawn_blocking(move || {
+        let handle = app.clone();
+        app.state::<db::Db>().scan(&paths, move |done, total| {
+            let _ = handle.emit("zp-scan", serde_json::json!({ "done": done, "total": total }));
+        })
+    })
         .await
         .map_err(|e| e.to_string())
 }
@@ -267,6 +272,20 @@ async fn pick_image(app: AppHandle) -> Option<String> {
         .blocking_pick_file()
         .and_then(|p| p.into_path().ok())
         .map(|p| p.to_string_lossy().to_string())
+}
+
+/// Saves a picture chosen through the system file chooser (base64) to a temp file and returns its path,
+/// so it can be used as `cover_path` when editing tags (Android has no real paths for picked files).
+#[tauri::command]
+async fn stash_image(app: AppHandle, b64: String) -> Result<String, String> {
+    use base64::Engine;
+    let bytes = base64::engine::general_purpose::STANDARD.decode(b64.trim()).map_err(|e| e.to_string())?;
+    let dir = app.path().app_cache_dir().map_err(|e| e.to_string())?.join("picked");
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let ext = if bytes.starts_with(&[0x89, b'P', b'N', b'G']) { "png" } else { "jpg" };
+    let f = dir.join(format!("cover.{ext}"));
+    std::fs::write(&f, &bytes).map_err(|e| e.to_string())?;
+    Ok(f.to_string_lossy().to_string())
 }
 
 /// Bytes of a user-chosen cover image (preview in the edit dialog).
@@ -760,6 +779,7 @@ pub fn run() {
             edit_track,
             reveal_in_explorer,
             pick_image,
+            stash_image,
             read_image,
             oauth_wait,
             open_url,

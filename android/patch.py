@@ -8,10 +8,16 @@ root = pathlib.Path('src-tauri/gen/android/app/src/main')
 # 1) AndroidManifest: storage permissions
 mf = root / 'AndroidManifest.xml'
 s = mf.read_text()
-perms = '''    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+perms = '''    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 '''
+if 'MediaService' not in s:
+    s = s.replace('</application>', '        <service android:name=".MediaService" android:exported="false" android:foregroundServiceType="mediaPlayback" />\n    </application>', 1)
 if 'READ_MEDIA_AUDIO' not in s:
     s = re.sub(r'(<manifest[^>]*>\n)', lambda m: m.group(1) + perms, s, count=1)
 mf.write_text(s)
@@ -28,16 +34,34 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.webkit.WebView
 
 class MainActivity : TauriActivity() {{
+  private var web: WebView? = null
+
   override fun onCreate(savedInstanceState: Bundle?) {{
     super.onCreate(savedInstanceState)
-    val perm = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO
-               else Manifest.permission.READ_EXTERNAL_STORAGE
-    if (checkSelfPermission(perm) != PackageManager.PERMISSION_GRANTED) {{
-      requestPermissions(arrayOf(perm), 1)
+    val perms = ArrayList<String>()
+    perms.add(if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE)
+    if (Build.VERSION.SDK_INT >= 33) perms.add(Manifest.permission.POST_NOTIFICATIONS)
+    val need = perms.filter {{ checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }}
+    if (need.isNotEmpty()) requestPermissions(need.toTypedArray(), 1)
+  }}
+
+  override fun onWebViewCreate(webView: WebView) {{
+    web = webView
+    webView.addJavascriptInterface(ZoroBridge(this), "ZoroNative")
+    MediaState.dispatch = {{ cmd ->
+      runOnUiThread {{ web?.evaluateJavascript("window.__zpMedia && window.__zpMedia('" + cmd + "')", null) }}
     }}
   }}
 }}
 ''')
+# extra Kotlin sources (notification / media session / JS bridge)
+import shutil
+for f in pathlib.Path('android/kotlin').glob('*.kt'):
+    t = f.read_text()
+    f.parent  # keep sources in the repo with the default package; rewrite it to the app's package
+    t = re.sub(r'^package\s+[\w.]+', 'package ' + pkg, t, count=1, flags=re.M)
+    (act.parent / f.name).write_text(t)
 print('patched', mf, act)
