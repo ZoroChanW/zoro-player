@@ -71,10 +71,14 @@ res = root / 'res' / 'drawable'
 res.mkdir(parents=True, exist_ok=True)
 for f in pathlib.Path('android/res/drawable').glob('*.xml'):
     shutil.copy(f, res / f.name)
-# dark status / navigation bar until the web UI sets the theme colour
-for st in (root / 'res' / 'values').glob('themes.xml'):
+# dark status / navigation bar until the web UI sets the theme colour (day AND night themes)
+items = ''.join(f'        <item name="{n}">#0a0a0a</item>\n' for n in (
+    'android:statusBarColor', 'android:navigationBarColor', 'android:windowBackground', 'android:colorBackground',
+    'colorPrimary', 'colorPrimaryDark', 'colorPrimaryContainer', 'colorSurface', 'colorSurfaceContainer', 'colorBackground'))
+items += '        <item name="android:windowLightStatusBar">false</item>\n'
+for st in (root / 'res').glob('values*/themes.xml'):
     t = st.read_text()
     if 'statusBarColor' not in t:
-        t = t.replace('</style>', '    <item name="android:statusBarColor">#0a0a0a</item>\n        <item name="android:navigationBarColor">#0a0a0a</item>\n        <item name="android:windowBackground">#0a0a0a</item>\n        <item name="android:colorBackground">#0a0a0a</item>\n    </style>', 1)
+        t = t.replace('</style>', items + '    </style>', 1)
         st.write_text(t)
 print('patched', mf, act)
