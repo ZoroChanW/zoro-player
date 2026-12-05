@@ -48,6 +48,12 @@ jobs:
           npx tauri android init --ci
           python3 android/patch.py
 
+      - name: Show generated Android theme / manifest / activity
+        run: |
+          cd src-tauri/gen/android/app/src/main
+          for f in AndroidManifest.xml res/values/*.xml res/values-night/*.xml; do echo "=== $f"; cat "$f" 2>/dev/null; done
+          find . -name 'MainActivity.kt' -exec sh -c 'echo "=== {}"; cat {}' \;
+
       - name: Build APK (release, arm64)
         env:
           CARGO_PROFILE_RELEASE_OPT_LEVEL: s   # smaller native library than desktop's opt-level 3
