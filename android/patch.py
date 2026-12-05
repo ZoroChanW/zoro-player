@@ -74,7 +74,7 @@ for f in pathlib.Path('android/res/drawable').glob('*.xml'):
 # dark status / navigation bar until the web UI sets the theme colour (day AND night themes)
 items = ''.join(f'        <item name="{n}">#0a0a0a</item>\n' for n in (
     'android:statusBarColor', 'android:navigationBarColor', 'android:windowBackground', 'android:colorBackground',
-    'colorPrimary', 'colorPrimaryDark', 'colorPrimaryContainer', 'colorSurface', 'colorSurfaceContainer', 'colorBackground'))
+    'colorPrimary', 'colorPrimaryDark', 'colorPrimaryContainer', 'colorSurface', 'colorSurfaceContainer'))
 items += '        <item name="android:windowLightStatusBar">false</item>\n'
 for st in (root / 'res').glob('values*/themes.xml'):
     t = st.read_text()
