@@ -422,6 +422,7 @@ async function openEdit(i) {
   };
   if (!info.writable && NATIVE) askAccess();
   else if (!info.writable) { note.textContent = T('این فایل فقط‌خواندنیه؛ احتمالاً ذخیرهٔ تگ‌ها ممکن نیست.'); note.hidden = false; }
+  else if (info.tagsDamaged) { note.textContent = T('تگ‌های داخل این فایل خراب بودن و خونده نشدن. چیزی که اینجا می‌نویسی و ذخیره می‌کنی جای تگ خراب رو می‌گیره.'); note.hidden = false; }
   else if (info.format === 'WAV') { note.textContent = T('فرمت WAV از کاور و هنرمند آلبوم داخل فایل پشتیبانی نمی‌کنه.'); note.hidden = false; }
   coverUrlOf(t.path).then(u => { urlA = u; if (modalState) setCv(u); else if (u) URL.revokeObjectURL(u); });
   on($('#edPick', body), 'click', async () => {

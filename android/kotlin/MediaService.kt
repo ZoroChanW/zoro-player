@@ -16,7 +16,9 @@ import android.media.MediaMetadata
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.os.Build
+import android.media.AudioManager
 import android.os.IBinder
+import android.os.PowerManager
 import android.os.SystemClock
 
 /** State shared between the WebView bridge and the service. */
@@ -38,6 +40,36 @@ object MediaState {
 class MediaService : Service() {
     private lateinit var session: MediaSession
     private var started = false
+    private var wakeLock: PowerManager.WakeLock? = null
+    private var focusOn = false
+    private var pausedByFocus = false
+
+    private val focusListener = AudioManager.OnAudioFocusChangeListener { change ->
+        when (change) {
+            AudioManager.AUDIOFOCUS_LOSS -> { pausedByFocus = false; if (MediaState.playing) MediaState.dispatch?.invoke("pause") }
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> if (MediaState.playing) { pausedByFocus = true; MediaState.dispatch?.invoke("pause") }
+            AudioManager.AUDIOFOCUS_GAIN -> if (pausedByFocus) { pausedByFocus = false; MediaState.dispatch?.invoke("play") }
+        }
+    }
+
+    /** Keeps the CPU awake and owns audio focus only while music is actually playing (or briefly interrupted). */
+    private fun syncPlaying(playing: Boolean) {
+        try {
+            val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+            if (playing) {
+                if (wakeLock == null) wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "zoro:playback").apply { setReferenceCounted(false) }
+                if (wakeLock?.isHeld == false) wakeLock?.acquire()
+            } else if (wakeLock?.isHeld == true) wakeLock?.release()
+            val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            if (playing && !focusOn) {
+                @Suppress("DEPRECATION")
+                focusOn = am.requestAudioFocus(focusListener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+            } else if (!playing && focusOn && !pausedByFocus) {
+                @Suppress("DEPRECATION") am.abandonAudioFocus(focusListener)
+                focusOn = false
+            }
+        } catch (_: Exception) {}
+    }
 
     private val actionReceiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context?, i: Intent?) {
@@ -47,6 +79,7 @@ class MediaService : Service() {
                 ACT_PREV -> MediaState.dispatch?.invoke("prev")
                 ACT_FAV -> MediaState.dispatch?.invoke("fav")
                 ACT_CLOSE -> MediaState.dispatch?.invoke("close")
+                AudioManager.ACTION_AUDIO_BECOMING_NOISY -> if (MediaState.playing) MediaState.dispatch?.invoke("pause")   // headphones unplugged
             }
         }
     }
@@ -74,7 +107,7 @@ class MediaService : Service() {
             })
             isActive = true
         }
-        val f = IntentFilter().apply { addAction(ACT_TOGGLE); addAction(ACT_NEXT); addAction(ACT_PREV); addAction(ACT_FAV); addAction(ACT_CLOSE) }
+        val f = IntentFilter().apply { addAction(ACT_TOGGLE); addAction(ACT_NEXT); addAction(ACT_PREV); addAction(ACT_FAV); addAction(ACT_CLOSE); addAction(AudioManager.ACTION_AUDIO_BECOMING_NOISY) }
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(actionReceiver, f, Context.RECEIVER_NOT_EXPORTED)
         else registerReceiver(actionReceiver, f)
     }
@@ -94,6 +127,7 @@ class MediaService : Service() {
     /** Rebuilds the media session + notification from [MediaState]. */
     fun refresh() {
         val s = MediaState
+        syncPlaying(s.playing)
         session.setMetadata(MediaMetadata.Builder()
             .putString(MediaMetadata.METADATA_KEY_TITLE, s.title)
             .putString(MediaMetadata.METADATA_KEY_ARTIST, s.artist)
@@ -147,6 +181,7 @@ class MediaService : Service() {
 
     override fun onDestroy() {
         MediaState.service = null
+        syncPlaying(false)
         try { unregisterReceiver(actionReceiver) } catch (_: Exception) {}
         session.release()
         super.onDestroy()

@@ -131,7 +131,7 @@ impl Db {
         let total = stale.len();
         let mut done = 0usize;
         let mut all_upserts = 0usize;
-        for batch in stale.chunks(160) {
+        for batch in stale.chunks(if cfg!(target_os = "android") { 320 } else { 160 }) {
             let batch_files: Vec<PathBuf> = batch.iter().map(|(i, _)| files[*i].clone()).collect();
             let fresh = read_many(&batch_files);
             let mut upserts: Vec<(Stamp, Track)> = Vec::with_capacity(fresh.len());

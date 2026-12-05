@@ -83,8 +83,23 @@ fn file_added(path: &Path) -> i64 {
 /// Opens a file with lenient tag parsing: a malformed frame (e.g. a bad ID3 timestamp) is skipped
 /// instead of making the whole file unreadable.
 pub fn read_tagged(path: &Path, cover: bool) -> lofty::error::Result<lofty::file::TaggedFile> {
+    read_tagged_ex(path, cover).map(|(t, _)| t)
+}
+
+/// Like [`read_tagged`], plus a flag telling that the tags were so damaged (e.g. "Text decoding: Found invalid encoding")
+/// that they had to be ignored: the file is then opened without tags, so it still plays and its tags can be rewritten.
+pub fn read_tagged_ex(path: &Path, cover: bool) -> lofty::error::Result<(lofty::file::TaggedFile, bool)> {
     let opts = ParseOptions::new().parsing_mode(ParsingMode::Relaxed).read_cover_art(cover);
-    Probe::open(path)?.options(opts).read()
+    match Probe::open(path)?.options(opts).read() {
+        Ok(t) => Ok((t, false)),
+        Err(first) => {
+            let bare = ParseOptions::new().parsing_mode(ParsingMode::Relaxed).read_tags(false);
+            match Probe::open(path)?.options(bare).read() {
+                Ok(t) => Ok((t, true)),
+                Err(_) => Err(first),
+            }
+        }
+    }
 }
 
 pub fn read_meta(path: &Path) -> Track {
@@ -143,26 +158,42 @@ pub fn collect_files(paths: &[String]) -> Vec<PathBuf> {
     files
 }
 
-/// Reads tags of many files in parallel (order preserved).
+/// Reads tags of many files in parallel (order preserved). Threads pull the next file from a shared counter, so one slow
+/// file never leaves the others idle. On Android the shared storage is I/O-latency bound (FUSE), so it uses many more threads.
 pub fn read_many(files: &[PathBuf]) -> Vec<Track> {
+    use std::sync::atomic::{AtomicUsize, Ordering};
     if files.is_empty() {
         return Vec::new();
     }
-    let threads = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4).clamp(1, 8);
-    let chunk = files.len().div_ceil(threads).max(1);
-    let mut out: Vec<Track> = Vec::with_capacity(files.len());
+    let cpus = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4);
+    let threads = if cfg!(target_os = "android") { (cpus * 3).clamp(8, 24) } else { cpus.clamp(1, 8) }.min(files.len());
+    let next = AtomicUsize::new(0);
+    let mut out: Vec<Option<Track>> = vec![None; files.len()];
     std::thread::scope(|s| {
-        let handles: Vec<_> = files
-            .chunks(chunk)
-            .map(|c| s.spawn(move || c.iter().map(|p| safe_meta(p)).collect::<Vec<Track>>()))
+        let handles: Vec<_> = (0..threads)
+            .map(|_| {
+                s.spawn(|| {
+                    let mut mine: Vec<(usize, Track)> = Vec::new();
+                    loop {
+                        let i = next.fetch_add(1, Ordering::Relaxed);
+                        if i >= files.len() {
+                            break;
+                        }
+                        mine.push((i, safe_meta(&files[i])));
+                    }
+                    mine
+                })
+            })
             .collect();
         for h in handles {
             if let Ok(v) = h.join() {
-                out.extend(v);
+                for (i, t) in v {
+                    out[i] = Some(t);
+                }
             }
         }
     });
-    out
+    out.into_iter().enumerate().map(|(i, t)| t.unwrap_or_else(|| basic_track(&files[i]))).collect()
 }
 
 #[allow(dead_code)]
@@ -232,6 +263,7 @@ pub struct TrackInfo {
     pub channels: Option<u8>,
     pub bit_depth: Option<u8>,
     pub has_embedded_cover: bool,
+    pub tags_damaged: bool,
 }
 
 fn format_name(ft: FileType) -> String {
@@ -265,7 +297,7 @@ fn is_writable(path: &Path, meta: &std::fs::Metadata) -> bool {
 
 pub fn track_info(path: &Path) -> Result<TrackInfo, String> {
     let meta = std::fs::metadata(path).map_err(|e| e.to_string())?;
-    let tagged = read_tagged(path, true).map_err(|e| e.to_string())?;
+    let (tagged, tags_damaged) = read_tagged_ex(path, true).map_err(|e| e.to_string())?;
     let props = tagged.properties();
     let tag = tagged.primary_tag().or_else(|| tagged.first_tag());
 
@@ -319,6 +351,7 @@ pub fn track_info(path: &Path) -> Result<TrackInfo, String> {
         channels: props.channels(),
         bit_depth: props.bit_depth(),
         has_embedded_cover: tagged.tags().iter().any(|t| !t.pictures().is_empty()),
+        tags_damaged,
     })
 }
 
@@ -546,5 +579,36 @@ mod tolerance_tests {
         println!("strict ok: {}, relaxed ok: {}", strict.is_ok(), relaxed.is_ok());
         let t = relaxed.expect("relaxed parse must succeed");
         assert_eq!(t.primary_tag().and_then(|t| t.title().map(|c| c.to_string())).as_deref(), Some("Hello"));
+    }
+
+    #[test]
+    fn invalid_text_encoding_falls_back_to_tagless_read() {
+        let frames = frame("TIT2", b"\x09Hello");   // 0x09 is not a valid ID3 text encoding
+        let n = frames.len();
+        let mut data = b"ID3\x04\x00\x00".to_vec();
+        data.extend_from_slice(&[((n >> 21) & 0x7f) as u8, ((n >> 14) & 0x7f) as u8, ((n >> 7) & 0x7f) as u8, (n & 0x7f) as u8]);
+        data.extend(frames);
+        for _ in 0..12 {
+            let mut fr = vec![0xFF, 0xFB, 0x90, 0x00];
+            fr.resize(417, 0);
+            data.extend(fr);
+        }
+        let p = std::env::temp_dir().join("zp-badenc-test.mp3");
+        std::fs::write(&p, &data).unwrap();
+        let strict = lofty::read_from_path(&p);
+        let r = read_tagged_ex(&p, true);
+        println!("strict ok: {}, fallback: {:?}", strict.is_ok(), r.as_ref().map(|x| x.1).map_err(|e| e.to_string()));
+        let (mut f, damaged) = r.expect("must open the file even when a tag frame is undecodable");
+        assert!(damaged);
+        // and the broken tag can be replaced by saving
+        let mut tag = lofty::id3::v2::Id3v2Tag::new();
+        use lofty::tag::Accessor;
+        tag.set_title("Fixed".to_string());
+        f.insert_tag(tag.into());
+        f.save_to_path(&p, WriteOptions::default()).expect("save over a damaged tag");
+        let again = lofty::read_from_path(&p);
+        let _ = std::fs::remove_file(&p);
+        let t = again.expect("strict read after save");
+        assert_eq!(t.primary_tag().and_then(|t| t.title().map(|c| c.to_string())).as_deref(), Some("Fixed"));
     }
 }

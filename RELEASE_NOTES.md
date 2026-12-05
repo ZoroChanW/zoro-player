@@ -1,11 +1,6 @@
-## Zoro Player 1.6.0 — now on Android too
+## Zoro Player 1.6.1
 
-**Android (new)**
-- Full touch-friendly UI (bottom nav, mini-player, now-playing screen), media notification with ♥ and ✕, lock-screen controls, background playback.
-- Edit name, tags and cover; synced lyrics; ReplayGain; scan progress; themed system bars.
-- **Home-screen widgets:** Zoro Mini (4×1 and 3×1), Zoro Card (4×2) and Zoro Lyrics (4×4: live lyrics + progress + controls). Dark / light / cover-colour themes and opacity in Settings → View.
-- Two APKs are attached below: `Zoro-Player-android.apk` (64-bit, most phones) and `Zoro-Player-android-armv7.apk` (older 32-bit phones). Android 7+.
-- Android has no auto-update yet — install the new APK over the old one.
-
-**Desktop**
-- Lyrics (LRCLIB, synced, font size, background), ReplayGain, tabbed Settings, lenient tag reading, several playback / editor fixes.
+- **Fix (all platforms):** files whose tags are badly damaged ("Text decoding: Found invalid encoding") can now be opened in the tag editor. The broken tags are ignored, and whatever you type and save replaces them.
+- **Android:** faster first library scan (work-stealing, many more parallel readers on shared storage).
+- **Android:** steadier background playback — the CPU stays awake while music plays, audio focus is respected (calls / other audio apps pause the music and it resumes after short interruptions), and unplugging headphones pauses.
+- Android APKs (`Zoro-Player-android.apk` 64-bit, `Zoro-Player-android-armv7.apk` 32-bit) are attached below.
