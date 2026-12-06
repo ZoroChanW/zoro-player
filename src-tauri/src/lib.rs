@@ -631,7 +631,8 @@ async fn check_update(app: AppHandle) -> Result<Option<UpdateInfo>, String> {
     if !r.status().is_success() {
         return Err(format!("status {}", r.status().as_u16()));
     }
-    let v: serde_json::Value = r.json().await.map_err(|e| e.to_string())?;
+    let body = r.text().await.map_err(|e| e.to_string())?;
+    let v: serde_json::Value = serde_json::from_str(&body).map_err(|e| e.to_string())?;
     let tag = v["tag_name"].as_str().unwrap_or("").trim_start_matches('v').to_string();
     if tag.is_empty() || !version_newer(&tag, &current) {
         return Ok(None);
