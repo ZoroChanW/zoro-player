@@ -1,0 +1,77 @@
+name: Pre-release (Windows + Android 64-bit)
+
+# For testing: publishes a GitHub *pre-release* (v<version>-beta.<n>). Pre-releases are never "latest",
+# so the in-app updater and the Android update check do not offer them to anyone.
+# Start it from the Actions tab ("Run workflow") or by pushing to the `beta` branch.
+on:
+  push:
+    branches: [beta]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install JS dependencies
+        run: npm install
+
+      - name: Work out the tag + notes
+        id: tag
+        shell: pwsh
+        run: |
+          $ver = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          "tag=v$ver-beta.$env:GITHUB_RUN_NUMBER" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          $msg = (git log -1 --pretty=%B) -join "`n"
+          $body = "**Pre-release for testing** — not offered by the in-app updater.`n`nBuilt from $env:GITHUB_SHA on $env:GITHUB_REF_NAME.`n`n$msg"
+          $d = "EOF_" + [guid]::NewGuid().ToString('N')
+          "body<<$d`n$body`n$d" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: No updater artifacts (no signing key needed for test builds)
+        shell: pwsh
+        run: |
+          (Get-Content src-tauri/tauri.conf.json -Raw) -replace '"createUpdaterArtifacts":\s*true','"createUpdaterArtifacts": false' | Set-Content src-tauri/tauri.conf.json -Encoding utf8
+
+      - name: Build and publish pre-release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tauriScript: npx tauri
+          tagName: ${{ steps.tag.outputs.tag }}
+          releaseName: 'Zoro Player ${{ steps.tag.outputs.tag }} (pre-release)'
+          releaseBody: ${{ steps.tag.outputs.body }}
+          includeUpdaterJson: false
+          releaseDraft: false
+          prerelease: true
+
+      - name: Upload portable executable
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          Copy-Item src-tauri/target/release/zoro-player.exe Zoro-Player-portable-x64.exe
+          gh release upload "${{ steps.tag.outputs.tag }}" Zoro-Player-portable-x64.exe --clobber --repo $env:GITHUB_REPOSITORY
+
+  android:
+    needs: windows
+    uses: ./.github/workflows/android.yml
+    with:
+      tag: ${{ needs.windows.outputs.tag }}
+      arm64_only: true

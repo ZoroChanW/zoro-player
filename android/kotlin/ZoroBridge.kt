@@ -40,6 +40,22 @@ class ZoroBridge(private val ctx: Context) {
         }
     }
 
+    /** Opens the project's GitHub page in the browser (manual update). */
+    @JavascriptInterface
+    fun openUrl(url: String) {
+        if (!url.startsWith("https://github.com/ZoroChanW/zoro-player")) return
+        try { ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+    }
+
+    @JavascriptInterface
+    fun diagLog(msg: String) { Diag.log("js: $msg") }
+
+    @JavascriptInterface
+    fun diagRead(): String = Diag.read()
+
+    @JavascriptInterface
+    fun diagClear() { Diag.clear() }
+
     @JavascriptInterface
     fun hasPending(): Boolean = MediaState.pending != null
 

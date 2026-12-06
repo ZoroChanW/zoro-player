@@ -75,7 +75,7 @@ function showDialog() {
   wrap.innerHTML = `<div class="upd-vers" dir="ltr"><span>v${esc(info.current)}</span><i>&rarr;</i><b>v${esc(v)}</b></div>
     ${date && !isNaN(date) ? `<div class="upd-date">${esc(date.toLocaleDateString(document.documentElement.lang === 'fa' ? 'fa-IR' : 'en-GB'))}</div>` : ''}
     <div class="upd-notes" data-no-i18n></div>
-    <p class="hint">${esc(T('پخش فعلی متوقف می‌شه و برنامه بعد از نصب خودش دوباره باز می‌شه. تنظیمات، پلی‌لیست‌ها و آمارت دست‌نخورده می‌مونن.'))}</p>
+    <p class="hint">${esc(info.url ? T('آپدیت اندروید دستیه: صفحهٔ دانلود رو باز کن، فایل APK جدید رو دانلود کن و روی نسخهٔ فعلی نصب کن. تنظیمات و کتابخونه‌ت دست‌نخورده می‌مونن.') : T('پخش فعلی متوقف می‌شه و برنامه بعد از نصب خودش دوباره باز می‌شه. تنظیمات، پلی‌لیست‌ها و آمارت دست‌نخورده می‌مونن.'))}</p>
     <div class="upd-prog" hidden><div class="upd-bar"><i></i></div><div class="upd-pct" dir="ltr"></div></div>`;
   const notes = plainNotes(info.notes);
   const nEl = wrap.querySelector('.upd-notes');
@@ -83,10 +83,14 @@ function showDialog() {
   const bar = wrap.querySelector('.upd-bar i'), pct = wrap.querySelector('.upd-pct'), prog = wrap.querySelector('.upd-prog');
   let unl = null;
   const lock = on => { document.querySelectorAll('#dlgFoot button').forEach(b => { b.disabled = on; }); };
+  const openPage = {
+    label: T('باز کردن صفحهٔ دانلود (گیت‌هاب)'), primary: true, value: '__open',
+    act: () => { const N = window.ZoroNative; if (N && N.openUrl) N.openUrl(info.url); else window.open(info.url, '_blank'); return false; },
+  };
   Z.openModal({
     title: T('نسخهٔ جدید Zoro Player'), body: wrap, dismiss: true,
     onClose: () => { if (unl) unl(); },
-    buttons: [
+    buttons: info.url ? [openPage, { label: T('بعداً'), value: null }, { label: T('این نسخه رو رد کن'), value: '__skip', act: () => { store.set('updSkip', v); paint(); setStatus(T('نسخهٔ {v} رد شد', { v }), ''); } }] : [
       {
         label: T('به‌روزرسانی و راه‌اندازی مجدد'), primary: true, value: '__go',
         act: async () => {

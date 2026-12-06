@@ -8,6 +8,7 @@ const { $, st } = Z;
 
 /* commands coming from the notification / lock screen / headset */
 window.__zpMedia = cmd => {
+  try { window.ZoroNative && ZoroNative.diagLog && ZoroNative.diagLog('js: got ' + cmd + ' (playing=' + document.body.classList.contains('playing') + ', ' + document.visibilityState + ')'); } catch {}
   const playing = document.body.classList.contains('playing');
   if (cmd === 'play') { if (!playing) $('#btnPlay').click(); }
   else if (cmd === 'pause') { if (playing) $('#btnPlay').click(); }
@@ -55,7 +56,48 @@ setInterval(() => {
 const pushStyle = () => { try { N.setWidgetStyle && N.setWidgetStyle((Z.S && Z.S.wTheme) || 'dark', (Z.S && Z.S.wOpacity) || 95); } catch {} };
 document.addEventListener('zp:setting', e => { if (e.detail && (e.detail.k === 'wTheme' || e.detail.k === 'wOpacity')) pushStyle(); });
 pushStyle();
-document.documentElement.classList.add('zp-android'); { const d = $('#wgDesk'); if (d) d.remove(); }
+document.documentElement.classList.add('zp-android');
+{
+  const text = () => { try { return N.diagRead(); } catch { return ''; } };
+  const sh = $('#dbgShow'), cp = $('#dbgCopy'), cl = $('#dbgClear');
+  if (sh) sh.onclick = () => {
+    const ta = document.createElement('textarea'); ta.className = 'dbg-log'; ta.readOnly = true; ta.value = text() || '(خالی)';
+    Z.openModal({ title: T('گزارش پخش'), body: ta, dismiss: true, buttons: [{ label: T('بستن'), value: null }] });
+    setTimeout(() => { ta.scrollTop = ta.scrollHeight; }, 50);
+  };
+  if (cp) cp.onclick = async () => {
+    const t = text();
+    try { await navigator.clipboard.writeText(t); Z.toast(T('گزارش کپی شد')); }
+    catch { sh.click(); Z.toast(T('کپی خودکار نشد؛ متن رو انتخاب و کپی کن')); }
+  };
+  if (cl) cl.onclick = () => { try { N.diagClear(); } catch {} Z.toast(T('گزارش پاک شد')); };
+} { const d = $('#wgDesk'); if (d) d.remove(); }
+
+/* ───── diagnostics: a small persistent log (Settings → Diagnostics) to debug background playback ───── */
+const dlog = m => { try { N.diagLog && N.diagLog(m); } catch {} };
+{
+  const a0 = Z.audio, fmtT = t => (t || 0).toFixed(1);
+  const op = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function () {
+    const r = op.apply(this, arguments);
+    if (r && r.catch) r.catch(e => dlog('audio.play() REJECTED: ' + (e && e.name) + ' — ' + (e && e.message)));
+    return r;
+  };
+  ['play', 'pause', 'ended', 'error', 'stalled', 'waiting', 'emptied'].forEach(ev => document.addEventListener(ev, e => {
+    if (e.target && e.target.tagName === 'AUDIO') dlog('audio ' + ev + ' t=' + fmtT(e.target.currentTime) + (ev === 'error' && e.target.error ? ' code=' + e.target.error.code : ''));
+  }, true));
+  document.addEventListener('visibilitychange', () => dlog('page ' + document.visibilityState));
+  document.addEventListener('freeze', () => dlog('page FROZEN'));
+  document.addEventListener('resume', () => dlog('page resumed'));
+  let beat = Date.now();
+  setInterval(() => {
+    const now = Date.now(), gap = now - beat; beat = now;
+    if (gap > 90000) dlog('timers were stalled for ' + Math.round(gap / 1000) + 's');
+  }, 30000);
+  dlog('page loaded, audio ' + (a0 ? 'ok' : 'missing'));
+}
+/* keep the page from being frozen while the app is in the background */
+try { if (navigator.locks) navigator.locks.request('zp-keepalive', () => new Promise(() => {})); } catch {}
 
 /* a widget button pressed while the app was closed: run it as soon as the library / last track is loaded */
 if (N.hasPending) {

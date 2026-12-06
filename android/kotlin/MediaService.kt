@@ -35,6 +35,13 @@ object MediaState {
     @Volatile var dispatch: ((String) -> Unit)? = null
     /** command from a widget button pressed while the app was not running; the web UI picks it up once it has loaded */
     @Volatile var pending: String? = null
+
+    /** every command from the notification / lock screen / widgets goes through here (and is logged) */
+    fun send(cmd: String) {
+        val d = dispatch
+        if (d == null) Diag.log("cmd $cmd DROPPED: no activity/web view")
+        else { Diag.log("cmd $cmd"); d(cmd) }
+    }
 }
 
 class MediaService : Service() {
@@ -55,18 +62,19 @@ class MediaService : Service() {
     private val actionReceiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context?, i: Intent?) {
             when (i?.action) {
-                ACT_TOGGLE -> MediaState.dispatch?.invoke(if (MediaState.playing) "pause" else "play")
-                ACT_NEXT -> MediaState.dispatch?.invoke("next")
-                ACT_PREV -> MediaState.dispatch?.invoke("prev")
-                ACT_FAV -> MediaState.dispatch?.invoke("fav")
-                ACT_CLOSE -> MediaState.dispatch?.invoke("close")
-                AudioManager.ACTION_AUDIO_BECOMING_NOISY -> if (MediaState.playing) MediaState.dispatch?.invoke("pause")   // headphones unplugged
+                ACT_TOGGLE -> MediaState.send(if (MediaState.playing) "pause" else "play")
+                ACT_NEXT -> MediaState.send("next")
+                ACT_PREV -> MediaState.send("prev")
+                ACT_FAV -> MediaState.send("fav")
+                ACT_CLOSE -> MediaState.send("close")
+                AudioManager.ACTION_AUDIO_BECOMING_NOISY -> if (MediaState.playing) MediaState.send("pause")   // headphones unplugged
             }
         }
     }
 
     override fun onCreate() {
         super.onCreate()
+        Diag.init(this); Diag.log("service onCreate")
         MediaState.service = this
         val nm = getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= 26) {
@@ -76,14 +84,14 @@ class MediaService : Service() {
         }
         session = MediaSession(this, "ZoroPlayer").apply {
             setCallback(object : MediaSession.Callback() {
-                override fun onPlay() { MediaState.dispatch?.invoke("play") }
-                override fun onPause() { MediaState.dispatch?.invoke("pause") }
-                override fun onSkipToNext() { MediaState.dispatch?.invoke("next") }
-                override fun onSkipToPrevious() { MediaState.dispatch?.invoke("prev") }
-                override fun onSeekTo(pos: Long) { MediaState.dispatch?.invoke("seek:$pos") }
+                override fun onPlay() { MediaState.send("play") }
+                override fun onPause() { MediaState.send("pause") }
+                override fun onSkipToNext() { MediaState.send("next") }
+                override fun onSkipToPrevious() { MediaState.send("prev") }
+                override fun onSeekTo(pos: Long) { MediaState.send("seek:$pos") }
                 override fun onCustomAction(action: String, extras: android.os.Bundle?) {
-                    if (action == ACT_FAV) MediaState.dispatch?.invoke("fav")
-                    else if (action == ACT_CLOSE) MediaState.dispatch?.invoke("close")
+                    if (action == ACT_FAV) MediaState.send("fav")
+                    else if (action == ACT_CLOSE) MediaState.send("close")
                 }
             })
             isActive = true
@@ -161,6 +169,7 @@ class MediaService : Service() {
     override fun onBind(i: Intent?): IBinder? = null
 
     override fun onDestroy() {
+        Diag.log("service onDestroy")
         MediaState.service = null
         syncPlaying(false)
         try { unregisterReceiver(actionReceiver) } catch (_: Exception) {}

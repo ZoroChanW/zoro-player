@@ -10,6 +10,12 @@ on:
       release:
         type: boolean
         default: false
+      tag:                      # attach the APKs to this (pre-)release instead of v<version>
+        type: string
+        default: ''
+      arm64_only:
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -68,6 +74,7 @@ jobs:
           cp "$(find src-tauri/gen/android -name '*release-unsigned.apk' | head -1)" out/unsigned-arm64.apk
 
       - name: Build APK (release, armv7 — older 32-bit phones)
+        if: ${{ !inputs.arm64_only }}
         env:
           CARGO_PROFILE_RELEASE_OPT_LEVEL: s
         run: |
@@ -83,8 +90,8 @@ jobs:
             "$BT/apksigner" verify --print-certs "$2" | head -2
           }
           sign arm64 out/Zoro-Player-android.apk
-          sign armv7 out/Zoro-Player-android-armv7.apk
-          rm out/unsigned-*.apk out/aligned-*.apk
+          [ -f out/unsigned-armv7.apk ] && sign armv7 out/Zoro-Player-android-armv7.apk
+          rm -f out/unsigned-*.apk out/aligned-*.apk
           ls -la out
 
       - uses: actions/upload-artifact@v4
@@ -93,7 +100,7 @@ jobs:
           path: out/*.apk
 
       - name: Publish APKs as a pre-release
-        if: ${{ !inputs.release }}
+        if: ${{ !inputs.release && inputs.tag == '' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -101,9 +108,10 @@ jobs:
           gh release upload android-preview out/*.apk --clobber
 
       - name: Attach APKs to the release
-        if: ${{ inputs.release }}
+        if: ${{ inputs.release || inputs.tag != '' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          VER=$(node -p "require('./src-tauri/tauri.conf.json').version")
-          gh release upload "v$VER" out/*.apk --clobber
+          TAG="${{ inputs.tag }}"
+          if [ -z "$TAG" ]; then TAG="v$(node -p "require('./src-tauri/tauri.conf.json').version")"; fi
+          gh release upload "$TAG" out/*.apk --clobber

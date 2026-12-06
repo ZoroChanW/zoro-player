@@ -560,6 +560,8 @@ struct UpdateInfo {
     current: String,
     notes: Option<String>,
     date: Option<String>,
+    /// set on mobile (no in-app installer): the release page to open for a manual update
+    url: Option<String>,
 }
 
 #[tauri::command]
@@ -578,6 +580,7 @@ async fn check_update(app: AppHandle, state: tauri::State<'_, PendingUpdate>) ->
         current: u.current_version.clone(),
         notes: u.body.clone(),
         date: u.date.map(|d| d.to_string()),
+        url: None,
     });
     *state.0.lock().map_err(|e| e.to_string())? = up;
     Ok(info)
@@ -614,10 +617,42 @@ async fn install_update(app: AppHandle, state: tauri::State<'_, PendingUpdate>) 
     Ok(())
 }
 
+/// Mobile: only looks at the latest GitHub release; installing is manual (the person opens the release page).
 #[cfg(not(desktop))]
 #[tauri::command]
-async fn check_update() -> Result<Option<UpdateInfo>, String> {
-    Ok(None)
+async fn check_update(app: AppHandle) -> Result<Option<UpdateInfo>, String> {
+    let current = app.package_info().version.to_string();
+    let client = reqwest::Client::builder()
+        .user_agent(concat!("ZoroPlayer/", env!("CARGO_PKG_VERSION")))
+        .timeout(std::time::Duration::from_secs(10))
+        .build()
+        .map_err(|e| e.to_string())?;
+    let r = client.get("https://api.github.com/repos/ZoroChanW/zoro-player/releases/latest").send().await.map_err(|e| e.to_string())?;
+    if !r.status().is_success() {
+        return Err(format!("status {}", r.status().as_u16()));
+    }
+    let v: serde_json::Value = r.json().await.map_err(|e| e.to_string())?;
+    let tag = v["tag_name"].as_str().unwrap_or("").trim_start_matches('v').to_string();
+    if tag.is_empty() || !version_newer(&tag, &current) {
+        return Ok(None);
+    }
+    Ok(Some(UpdateInfo {
+        version: tag,
+        current,
+        notes: v["body"].as_str().map(String::from),
+        date: v["published_at"].as_str().map(String::from),
+        url: Some(v["html_url"].as_str().unwrap_or("https://github.com/ZoroChanW/zoro-player/releases/latest").to_string()),
+    }))
+}
+
+/// "1.8.0" > "1.7.2" (numeric parts only; a pre-release suffix is ignored).
+#[cfg(any(not(desktop), test))]
+fn version_newer(a: &str, b: &str) -> bool {
+    let parse = |s: &str| -> Vec<u64> { s.split(['.', '-', '+']).take(3).map(|p| p.parse::<u64>().unwrap_or(0)).collect() };
+    let (mut x, mut y) = (parse(a), parse(b));
+    x.resize(3, 0);
+    y.resize(3, 0);
+    x > y
 }
 
 #[cfg(not(desktop))]
@@ -817,4 +852,16 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running Zoro Player");
+}
+
+#[cfg(test)]
+mod version_tests {
+    use super::version_newer;
+    #[test]
+    fn compares_versions() {
+        assert!(version_newer("1.8.0", "1.7.2"));
+        assert!(version_newer("1.10.0", "1.9.9"));
+        assert!(!version_newer("1.7.0", "1.7.0"));
+        assert!(!version_newer("1.6.9", "1.7.0"));
+    }
 }

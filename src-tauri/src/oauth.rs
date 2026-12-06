@@ -86,7 +86,7 @@ pub fn wait_for_code(port: u16, state: &str, timeout_s: u64) -> Result<String, S
 
 /// Opens an https URL of an allowed host in the default browser.
 pub fn open_url(url: &str) -> Result<(), String> {
-    if !(url.starts_with("https://accounts.spotify.com/") || url.starts_with("https://developer.spotify.com/")) {
+    if !(url.starts_with("https://accounts.spotify.com/") || url.starts_with("https://developer.spotify.com/") || url.starts_with("https://github.com/ZoroChanW/zoro-player")) {
         return Err("url not allowed".into());
     }
     #[cfg(windows)]

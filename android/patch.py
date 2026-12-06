@@ -46,6 +46,7 @@ class MainActivity : TauriActivity() {{
 
   override fun onCreate(savedInstanceState: Bundle?) {{
     super.onCreate(savedInstanceState)
+    Diag.init(this); Diag.log("activity onCreate")
     window.decorView.setBackgroundColor(android.graphics.Color.parseColor("#0a0a0a"))
     val perms = ArrayList<String>()
     perms.add(if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE)
@@ -54,13 +55,36 @@ class MainActivity : TauriActivity() {{
     if (need.isNotEmpty()) requestPermissions(need.toTypedArray(), 1)
   }}
 
+  override fun onStart() {{ super.onStart(); Diag.log("activity onStart") }}
+  override fun onResume() {{ super.onResume(); Diag.log("activity onResume") }}
+  override fun onPause() {{ super.onPause(); Diag.log("activity onPause"); keepAlive() }}
+  override fun onStop() {{ super.onStop(); Diag.log("activity onStop"); keepAlive() }}
+
   override fun onDestroy() {{
+    Diag.log("activity onDestroy (finishing=" + isFinishing + ")")
     MediaState.dispatch = null
     super.onDestroy()
   }}
 
+  /** While a track is loaded keep the web view running after the app leaves the screen, so lock-screen / notification
+   *  buttons can still drive the audio (Chromium otherwise throttles or freezes a hidden page). */
+  private fun keepAlive() {{
+    if (MediaState.title.isEmpty()) return
+    val w = web ?: return
+    w.post {{
+      try {{
+        w.resumeTimers()
+        w.onResume()
+        w.dispatchWindowVisibilityChanged(android.view.View.VISIBLE)
+      }} catch (_: Exception) {{}}
+    }}
+  }}
+
   override fun onWebViewCreate(webView: WebView) {{
     web = webView
+    webView.settings.mediaPlaybackRequiresUserGesture = false   // lock-screen / notification "play" has no touch gesture
+    if (Build.VERSION.SDK_INT >= 26) webView.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
+    Diag.log("web view created")
     webView.addJavascriptInterface(ZoroBridge(this), "ZoroNative")
     MediaState.dispatch = {{ cmd ->
       runOnUiThread {{ web?.evaluateJavascript("window.__zpMedia && window.__zpMedia('" + cmd + "')", null) }}

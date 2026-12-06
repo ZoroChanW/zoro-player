@@ -123,12 +123,31 @@ function setBgLayer(url) {
   if (url) { next.style.backgroundImage = `url("${url}")`; next.classList.add('show'); } else next.classList.remove('show');
   prev.classList.remove('show');
 }
+/* custom background image: kept in IndexedDB (a photo as data-URL does not fit in localStorage's ~5 MB, which also broke saving ALL settings) */
+const bgDB = {
+  open() { return new Promise((res, rej) => { const r = indexedDB.open('zp-bg', 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
+  async put(blob) { const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction('f', 'readwrite'); t.objectStore('f').put(blob, 'bg'); t.oncomplete = () => res(); t.onerror = () => rej(t.error); }); },
+  async get() { const db = await this.open(); return new Promise((res, rej) => { const r = db.transaction('f').objectStore('f').get('bg'); r.onsuccess = () => res(r.result || null); r.onerror = () => rej(r.error); }); },
+  async del() { const db = await this.open(); return new Promise(res => { const t = db.transaction('f', 'readwrite'); t.objectStore('f').delete('bg'); t.oncomplete = () => res(); t.onerror = () => res(); }); },
+};
+let bgObj = null;
+async function loadBgImage() {
+  try {
+    if (S.bgImage && S.bgImage.startsWith('data:')) {            // migrate old inline images
+      const blob = await (await fetch(S.bgImage)).blob();
+      await bgDB.put(blob); S.bgImage = 'idb'; saveSettings();
+    }
+    if (bgObj) { URL.revokeObjectURL(bgObj); bgObj = null; }
+    if (S.bgImage === 'idb') { const b = await bgDB.get(); if (b) bgObj = URL.createObjectURL(b); else { S.bgImage = ''; saveSettings(); } }
+  } catch (e) { console.error(e); }
+  bgKey = ''; applyBackground();
+}
 function applyBackground() {
   document.body.dataset.bg = S.bgMode;
   const grad = `linear-gradient(${S.gradAngle}deg, ${S.gradA}, ${S.gradB})`;
   let url = null, base = grad;
   if (S.bgMode === 'cover') url = st.coverUrl;
-  else if (S.bgMode === 'image') url = S.bgImage || null;
+  else if (S.bgMode === 'image') url = S.bgImage === 'idb' ? bgObj : (S.bgImage || null);
   else if (S.bgMode === 'solid') base = S.solid;
   else if (S.bgMode === 'aurora') base = '#07060d';
   const key = [S.bgMode, url, grad, S.solid].join('|');
@@ -399,12 +418,29 @@ function updateActiveRow(scroll) {
   const row = $(`#list .row[data-i="${st.cur}"]`);
   if (row) { row.classList.add('on'); if (scroll) row.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
 }
+/* immediate sub-folders of a root that hold tracks (deeper levels are counted in their top-level sub-folder) */
+function subFoldersOf(root) {
+  const rs = root.split(/[\\/]+/).filter(Boolean).length, sep = root.includes('\\') ? '\\' : '/';
+  const base = root.replace(/[\\/]+$/, '');
+  const m = new Map();
+  for (const t of st.lib) {
+    if (!inFolder(t.path, root)) continue;
+    const segs = t.path.split(/[\\/]+/).filter(Boolean);
+    if (segs.length <= rs + 1) continue;
+    const name = segs[rs];
+    m.set(name, (m.get(name) || 0) + 1);
+  }
+  return [...m].sort((a, b) => a[0].localeCompare(b[0], 'fa')).map(([name, n]) => ({ name, n, path: base + sep + name }));
+}
 function renderFolders() {
   const box = $('#folderList');
   let html = '';
   folders.forEach((f, k) => {
     const n = st.lib.filter(t => inFolder(t.path, f)).length;
     html += `<div class="folder-item${st.folderFilter === f ? ' on' : ''}" data-folder="${k}"><div class="fi"><svg class="i"><use href="#i-folder"/></svg></div><div class="fm"><div class="fn">${esc(baseName(f))}</div><div class="fp">${esc(f)}</div></div><div class="fc">${esc(T('{n} آهنگ', { n: fa(n) }))}</div><button class="rm" data-rm="${k}" title="حذف از برنامه"><svg class="i"><use href="#i-trash"/></svg></button></div>`;
+    subFoldersOf(f).forEach(sf => {
+      html += `<div class="folder-item sub${st.folderFilter === sf.path ? ' on' : ''}" data-subf="${esc(sf.path)}"><div class="fi"><svg class="i"><use href="#i-folder"/></svg></div><div class="fm"><div class="fn" data-no-i18n>${esc(sf.name)}</div></div><div class="fc">${esc(T('{n} آهنگ', { n: fa(sf.n) }))}</div></div>`;
+    });
   });
   if (files.length) html += `<div class="folder-item" data-files="1"><div class="fi"><svg class="i"><use href="#i-file-add"/></svg></div><div class="fm"><div class="fn">فایل‌های جداگانه</div><div class="fp">${esc(T('{n} فایل', { n: fa(files.length) }))}</div></div><button class="rm" data-rmfiles="1" title="حذف همه"><svg class="i"><use href="#i-trash"/></svg></button></div>`;
   if (!html) html = '<p class="hint">هنوز پوشه‌ای اضافه نکردی.</p>';
@@ -1209,18 +1245,19 @@ function bindSettings() {
     saveSettings(); applyTheme(); syncSettingsUI(); kick();
   });
   $('#pickBg').addEventListener('click', () => $('#bgFile').click());
-  $('#clearBg').addEventListener('click', () => setSetting('bgImage', ''));
+  $('#clearBg').addEventListener('click', async () => { await bgDB.del().catch(() => {}); setSetting('bgImage', ''); loadBgImage(); });
   $('#bgFile').addEventListener('change', async e => {
     const f = e.target.files[0]; e.target.value = '';
     if (!f) return;
     try {
       const bmp = await createImageBitmap(f);
-      const sc = Math.min(1, 1920 / bmp.width);
+      const sc = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
       const c = document.createElement('canvas'); c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc);
       c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-      const data = c.toDataURL('image/jpeg', .85);
-      S.bgImage = data; S.bgMode = 'image'; S.theme = 'custom';
-      if (!store.set('settings', S)) toast(T('تصویر برای ذخیره‌شدن زیادی بزرگه'));
+      const blob = await new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('encode')), 'image/jpeg', .85));
+      await bgDB.put(blob);
+      S.bgImage = 'idb'; S.bgMode = 'image'; S.theme = 'custom';
+      saveSettings(); await loadBgImage();
       applyTheme(); syncSettingsUI();
     } catch (err) { toast(T('این تصویر قابل‌باز شدن نبود')); console.error(err); }
   });
@@ -1291,7 +1328,14 @@ function bindUI() {
   $('#btnAddFiles').onclick = addFiles;
   $('#btnRescan').onclick = async () => { await rescan(); toast(T('{n} آهنگ در کتابخانه است', { n: fa(st.lib.length) })); };
   $('#folderList').addEventListener('click', async e => {
-    const rm = e.target.closest('[data-rm]'), rmf = e.target.closest('[data-rmfiles]'), item = e.target.closest('[data-folder]');
+    const rm = e.target.closest('[data-rm]'), rmf = e.target.closest('[data-rmfiles]'), item = e.target.closest('[data-folder]'), sub = e.target.closest('[data-subf]');
+    if (sub) {
+      const f = sub.dataset.subf;
+      st.folderFilter = st.folderFilter === f ? null : f; st.plFilter = null;
+      renderList(); renderFolders(); document.dispatchEvent(new CustomEvent('zp:filter'));
+      if (st.folderFilter) { $$('.lib-tabs button')[0].click(); toast(T('فقط آهنگ‌های این پوشه نمایش داده می‌شن')); }
+      return;
+    }
     if (rm) {
       const f = folders[+rm.dataset.rm];
       folders.splice(+rm.dataset.rm, 1); store.set('folders', folders);
@@ -1428,7 +1472,7 @@ async function init() {
   buildEQ(); renderPresets();
   bindSettings(); bindUI();
   setVolume(st.vol); setShuffle(st.shuffle); setRepeat(st.repeat);
-  applyTheme(); syncSettingsUI(); sizeViz(); drawEQCurve();
+  applyTheme(); syncSettingsUI(); sizeViz(); drawEQCurve(); loadBgImage();
   $('#btnShuffle').classList.toggle('on', st.shuffle);
   updateStatus(); setInterval(updateStatus, 20000);
   new ResizeObserver(fitAscii).observe($('#cover'));
