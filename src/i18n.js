@@ -251,6 +251,24 @@ const EN_RAW = {
   /* themes */
   'ساده': 'Minimal', 'از روی کاور': 'From the cover', 'رنگی': 'Colourful', 'Mono + کاور رنگی': 'Mono + colour cover',
   'رنگ‌های کاور': 'Cover colours', 'رنگ کاور (ساده)': 'Cover colour (soft)', 'پوسته‌های آماده': 'Theme presets',
+  /* onboarding */
+  'به Zoro Player خوش اومدی': 'Welcome to Zoro Player', 'چند قدم کوتاه تا پلیری که مطابق سلیقهٔ خودته. هر چیزی رو بعداً هم می‌تونی از تنظیمات عوض کنی.': 'A few short steps to a player set up your way. You can change everything later in Settings.',
+  'بزن بریم': "Let's go", 'بعدی': 'Next', 'رد شدن': 'Skip', 'شروع': 'Start', 'ظاهر برنامه': 'App look',
+  'یه پوسته انتخاب کن؛ همین الان روی کل برنامه اعمال می‌شه.': 'Pick a theme; it is applied to the whole app right away.',
+  'خاموش کنی، کاورها رنگی نشون داده می‌شن': 'Turn it off to see covers in colour',
+  'آهنگ‌های گوشی': 'Songs on your phone', 'آهنگ‌هات': 'Your music',
+  'برنامه پوشه‌های موسیقی گوشی (Music، Download و…) رو اسکن می‌کنه. اگه اجازهٔ دسترسی به آهنگ‌ها رو خواست، قبول کن.': 'The app scans your phone’s music folders (Music, Download…). If it asks for permission to access audio, accept.',
+  'اسکن آهنگ‌های گوشی': 'Scan songs on this phone',
+  'می‌تونی رد بشی و بعداً از تب «پوشه‌ها» اسکن کنی.': 'You can skip this and scan later from the “Folders” tab.',
+  'پوشه‌ای که آهنگ‌هات توشه رو انتخاب کن؛ همهٔ آهنگ‌های داخلش، با زیرپوشه‌ها، اضافه می‌شن. هر چند تا پوشه خواستی اضافه کن.': 'Choose the folder that holds your music; every song inside, including subfolders, is added. Add as many folders as you like.',
+  'افزودن پوشه': 'Add folder', 'افزودن فایل': 'Add files', 'می‌تونی رد بشی و بعداً از تب «پوشه‌ها» اضافه کنی.': 'You can skip this and add folders later from the “Folders” tab.',
+  'از {m} پوشه': 'from {m} folders', 'چند تنظیم سریع': 'A few quick settings',
+  'ادامه از آخرین آهنگ': 'Resume the last track', 'موقع باز شدن برنامه، از همون جایی که مونده بودی': 'When the app opens, continue where you left off',
+  'جستجوی آنلاین متن آهنگ': 'Look up lyrics online', 'از LRCLIB؛ فقط عنوان و هنرمند فرستاده می‌شه': 'From LRCLIB; only the title and artist are sent',
+  'پس‌زمینهٔ تار پشت متن آهنگ': 'Blurred backdrop behind lyrics', 'بررسی خودکار به‌روزرسانی': 'Check for updates automatically',
+  'دکمهٔ بستن، برنامه رو به نوار وظیفه می‌بره': 'The close button sends the app to the tray', 'نمایشگر موسیقی': 'Music visualizer',
+  'برای پخش بی‌وقفه تو پس‌زمینه، تو تنظیمات گوشی بهینه‌سازی باتری رو برای Zoro Player خاموش کن.': 'For uninterrupted background playback, turn off battery optimisation for Zoro Player in your phone’s settings.',
+  'همه‌چی آماده‌ست': 'All set', 'هر وقت خواستی از ⚙ تنظیمات همه‌چیز رو عوض کن. لذت ببر!': 'Change anything any time from ⚙ Settings. Enjoy!',
 };
 const EN = new Map(Object.entries(EN_RAW).map(([k, v]) => [norm(k), v]));
 

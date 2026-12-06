@@ -551,7 +551,7 @@ function afterLibChange() {
 const IS_ANDROID = document.documentElement.classList.contains('android');
 /* Android has no folder picker: scan the device's standard media folders (needs the audio permission) */
 async function addDeviceMusic(quiet) {
-  const roots = await invoke('device_music_roots').catch(() => []);
+  const roots = (await invoke('device_music_roots').catch(() => [])) || [];
   if (!roots.length) { if (!quiet) toast(T('پوشهٔ آهنگی روی گوشی پیدا نشد')); return 0; }
   if (!quiet) toast(T('در حال اسکن آهنگ‌ها…'));
   let added = false;
@@ -1577,7 +1577,7 @@ async function init() {
       await addDeviceMusic(true);
       if (!st.lib.length) setTimeout(poll, 3000);
     };
-    if (!st.lib.length) poll();
+    if (!st.lib.length && !window.__zpOnboarding) poll();
   } else if (S.widgetAuto) toggleWidget();
   try { const op = await invoke('take_open_paths'); if (op && op.length) queueOpen(op); } catch { /* ignore */ }
 }
@@ -1586,7 +1586,7 @@ window.ZP = {
   st, store, toast, esc, fa, fmt, baseName, normPath, inFolder, invoke, listen, $, $$, clamp, appWindow,
   get S() { return S; }, get folders() { return folders; }, get files() { return files; }, get excluded() { return excluded; },
   releaseFile, getVisible, sortIdx, playFrom, playIndex, queueInsert, togglePlay, removeFromLibrary, restoreExcluded,
-  get audio() { return audio; }, get rgGains() { return players.map(p => p.rg ? +p.rg.gain.value.toFixed(3) : null); }, nTracks, updateTrack, reloadCover, renderList, renderFolders, rescan, openSheet, closeSheets, setSetting,
+  get audio() { return audio; }, get rgGains() { return players.map(p => p.rg ? +p.rg.gain.value.toFixed(3) : null); }, nTracks, updateTrack, reloadCover, renderList, renderFolders, rescan, openSheet, closeSheets, setSetting, addDeviceMusic, addFolder, addFiles,
 };
 
 document.addEventListener('zp:lang', () => {
