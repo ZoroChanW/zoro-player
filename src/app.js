@@ -83,12 +83,18 @@ const DEF = {
 };
 const THEME_KEYS = ['scheme', 'bgMode', 'bgBlur', 'bgBright', 'gradA', 'gradB', 'gradAngle', 'solid', 'accentMode', 'accent', 'glass', 'radius', 'vignette', 'grayscale'];
 const THEMES = {
-  mono:      { label: 'Monochrome', sw: ['#e8e8e8', '#0a0a0a'], v: { scheme: 'mono', bgMode: 'solid', solid: '#0a0a0a', accentMode: 'custom', accent: '#e8e8e8', glass: 94, radius: 0, vignette: 0, grayscale: true } },
-  wallpaper: { label: 'Mono + کاور', sw: ['#bdbdbd', '#3a3a3a'], v: { scheme: 'mono', bgMode: 'cover', bgBlur: 50, bgBright: 26, gradA: '#0a0a0a', gradB: '#262626', accentMode: 'custom', accent: '#e8e8e8', glass: 78, radius: 0, vignette: 30, grayscale: true } },
-  paper:     { label: 'Paper', sw: ['#111111', '#ececec'], v: { scheme: 'paper', bgMode: 'solid', solid: '#ececec', accentMode: 'custom', accent: '#111111', glass: 100, radius: 0, vignette: 0, grayscale: true } },
-  amber:     { label: 'Amber', sw: ['#ffb000', '#0b0800'], v: { scheme: 'amber', bgMode: 'solid', solid: '#0b0800', accentMode: 'custom', accent: '#ffb000', glass: 96, radius: 0, vignette: 0, grayscale: false } },
-  phosphor:  { label: 'Phosphor', sw: ['#33ff66', '#020a04'], v: { scheme: 'phosphor', bgMode: 'solid', solid: '#020a04', accentMode: 'custom', accent: '#33ff66', glass: 96, radius: 0, vignette: 0, grayscale: false } },
+  mono:      { g: 'minimal', label: 'Monochrome', sw: ['#e8e8e8', '#0a0a0a'], v: { scheme: 'mono', bgMode: 'solid', solid: '#0a0a0a', accentMode: 'custom', accent: '#e8e8e8', glass: 94, radius: 0, vignette: 0, grayscale: true } },
+  paper:     { g: 'minimal', label: 'Paper', sw: ['#111111', '#ececec'], v: { scheme: 'paper', bgMode: 'solid', solid: '#ececec', accentMode: 'custom', accent: '#111111', glass: 100, radius: 0, vignette: 0, grayscale: true } },
+  wallpaper: { g: 'minimal', label: 'Mono + کاور', sw: ['#bdbdbd', '#3a3a3a'], v: { scheme: 'mono', bgMode: 'cover', bgBlur: 50, bgBright: 26, gradA: '#0a0a0a', gradB: '#262626', accentMode: 'custom', accent: '#e8e8e8', glass: 78, radius: 0, vignette: 30, grayscale: true } },
+  monocolor: { g: 'cover', label: 'Mono + کاور رنگی', sw: ['#e8e8e8', '#7a4a3a'], v: { scheme: 'mono', bgMode: 'cover', bgBlur: 50, bgBright: 30, accentMode: 'custom', accent: '#e8e8e8', glass: 78, radius: 0, vignette: 30, grayscale: false } },
+  cover:     { g: 'cover', label: 'رنگ‌های کاور', sw: ['#ff7a45', '#2a1410'], v: { scheme: 'cover', bgMode: 'cover', bgBlur: 45, bgBright: 34, accentMode: 'auto', glass: 80, radius: 0, vignette: 30, grayscale: false } },
+  coversolid:{ g: 'cover', label: 'رنگ کاور (ساده)', sw: ['#c084fc', '#1a1024'], v: { scheme: 'cover', bgMode: 'aurora', bgBlur: 50, bgBright: 40, accentMode: 'auto', glass: 90, radius: 0, vignette: 0, grayscale: false } },
+  amber:     { g: 'colour', label: 'Amber', sw: ['#ffb000', '#0b0800'], v: { scheme: 'amber', bgMode: 'solid', solid: '#0b0800', accentMode: 'custom', accent: '#ffb000', glass: 96, radius: 0, vignette: 0, grayscale: false } },
+  phosphor:  { g: 'colour', label: 'Phosphor', sw: ['#33ff66', '#020a04'], v: { scheme: 'phosphor', bgMode: 'solid', solid: '#020a04', accentMode: 'custom', accent: '#33ff66', glass: 96, radius: 0, vignette: 0, grayscale: false } },
 };
+for (const [k, label, col] of [['ocean', 'Ocean', '#4aa3ff'], ['rose', 'Rose', '#ff6b9d'], ['forest', 'Forest', '#5fd07a'], ['violet', 'Violet', '#a78bfa'], ['sunset', 'Sunset', '#ff8a4c']])
+  THEMES[k] = { g: 'colour', label, sw: [col, tintBg(col)], v: { scheme: 'tint', bgMode: 'solid', solid: tintBg(col), accentMode: 'custom', accent: col, glass: 92, radius: 0, vignette: 0, grayscale: false } };
+const THEME_GROUPS = [['minimal', 'ساده'], ['cover', 'از روی کاور'], ['colour', 'رنگی']];
 let S = Object.assign({}, DEF, store.get('settings', {}));
 
 const st = {
@@ -156,6 +162,35 @@ function applyBackground() {
   $('#bg').style.background = base;
   setBgLayer(url);
 }
+
+/* ── tinted schemes: the whole UI palette derived from one colour (a preset colour, or the playing cover) ── */
+function hexHsv(hex) {
+  const [r, g, b] = hex2rgb(hex).map(x => x / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  let h = 0;
+  if (d) h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h * 60, mx ? d / mx : 0, mx];
+}
+function hsvHex(h, s, v) {
+  const f = n => { const k = (n + h / 60) % 6; const x = v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); return Math.round(x * 255).toString(16).padStart(2, '0'); };
+  return '#' + f(5) + f(3) + f(1);
+}
+function tintVars(base) {
+  const [h, s0] = hexHsv(base), s = Math.min(s0, .8);
+  return {
+    '--bg': hsvHex(h, Math.min(s, .7) * .9, .09), '--panel': hsvHex(h, Math.min(s, .7) * .8, .13),
+    '--fg': hsvHex(h, Math.min(s, .3) * .5, .94), '--fg2': hsvHex(h, Math.min(s, .35) * .7, .68),
+    '--fg3': hsvHex(h, Math.min(s, .4) * .8, .42), '--line': hsvHex(h, Math.min(s, .6) * .8, .27),
+  };
+}
+function tintBg(hex) { return tintVars(hex)['--bg']; }
+let tintKeys = [];
+function applyTint() {
+  const b = document.body.style;
+  tintKeys.forEach(k => b.removeProperty(k)); tintKeys = [];
+  if (S.scheme !== 'cover' && S.scheme !== 'tint') return;
+  const v = tintVars(S.scheme === 'cover' ? st.pal.c1 : S.accent);
+  for (const k in v) { b.setProperty(k, v[k]); tintKeys.push(k); }
+}
 function applyTheme() {
   const root = document.documentElement.style;
   const c1 = S.accentMode === 'auto' ? st.pal.c1 : S.accent;
@@ -175,6 +210,7 @@ function applyTheme() {
   root.setProperty('--sat', S.grayscale ? 0 : 1.35);
   root.setProperty('--gray', S.grayscale ? 1 : 0);
   document.body.dataset.scheme = S.scheme || 'mono';
+  applyTint();
   document.body.dataset.cover = S.coverShape;
   applyBackground();
   queueWidgetPush();
@@ -1242,8 +1278,9 @@ function syncSettingsUI() {
   $('#btnViz').textContent = '[viz:' + S.vizStyle + ']';
 }
 function renderThemeChips() {
-  $('#themeChips').innerHTML = Object.entries(THEMES).map(([k, t]) =>
-    `<button class="chip${S.theme === k ? ' on' : ''}" data-theme="${k}"><span class="sw" style="background:linear-gradient(135deg,${t.sw[0]},${t.sw[1]})"></span>${t.label}</button>`).join('');
+  $('#themeChips').innerHTML = THEME_GROUPS.map(([g, gl]) =>
+    `<div class="chip-group">${gl}</div><div class="chips">` + Object.entries(THEMES).filter(([, t]) => t.g === g).map(([k, t]) =>
+      `<button class="chip${S.theme === k ? ' on' : ''}" data-theme="${k}"><span class="sw" style="background:linear-gradient(135deg,${t.sw[0]},${t.sw[1]})"></span>${t.label}</button>`).join('') + '</div>').join('');
 }
 function setSetting(k, v) {
   S[k] = v;
@@ -1549,7 +1586,7 @@ window.ZP = {
   st, store, toast, esc, fa, fmt, baseName, normPath, inFolder, invoke, listen, $, $$, clamp, appWindow,
   get S() { return S; }, get folders() { return folders; }, get files() { return files; }, get excluded() { return excluded; },
   releaseFile, getVisible, sortIdx, playFrom, playIndex, queueInsert, togglePlay, removeFromLibrary, restoreExcluded,
-  get audio() { return audio; }, get rgGains() { return players.map(p => p.rg ? +p.rg.gain.value.toFixed(3) : null); }, nTracks, updateTrack, reloadCover, renderList, renderFolders, rescan, openSheet, closeSheets,
+  get audio() { return audio; }, get rgGains() { return players.map(p => p.rg ? +p.rg.gain.value.toFixed(3) : null); }, nTracks, updateTrack, reloadCover, renderList, renderFolders, rescan, openSheet, closeSheets, setSetting,
 };
 
 document.addEventListener('zp:lang', () => {

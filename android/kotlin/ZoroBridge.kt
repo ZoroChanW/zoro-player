@@ -89,6 +89,10 @@ class ZoroBridge(private val ctx: Context) {
     @JavascriptInterface
     fun nativeRelease() { NativePlayer.release() }
 
+    /** Synced lyrics of the playing track as [[seconds, text], …] so the widgets keep showing them when the app is closed. */
+    @JavascriptInterface
+    fun setLyrics(path: String, json: String) { NativeLyrics.set(ctx, path, json) }
+
     @JavascriptInterface
     fun setWidgetLyric(prev: String, cur: String, next: String) { WidgetUi.lyric(ctx, prev, cur, next) }
 

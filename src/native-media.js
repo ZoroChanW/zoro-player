@@ -62,6 +62,7 @@ function syncQueue() {
 const soon = () => { clearTimeout(timer); timer = setTimeout(() => { push(); syncQueue(); }, 150); };
 
 /* extras for the home-screen widgets: current lyric lines, progress tick, look */
+document.addEventListener('zp:lyricsdata', e => { try { const d = e.detail; if (d && d.path && d.lines.length && N.setLyrics) N.setLyrics(d.path, JSON.stringify(d.lines)); } catch {} });
 document.addEventListener('zp:lyricline', e => { try { const d = e.detail; N.setWidgetLyric && N.setWidgetLyric(d.prev, d.cur, d.next); } catch {} });
 setInterval(() => {
   const a = Z.audio; if (!a || !N.setWidgetPos || !document.body.classList.contains('playing')) return;

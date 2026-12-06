@@ -752,3 +752,20 @@ html.mobile .ly-line { filter: none; transition: color .25s, opacity .25s, trans
 html.mobile .ly-line.cur { text-shadow: none; }
 html.android #assocBox { display: none; }
 html.android [data-set="trayClose"], html.android label:has([data-set="trayClose"]) { display: none; }
+
+/* ── phones: let the wallpaper (cover / image / gradient / aurora) show through the panels ──
+   Every mobile panel used a solid var(--bg), which hid #bg completely (so every background option looked black). */
+html.mobile body { --pane: var(--bg); --pane-hi: var(--bg); }
+html.mobile body[data-bg]:not([data-bg="solid"]) {
+  --pane: color-mix(in srgb, var(--bg) 18%, transparent);
+  --pane-hi: color-mix(in srgb, var(--bg) 82%, transparent);
+}
+html.mobile #library, html.mobile #stage, html.mobile .sheet { background: var(--pane); }
+html.mobile #botnav, html.mobile #mini:not([hidden]), html.mobile #playbar { background: var(--pane-hi); }
+html.mobile #npActions button { background: var(--pane-hi); }
+/* panels are see-through now, so whatever is underneath must not show */
+html.mobile[data-view="now"] #library, html.mobile[data-view="now"] #mini, html.mobile[data-view="now"] #botnav { visibility: hidden; }
+html.mobile:has(.sheet.open) #library { visibility: hidden; }
+html.mobile[data-view="now"]:has(.sheet.open) #stage { visibility: hidden; }
+.chip-group { margin: 10px 0 4px; color: var(--fg3); font-size: .8rem; letter-spacing: .04em; }
+#themeChips .chip-group:first-child { margin-top: 0; }

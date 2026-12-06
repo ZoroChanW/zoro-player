@@ -7,6 +7,8 @@ import android.media.AudioAttributes
 import android.media.MediaMetadataRetriever
 import android.media.MediaPlayer
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import org.json.JSONArray
 import org.json.JSONObject
@@ -48,13 +50,76 @@ object QueueStore {
  * notification button is pressed with the app closed. No equalizer / ReplayGain / crossfade here: it is a safety net that
  * keeps the music going until the person presses ✕. Opening the app hands playback back to the web UI.
  */
+/** Synced lyrics of the current track, handed over by the web UI (saved to disk so a cold start can still show them). */
+object NativeLyrics {
+    private var path = ""
+    private var times = DoubleArray(0)
+    private var texts = arrayOf<String>()
+    private fun file(c: Context) = java.io.File(c.filesDir, "native_lyrics.json")
+    fun set(c: Context, p: String, json: String) {
+        try { file(c).writeText(JSONObject().put("path", p).put("lines", JSONArray(json)).toString()) } catch (_: Exception) {}
+        parse(p, json)
+    }
+    private fun parse(p: String, json: String) {
+        try {
+            val a = JSONArray(json)
+            times = DoubleArray(a.length()) { a.getJSONArray(it).getDouble(0) }
+            texts = Array(a.length()) { a.getJSONArray(it).getString(1) }
+            path = p
+        } catch (_: Exception) { path = ""; times = DoubleArray(0); texts = arrayOf() }
+    }
+    fun forTrack(c: Context, p: String) {
+        if (path == p) return
+        path = ""; times = DoubleArray(0); texts = arrayOf()
+        try {
+            val o = JSONObject(file(c).readText())
+            if (o.getString("path") == p) parse(p, o.getJSONArray("lines").toString())
+        } catch (_: Exception) {}
+    }
+    fun has(p: String) = path == p && times.isNotEmpty()
+    /** index of the line at [posMs], -1 before the first one */
+    fun index(posMs: Long): Int {
+        val t = posMs / 1000.0
+        var lo = 0; var hi = times.size - 1; var r = -1
+        while (lo <= hi) { val m = (lo + hi) / 2; if (times[m] <= t) { r = m; lo = m + 1 } else hi = m - 1 }
+        return r
+    }
+    fun text(i: Int) = texts.getOrNull(i) ?: ""
+}
+
 object NativePlayer {
     private var mp: MediaPlayer? = null
     private var errors = 0
+    private var preparing = false
+    private var wantPlay = false
+    private var ctx: Context? = null
+    private var lyIdx = -2
+    private val handler = Handler(Looper.getMainLooper())
+    private val ticker = object : Runnable {
+        override fun run() {
+            val c = ctx
+            if (c != null && MediaState.nativeMode) {
+                tick(c)
+                handler.postDelayed(this, 1000)
+            }
+        }
+    }
+    private fun tick(c: Context) {
+        val pos = position()
+        MediaState.posMs = pos
+        val playing = if (preparing) wantPlay else try { mp?.isPlaying ?: false } catch (_: Exception) { false }
+        if (playing != MediaState.playing) { MediaState.playing = playing; MediaState.service?.refresh() }
+        WidgetUi.progress(c, pos, MediaState.durMs, playing)
+        val path = MediaState.queue.getOrNull(MediaState.qIndex)?.path ?: return
+        if (NativeLyrics.has(path)) {
+            val i = NativeLyrics.index(pos)
+            if (i != lyIdx) { lyIdx = i; WidgetUi.lyric(c, if (i > 0) NativeLyrics.text(i - 1) else "", if (i >= 0) NativeLyrics.text(i) else "", NativeLyrics.text(i + 1)) }
+        }
+    }
 
     fun active() = MediaState.nativeMode
 
-    fun position(): Long = try { mp?.currentPosition?.toLong() ?: MediaState.posMs } catch (_: Exception) { MediaState.posMs }
+    fun position(): Long = try { if (preparing) MediaState.posMs else mp?.currentPosition?.toLong() ?: MediaState.posMs } catch (_: Exception) { MediaState.posMs }
 
     private fun startService(c: Context) {
         try {
@@ -69,9 +134,12 @@ object NativePlayer {
         val q = MediaState.queue
         if (index !in q.indices) return
         MediaState.nativeMode = true
+        ctx = c.applicationContext
         MediaState.qIndex = index
         val it = q[index]
         drop()
+        preparing = true; wantPlay = play; lyIdx = -2
+        NativeLyrics.forTrack(c.applicationContext, it.path)
         MediaState.title = it.title.ifEmpty { it.path.substringAfterLast('/').substringBeforeLast('.') }
         MediaState.artist = it.artist
         MediaState.durMs = it.durMs
@@ -103,9 +171,10 @@ object NativePlayer {
             p.setOnPreparedListener { m ->
                 try {
                     if (posMs > 0) m.seekTo(posMs.toInt())
-                    if (play) m.start()
+                    if (wantPlay) m.start()
                     if (MediaState.durMs <= 0) MediaState.durMs = m.duration.toLong()
                 } catch (_: Exception) {}
+                preparing = false
                 errors = 0
                 refresh()
             }
@@ -124,12 +193,14 @@ object NativePlayer {
         }
         startService(c)
         refresh()
+        handler.removeCallbacks(ticker); handler.postDelayed(ticker, 1000)
     }
 
     private fun refresh() {
         MediaState.posMs = position()
-        MediaState.playing = try { mp?.isPlaying ?: false } catch (_: Exception) { false }
+        MediaState.playing = if (preparing) wantPlay else try { mp?.isPlaying ?: false } catch (_: Exception) { false }
         MediaState.service?.refresh()
+        ctx?.let { WidgetUi.progress(it, MediaState.posMs, MediaState.durMs, MediaState.playing) }
     }
 
     fun next(c: Context, auto: Boolean) {
@@ -155,8 +226,12 @@ object NativePlayer {
     fun handle(c: Context, cmd: String) {
         val p = mp
         when {
-            cmd == "play" -> { try { if (p != null) p.start() else open(c, MediaState.qIndex, MediaState.posMs, true) } catch (_: Exception) {} ; refresh() }
-            cmd == "pause" -> { try { p?.pause() } catch (_: Exception) {}; QueueStore.savePos(c, MediaState.qIndex, position()); refresh() }
+            cmd == "play" -> {
+                wantPlay = true
+                try { if (p == null) open(c, MediaState.qIndex, MediaState.posMs, true) else if (!preparing) p.start() } catch (_: Exception) {}
+                refresh()
+            }
+            cmd == "pause" -> { wantPlay = false; try { if (!preparing) p?.pause() } catch (_: Exception) {}; QueueStore.savePos(c, MediaState.qIndex, position()); refresh() }
             cmd == "toggle" -> handle(c, if (MediaState.playing) "pause" else "play")
             cmd == "next" -> next(c, false)
             cmd == "prev" -> prev(c)
@@ -197,6 +272,8 @@ object NativePlayer {
 
     /** Stops the native player (the web UI takes over, or ✕ was pressed). */
     fun release() {
+        handler.removeCallbacks(ticker)
+        preparing = false
         drop()
         MediaState.nativeMode = false
     }

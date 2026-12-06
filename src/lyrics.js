@@ -83,6 +83,7 @@ function render(res) {
   b.scrollTop = 0; cur = -1; setRetry(false); applyLook();
   const src = { file: 'LRC file', tag: 'tag', cache: 'cache', lrclib: 'LRCLIB', custom: 'manual' }[res.source] || res.source;
   setInfo(`${synced ? 'synced' : 'plain'} · ${src}`);
+  try { const t = st.lib[st.cur]; document.dispatchEvent(new CustomEvent('zp:lyricsdata', { detail: { path: t && t.path, lines: synced ? lines.map(l => [l.t, l.text]) : [] } })); } catch (_) {}
   tick(true);
 }
 

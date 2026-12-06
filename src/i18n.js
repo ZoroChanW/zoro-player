@@ -248,6 +248,9 @@ const EN_RAW = {
   '. وقتی آهنگ پخش می‌شه، مکان‌نما رو روی یه خط بذار و «درج زمان» رو بزن؛ زمان فعلی به اول خط اضافه می‌شه و مکان‌نما می‌ره خط بعدی. متن دستی فقط توی برنامه ذخیره می‌شه و به فایل آهنگ دست نمی‌زنه.':
     '. While the song plays, put the cursor on a line and press “Insert time”; the current time is added to the start of the line and the cursor moves to the next one. Manual lyrics are stored in the app only and never touch the audio file.',
   'تگ‌های داخل این فایل خراب بودن و خونده نشدن. چیزی که اینجا می‌نویسی و ذخیره می‌کنی جای تگ خراب رو می‌گیره.': 'The tags inside this file were damaged and could not be read. Whatever you write here and save will replace the damaged tags.',
+  /* themes */
+  'ساده': 'Minimal', 'از روی کاور': 'From the cover', 'رنگی': 'Colourful', 'Mono + کاور رنگی': 'Mono + colour cover',
+  'رنگ‌های کاور': 'Cover colours', 'رنگ کاور (ساده)': 'Cover colour (soft)', 'پوسته‌های آماده': 'Theme presets',
 };
 const EN = new Map(Object.entries(EN_RAW).map(([k, v]) => [norm(k), v]));
 
