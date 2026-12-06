@@ -45,7 +45,21 @@ function push(force) {
   N.updateMedia(t.title || $('#npTitle').textContent || '', t.artist || '', playing,
     Math.round(((a && a.currentTime) || 0) * 1000), Math.round(dur * 1000), cv, !!(Z.stats && Z.stats.fav(t.path)));
 }
-const soon = () => { clearTimeout(timer); timer = setTimeout(push, 150); };
+/* mirror the play queue (a window around the current track, in play order) so the native player can carry on when the app is closed */
+let lastQSig = '';
+function syncQueue() {
+  if (!N.setQueue || !st.order.length || st.pos < 0) return;
+  const sig = [st.cur, st.pos, st.order.length, st.repeat, st.shuffle].join('|');
+  if (sig === lastQSig) return; lastQSig = sig;
+  const start = Math.max(0, st.pos - 10);
+  const items = [];
+  for (const li of st.order.slice(start, start + 400)) {
+    const t = st.lib[li]; if (!t) continue;
+    items.push({ p: t.path, t: t.title || '', a: t.artist || '', al: t.album || '', d: Math.round((t.duration || 0) * 1000) });
+  }
+  try { N.setQueue(JSON.stringify(items), st.pos - start, st.repeat || 'off'); } catch {}
+}
+const soon = () => { clearTimeout(timer); timer = setTimeout(() => { push(); syncQueue(); }, 150); };
 
 /* extras for the home-screen widgets: current lyric lines, progress tick, look */
 document.addEventListener('zp:lyricline', e => { try { const d = e.detail; N.setWidgetLyric && N.setWidgetLyric(d.prev, d.cur, d.next); } catch {} });
@@ -98,6 +112,24 @@ const dlog = m => { try { N.diagLog && N.diagLog(m); } catch {} };
 }
 /* keep the page from being frozen while the app is in the background */
 try { if (navigator.locks) navigator.locks.request('zp-keepalive', () => new Promise(() => {})); } catch {}
+
+/* the app was closed while music played (the native player kept it going): take playback back from it */
+if (N.nativeState) {
+  let tries = 0;
+  const iv = setInterval(async () => {
+    tries++;
+    let ns = ''; try { ns = N.nativeState(); } catch {}
+    if (!ns) { if (tries > 8) clearInterval(iv); return; }
+    if (!st.lib || !st.lib.length || tries < 5) { if (tries > 90) clearInterval(iv); return; }
+    clearInterval(iv);
+    try {
+      const o = JSON.parse(ns), i = st.lib.findIndex(t => t.path === o.path);
+      if (i >= 0) await Z.playIndex(i, { autoplay: !!o.playing, startAt: (o.pos || 0) / 1000, rebuild: true });
+    } catch (e) { dlog('handover failed: ' + e); }
+    try { N.nativeRelease(); } catch {}
+    dlog('handover from native player done');
+  }, 500);
+}
 
 /* a widget button pressed while the app was closed: run it as soon as the library / last track is loaded */
 if (N.hasPending) {

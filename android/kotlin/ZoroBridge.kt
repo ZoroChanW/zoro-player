@@ -14,12 +14,15 @@ import android.webkit.JavascriptInterface
 class ZoroBridge(private val ctx: Context) {
     @JavascriptInterface
     fun updateMedia(title: String, artist: String, playing: Boolean, posMs: Long, durMs: Long, coverB64: String, fav: Boolean) {
+        MediaState.app = ctx.applicationContext
         MediaState.fav = fav
         MediaState.title = title
         MediaState.artist = artist
         MediaState.playing = playing
         MediaState.posMs = posMs
         MediaState.durMs = durMs
+        MediaState.posAt = System.currentTimeMillis()
+        if (!MediaState.nativeMode) QueueStore.savePos(ctx, MediaState.qIndex, posMs)
         if (coverB64.isNotEmpty()) {
             try {
                 val b = Base64.decode(coverB64, Base64.DEFAULT)
@@ -64,7 +67,27 @@ class ZoroBridge(private val ctx: Context) {
 
     /** Widget extras: progress tick, current lyric lines, look (theme = dark | light | cover). */
     @JavascriptInterface
-    fun setWidgetPos(posMs: Long, durMs: Long, playing: Boolean) { WidgetUi.progress(ctx, posMs, durMs, playing) }
+    fun setWidgetPos(posMs: Long, durMs: Long, playing: Boolean) {
+        if (!MediaState.nativeMode) { MediaState.posMs = posMs; MediaState.posAt = System.currentTimeMillis() }
+        WidgetUi.progress(ctx, posMs, durMs, playing)
+    }
+
+    /** The play queue in play order (window around the current track): used to keep playing when the app is closed. */
+    @JavascriptInterface
+    fun setQueue(json: String, index: Int, repeat: String) {
+        if (MediaState.nativeMode) return
+        MediaState.queue = QueueStore.parse(json)
+        MediaState.qIndex = index.coerceIn(0, (MediaState.queue.size - 1).coerceAtLeast(0))
+        MediaState.repeat = repeat
+        QueueStore.save(ctx, json, MediaState.qIndex, repeat)
+    }
+
+    /** "" or {"path","pos","playing"} when the native player is playing (the app was closed and is now open again). */
+    @JavascriptInterface
+    fun nativeState(): String = NativePlayer.stateJson()
+
+    @JavascriptInterface
+    fun nativeRelease() { NativePlayer.release() }
 
     @JavascriptInterface
     fun setWidgetLyric(prev: String, cur: String, next: String) { WidgetUi.lyric(ctx, prev, cur, next) }
@@ -100,6 +123,7 @@ class ZoroBridge(private val ctx: Context) {
 
     @JavascriptInterface
     fun stopMedia() {
+        NativePlayer.release()
         ctx.stopService(Intent(ctx, MediaService::class.java))
     }
 

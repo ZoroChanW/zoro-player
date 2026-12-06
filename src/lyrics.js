@@ -37,12 +37,28 @@ Z.parseLRC = parseLRC;
 const box = () => $('#lyBox');
 function msg(txt, retry) { setRetry(!!retry); const b = box(); if (b) { b.className = 'ly-box'; b.innerHTML = `<p class="ly-msg">${esc(txt)}</p>`; } lines = []; synced = false; cur = -1; setLine(''); emitLy(); }
 function setRetry(show) { const r = $('#lyRetry'); if (r) r.hidden = !show; }
+/* Phones: a CSS blur() over a full-screen image is far too heavy. Instead use a tiny (24px) copy of the cover that the
+   browser upscales smoothly — the same soft look for free. */
+let lrKey = '', lrVal = '';
+function lowRes(url) {
+  if (!document.documentElement.classList.contains('mobile')) return url;
+  if (lrKey === url) return lrVal;
+  const im = $('#coverImg');
+  try {
+    if (im && im.complete && im.naturalWidth) {
+      const c = document.createElement('canvas'); c.width = c.height = 24;
+      c.getContext('2d').drawImage(im, 0, 0, 24, 24);
+      lrKey = url; lrVal = c.toDataURL('image/jpeg', .7); return lrVal;
+    }
+  } catch (_) {}
+  return url;
+}
 function applyLook() {
   const b = box(), body = b && b.parentElement; if (!body) return;
   body.style.setProperty('--ly-size', ((Z.S && Z.S.lyricsSize) || 100) / 100);
   const on = !!(Z.S && Z.S.lyricsBg) && !!st.coverUrl;
   body.classList.toggle('bg-on', on);
-  const bg = $('#lyBg'); const u = on ? `url("${st.coverUrl}")` : '';
+  const bg = $('#lyBg'); const u = on ? `url("${lowRes(st.coverUrl)}")` : '';
   if (bg && bg.dataset.u !== u) { bg.dataset.u = u; bg.style.backgroundImage = u; }
 }
 setInterval(applyLook, 1000);

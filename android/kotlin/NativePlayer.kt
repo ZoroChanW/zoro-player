@@ -1,0 +1,211 @@
+package com.zoro.player
+
+import android.content.Context
+import android.content.Intent
+import android.graphics.BitmapFactory
+import android.media.AudioAttributes
+import android.media.MediaMetadataRetriever
+import android.media.MediaPlayer
+import android.os.Build
+import android.os.PowerManager
+import org.json.JSONArray
+import org.json.JSONObject
+
+class QItem(val path: String, val title: String, val artist: String, val album: String, val durMs: Long)
+
+/** The play queue (window around the current track, in play order) mirrored from the web UI, kept on disk. */
+object QueueStore {
+    private fun prefs(c: Context) = c.getSharedPreferences("zoro_q", Context.MODE_PRIVATE)
+
+    fun parse(json: String): List<QItem> = try {
+        val a = JSONArray(json)
+        (0 until a.length()).map { i ->
+            val o = a.getJSONObject(i)
+            QItem(o.optString("p"), o.optString("t"), o.optString("a"), o.optString("al"), o.optLong("d"))
+        }.filter { it.path.isNotEmpty() }
+    } catch (_: Exception) { emptyList() }
+
+    fun save(c: Context, json: String, index: Int, repeat: String) {
+        prefs(c).edit().putString("items", json).putInt("index", index).putString("repeat", repeat).apply()
+    }
+    fun savePos(c: Context, index: Int, posMs: Long) { prefs(c).edit().putInt("index", index).putLong("pos", posMs).apply() }
+
+    /** loads the saved queue into [MediaState] (cold start with no web UI). false if there is none */
+    fun load(c: Context): Boolean {
+        val p = prefs(c)
+        val items = parse(p.getString("items", "") ?: "")
+        if (items.isEmpty()) return false
+        MediaState.queue = items
+        MediaState.qIndex = p.getInt("index", 0).coerceIn(0, items.size - 1)
+        MediaState.repeat = p.getString("repeat", "off") ?: "off"
+        MediaState.posMs = p.getLong("pos", 0)
+        return true
+    }
+}
+
+/**
+ * Plays the queue natively (MediaPlayer) while the web UI is not there — after the app was swiped away, or when a widget /
+ * notification button is pressed with the app closed. No equalizer / ReplayGain / crossfade here: it is a safety net that
+ * keeps the music going until the person presses ✕. Opening the app hands playback back to the web UI.
+ */
+object NativePlayer {
+    private var mp: MediaPlayer? = null
+    private var errors = 0
+
+    fun active() = MediaState.nativeMode
+
+    fun position(): Long = try { mp?.currentPosition?.toLong() ?: MediaState.posMs } catch (_: Exception) { MediaState.posMs }
+
+    private fun startService(c: Context) {
+        try {
+            val i = Intent(c, MediaService::class.java)
+            if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i) else c.startService(i)
+        } catch (e: Exception) { Diag.log("native: could not start service: $e") }
+    }
+
+    private fun drop() { try { mp?.release() } catch (_: Exception) {}; mp = null }
+
+    fun open(c: Context, index: Int, posMs: Long, play: Boolean) {
+        val q = MediaState.queue
+        if (index !in q.indices) return
+        MediaState.nativeMode = true
+        MediaState.qIndex = index
+        val it = q[index]
+        drop()
+        MediaState.title = it.title.ifEmpty { it.path.substringAfterLast('/').substringBeforeLast('.') }
+        MediaState.artist = it.artist
+        MediaState.durMs = it.durMs
+        MediaState.fav = false
+        MediaState.posMs = posMs
+        MediaState.playing = play
+        QueueStore.savePos(c, index, posMs)
+        var art: ByteArray? = null
+        try {
+            val r = MediaMetadataRetriever()
+            r.setDataSource(it.path)
+            art = r.embeddedPicture
+            r.release()
+        } catch (_: Exception) {}
+        MediaState.cover = art?.let {
+            try {
+                val o = BitmapFactory.Options().apply { inSampleSize = 2 }
+                BitmapFactory.decodeByteArray(it, 0, it.size, o)
+            } catch (_: Exception) { null }
+        }
+        if (art != null) WidgetUi.save(c, MediaState.title, MediaState.artist, play, false, posMs, MediaState.durMs, art)
+        else { WidgetUi.clearCover(c); WidgetUi.save(c, MediaState.title, MediaState.artist, play, false, posMs, MediaState.durMs, null) }
+        Diag.log("native: open #$index ${it.path.substringAfterLast('/')} at ${posMs}ms play=$play")
+        val p = MediaPlayer()
+        try {
+            p.setAudioAttributes(AudioAttributes.Builder().setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).setUsage(AudioAttributes.USAGE_MEDIA).build())
+            p.setWakeMode(c.applicationContext, PowerManager.PARTIAL_WAKE_LOCK)
+            p.setDataSource(it.path)
+            p.setOnPreparedListener { m ->
+                try {
+                    if (posMs > 0) m.seekTo(posMs.toInt())
+                    if (play) m.start()
+                    if (MediaState.durMs <= 0) MediaState.durMs = m.duration.toLong()
+                } catch (_: Exception) {}
+                errors = 0
+                refresh()
+            }
+            p.setOnCompletionListener { next(c, true) }
+            p.setOnErrorListener { _, w, e ->
+                Diag.log("native: error $w/$e")
+                if (++errors < 4) next(c, true) else { MediaState.playing = false; refresh() }
+                true
+            }
+            mp = p
+            p.prepareAsync()
+        } catch (e: Exception) {
+            Diag.log("native: open failed: $e")
+            drop()
+            if (++errors < 4) next(c, true)
+        }
+        startService(c)
+        refresh()
+    }
+
+    private fun refresh() {
+        MediaState.posMs = position()
+        MediaState.playing = try { mp?.isPlaying ?: false } catch (_: Exception) { false }
+        MediaState.service?.refresh()
+    }
+
+    fun next(c: Context, auto: Boolean) {
+        val q = MediaState.queue
+        if (q.isEmpty()) return
+        val i = MediaState.qIndex
+        if (auto && MediaState.repeat == "one") { open(c, i, 0, true); return }
+        var n = i + 1
+        if (n >= q.size) {
+            if (MediaState.repeat == "all" || !auto) n = 0
+            else { try { mp?.pause(); mp?.seekTo(0) } catch (_: Exception) {}; refresh(); return }
+        }
+        open(c, n, 0, true)
+    }
+
+    private fun prev(c: Context) {
+        val q = MediaState.queue
+        if (q.isEmpty()) return
+        if (position() > 3000) { try { mp?.seekTo(0) } catch (_: Exception) {}; refresh(); return }
+        open(c, if (MediaState.qIndex - 1 < 0) q.size - 1 else MediaState.qIndex - 1, 0, true)
+    }
+
+    fun handle(c: Context, cmd: String) {
+        val p = mp
+        when {
+            cmd == "play" -> { try { if (p != null) p.start() else open(c, MediaState.qIndex, MediaState.posMs, true) } catch (_: Exception) {} ; refresh() }
+            cmd == "pause" -> { try { p?.pause() } catch (_: Exception) {}; QueueStore.savePos(c, MediaState.qIndex, position()); refresh() }
+            cmd == "toggle" -> handle(c, if (MediaState.playing) "pause" else "play")
+            cmd == "next" -> next(c, false)
+            cmd == "prev" -> prev(c)
+            cmd == "close" -> close(c)
+            cmd.startsWith("seek:") -> { try { p?.seekTo(cmd.substring(5).toInt()) } catch (_: Exception) {}; refresh() }
+            else -> Diag.log("native: ignored $cmd")
+        }
+    }
+
+    /** Called when the app's window goes away while music plays: carry on from where the web UI stopped. */
+    fun takeOver(c: Context) {
+        if (!MediaState.playing || MediaState.queue.isEmpty() || MediaState.nativeMode) return
+        val pos = MediaState.posMs + (System.currentTimeMillis() - MediaState.posAt).coerceIn(0, 6000)
+        Diag.log("native: taking over at ${pos}ms")
+        open(c.applicationContext, MediaState.qIndex, pos, true)
+    }
+
+    /** No web UI at all (widget / notification button with the app closed). false if there is no saved queue. */
+    fun coldStart(c: Context, cmd: String): Boolean {
+        if (MediaState.queue.isEmpty() && !QueueStore.load(c)) return false
+        val q = MediaState.queue
+        val i = MediaState.qIndex
+        when (cmd) {
+            "play", "toggle" -> open(c, i, MediaState.posMs, true)
+            "next" -> open(c, (i + 1) % q.size, 0, true)
+            "prev" -> open(c, if (i - 1 < 0) q.size - 1 else i - 1, 0, true)
+            else -> return false
+        }
+        return true
+    }
+
+    /** For the web UI when the app is opened again: what is playing natively right now. */
+    fun stateJson(): String {
+        if (!MediaState.nativeMode) return ""
+        val it = MediaState.queue.getOrNull(MediaState.qIndex) ?: return ""
+        return JSONObject().put("path", it.path).put("pos", position()).put("playing", MediaState.playing).toString()
+    }
+
+    /** Stops the native player (the web UI takes over, or ✕ was pressed). */
+    fun release() {
+        drop()
+        MediaState.nativeMode = false
+    }
+
+    fun close(c: Context) {
+        release()
+        MediaState.playing = false
+        MediaState.title = ""
+        WidgetUi.save(c, "", "", false, false, 0, 0, null)
+        MediaState.service?.shutdown() ?: try { c.stopService(Intent(c, MediaService::class.java)) } catch (_: Exception) {}
+    }
+}

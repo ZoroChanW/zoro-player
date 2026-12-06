@@ -240,6 +240,14 @@ const EN_RAW = {
   '{n} پلی‌لیست': '{n} playlists', 'هنوز پلی‌لیستی نساختی.': 'No playlists yet.',
   'این پلی‌لیست خالیه. از بخش «آهنگ‌ها» چند آهنگ رو انتخاب کن و «افزودن به پلی‌لیست» رو بزن.': 'This playlist is empty. Select tracks in “Tracks” and choose “Add to playlist”.',
   '{n} انتخاب شد': '{n} selected',
+  /* android widgets + lyric editor + tag notes (audit) */
+  'ویجت هوم‌اسکرین': 'Home-screen widgets', 'تم ویجت': 'Widget theme', 'تیره': 'Dark', 'روشن': 'Light', 'رنگِ کاور': 'Cover colour', 'رنگ کاور': 'Cover colour',
+  'سه ویجت داری: Zoro Mini، Zoro Card و Zoro Lyrics (سه‌تویک: متن آهنگ + پیشرفت + کنترل). با نگه داشتن هوم‌اسکرین → ویجت‌ها اضافه‌شون کن. متن آهنگ وقتی نشون داده می‌شه که آهنگ لیریک همگام داشته باشه.':
+    'There are three widgets: Zoro Mini, Zoro Card and Zoro Lyrics (3-in-1: lyrics + progress + controls). Long-press the home screen → Widgets to add them. Lyrics show only when the track has synced lyrics.',
+  'برای متن همگام، هر خط رو با زمان شروع کن:': 'For synced lyrics, start each line with a time stamp:', '[01:23.45] متن خط': '[01:23.45] line text',
+  '. وقتی آهنگ پخش می‌شه، مکان‌نما رو روی یه خط بذار و «درج زمان» رو بزن؛ زمان فعلی به اول خط اضافه می‌شه و مکان‌نما می‌ره خط بعدی. متن دستی فقط توی برنامه ذخیره می‌شه و به فایل آهنگ دست نمی‌زنه.':
+    '. While the song plays, put the cursor on a line and press “Insert time”; the current time is added to the start of the line and the cursor moves to the next one. Manual lyrics are stored in the app only and never touch the audio file.',
+  'تگ‌های داخل این فایل خراب بودن و خونده نشدن. چیزی که اینجا می‌نویسی و ذخیره می‌کنی جای تگ خراب رو می‌گیره.': 'The tags inside this file were damaged and could not be read. Whatever you write here and save will replace the damaged tags.',
 };
 const EN = new Map(Object.entries(EN_RAW).map(([k, v]) => [norm(k), v]));
 

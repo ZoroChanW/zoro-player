@@ -429,6 +429,12 @@ fn apply_edit(tag: &mut Tag, e: &TagEdit) -> Result<(), String> {
         None => tag.remove_track(),
     }
 
+    apply_cover(tag, e)?;
+    Ok(())
+}
+
+/// Applies the cover part of an edit (remove and/or replace) to one tag.
+fn apply_cover(tag: &mut Tag, e: &TagEdit) -> Result<(), String> {
     if e.remove_cover {
         while !tag.pictures().is_empty() {
             tag.remove_picture(0);
@@ -443,7 +449,10 @@ fn apply_edit(tag: &mut Tag, e: &TagEdit) -> Result<(), String> {
         let mut pic =
             Picture::from_reader(&mut f).map_err(|er| format!("تصویر کاور معتبر نیست: {er}"))?;
         pic.set_pic_type(PictureType::CoverFront);
-        tag.remove_picture_type(PictureType::CoverFront);
+        // drop every older picture so a stale one can never win when the cover is looked up
+        while !tag.pictures().is_empty() {
+            tag.remove_picture(0);
+        }
         tag.push_picture(pic);
     }
     Ok(())
@@ -468,6 +477,15 @@ fn write_tags(path: &Path, e: &TagEdit) -> Result<(), String> {
     }
     .ok_or_else(|| "ساخت تگ برای این فرمت ممکن نیست".to_string())?;
     apply_edit(tag, e)?;
+    let main_type = tag.tag_type();
+    if e.cover_path.is_some() || e.remove_cover {
+        let others: Vec<_> = tagged.tags().iter().map(|t| t.tag_type()).filter(|t| *t != main_type).collect();
+        for tt in others {
+            if let Some(t) = tagged.tag_mut(tt) {
+                apply_cover(t, e)?;
+            }
+        }
+    }
 
     tagged
         .save_to_path(path, WriteOptions::default())
@@ -610,5 +628,59 @@ mod tolerance_tests {
         let _ = std::fs::remove_file(&p);
         let t = again.expect("strict read after save");
         assert_eq!(t.primary_tag().and_then(|t| t.title().map(|c| c.to_string())).as_deref(), Some("Fixed"));
+    }
+}
+
+#[cfg(test)]
+mod cover_tests {
+    use super::*;
+
+    fn mp3_with_cover(path: &Path, cover: &[u8]) {
+        let mut data = vec![];
+        for _ in 0..12 {
+            let mut fr = vec![0xFF, 0xFB, 0x90, 0x00];
+            fr.resize(417, 0);
+            data.extend(fr);
+        }
+        std::fs::write(path, &data).unwrap();
+        let mut tagged = read_tagged(path, true).unwrap();
+        let tt = tagged.primary_tag_type();
+        let mut tag = Tag::new(tt);
+        let mut pic = Picture::from_reader(&mut &cover[..]).unwrap();
+        pic.set_pic_type(PictureType::Other);
+        tag.push_picture(pic);
+        tagged.insert_tag(tag);
+        tagged.save_to_path(path, WriteOptions::default()).unwrap();
+    }
+
+    fn png(r: u8) -> Vec<u8> {
+        // minimal valid 1x1 PNG built with a stored zlib block
+        fn crc(b: &[u8]) -> u32 { let mut c = 0xFFFF_FFFFu32; for &x in b { c ^= x as u32; for _ in 0..8 { c = if c & 1 != 0 { 0xEDB8_8320 ^ (c >> 1) } else { c >> 1 }; } } !c }
+        fn chunk(t: &[u8], d: &[u8]) -> Vec<u8> { let mut v = (d.len() as u32).to_be_bytes().to_vec(); let mut b = t.to_vec(); b.extend(d); v.extend(&b); v.extend(crc(&b).to_be_bytes()); v }
+        fn adler(d: &[u8]) -> u32 { let (mut a, mut b) = (1u32, 0u32); for &x in d { a = (a + x as u32) % 65521; b = (b + a) % 65521; } (b << 16) | a }
+        let raw = [0u8, r, 0, 0];
+        let mut z = vec![0x78, 0x01, 0x01, raw.len() as u8, 0, !(raw.len() as u8), 0xFF];
+        z.extend(raw); z.extend(adler(&raw).to_be_bytes());
+        let mut out = b"\x89PNG\r\n\x1a\n".to_vec();
+        out.extend(chunk(b"IHDR", &[0, 0, 0, 1, 0, 0, 0, 1, 8, 2, 0, 0, 0][..]));
+        out.extend(chunk(b"IDAT", &z)); out.extend(chunk(b"IEND", &[]));
+        out
+    }
+
+    #[test]
+    fn changing_cover_replaces_existing_one() {
+        let dir = std::env::temp_dir().join("zp-cover-test");
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let (a, b) = (png(10), png(200));
+        let song = dir.join("s.mp3");
+        mp3_with_cover(&song, &a);
+        assert_eq!(embedded_cover(&song).unwrap(), a);
+        let img = dir.join("new.png");
+        std::fs::write(&img, &b).unwrap();
+        let e = TagEdit { file_stem: "s".into(), title: "T".into(), artist: "".into(), album: "".into(), album_artist: "".into(),
+            genre: "".into(), comment: "".into(), year: None, track: None, cover_path: Some(img.to_string_lossy().into()), remove_cover: false };
+        edit_track(&song, &e).unwrap();
+        assert_eq!(embedded_cover(&song).unwrap(), b);
     }
 }

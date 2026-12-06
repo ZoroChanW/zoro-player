@@ -201,9 +201,9 @@ class WidgetCmdActivity : android.app.Activity() {
         super.onCreate(b)
         val c = intent.getStringExtra("cmd")
         if (c != null) {
-            val d = MediaState.dispatch
-            if (d != null) d(c)
-            else {
+            MediaState.app = applicationContext
+            // web UI alive → forwarded; else native playback from the saved queue (no need to open the app); else open the app
+            if (!MediaState.send(c)) {
                 MediaState.pending = c
                 try {
                     packageManager.getLaunchIntentForPackage(packageName)?.let {

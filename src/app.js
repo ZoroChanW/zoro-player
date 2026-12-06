@@ -456,7 +456,7 @@ const allPaths = () => [...folders, ...files, ...opened];
 async function rescan(opt = {}) {
   const paths = allPaths();
   syncWatch();
-  if (!paths.length) { swapLib([]); afterLibChange(); return; }
+  if (!paths.length) { if (window.ZoroNative && ZoroNative.diagLog) ZoroNative.diagLog('rescan: no paths -> clear'); swapLib([]); afterLibChange(); return; }
   if (scanBusy) { scanAgain = true; return scanDone; }      // wait for the scan that is already running
   scanBusy = true;
   let finish; scanDone = new Promise(r => { finish = r; });
@@ -467,8 +467,14 @@ async function rescan(opt = {}) {
     const added = tracks.filter(t => !before.has(t.path)).length;
     const gone = before.size - (tracks.length - added);
     const sig = l => l.map(t => `${t.path}|${t.title}|${t.artist}|${t.album}|${Math.round(t.duration)}`).join('\n');
+    const dlog = m => { try { if (window.ZoroNative && ZoroNative.diagLog) ZoroNative.diagLog('rescan: ' + m); } catch (_) {} };
     if (opt.quiet && sig(tracks) === sig(st.lib)) { /* nothing changed */ }
-    else { swapLib(tracks); afterLibChange(); }
+    else if (opt.quiet && !tracks.length && st.lib.length) {
+      // a background rescan that finds nothing while we have tracks is a storage hiccup (Android re-mounts/renames
+      // right after a tag edit): keep the list instead of wiping it and losing the current track
+      dlog('empty result ignored (had ' + st.lib.length + ')');
+    }
+    else { dlog('swap ' + st.lib.length + ' -> ' + tracks.length + (opt.quiet ? ' quiet' : '')); swapLib(tracks); afterLibChange(); }
     if (opt.notify) {
       if (added) toast(T('{n} آهنگ جدید پیدا شد', { n: fa(added) }));
       else if (gone > 0) toast(T('{n} آهنگ از پوشه‌ها حذف شده بود', { n: fa(gone) }));
@@ -1067,8 +1073,17 @@ function rr(x, y, w, h) { vx.fillRect(x, y, w, h); }
 const mix = (hex, a) => { const [r, g, b] = hex2rgb(hex); return `rgba(${r},${g},${b},${a})`; };
 const barColor = (i, n, grad) => S.vizColor === 'rainbow' ? `hsl(${(i / n) * 300 + hueShift},80%,60%)` : grad;
 
+const IS_MOBILE = () => document.documentElement.classList.contains('mobile');
+/* bottom edge of the bar-style visualizers: on phones the stage bottom is hidden behind the controls, so sit just above the action row */
+function vizBase(fallback) {
+  if (!IS_MOBILE()) return fallback;
+  const a = $('#npActions'), vr = vc.getBoundingClientRect();
+  if (a) { const ar = a.getBoundingClientRect(); if (ar.height) return Math.max(80, Math.min(vh - 8, ar.top - vr.top - 10)); }
+  return vh - 200;
+}
+const vizH = h => (IS_MOBILE() ? Math.min(h, vh * .2, 130) : h);
 function drawBlocks() {            // cava-style segmented bars
-  const n = S.vizBars, areaH = Math.min(vh * .27, 200), base = vh - 14, x0 = 18, step = (vw - 36) / n, bw = Math.max(3, step - 3);
+  const n = S.vizBars, areaH = vizH(Math.min(vh * .27, 200)), base = vizBase(vh - 14), x0 = 18, step = (vw - 36) / n, bw = Math.max(3, step - 3);
   const ch = 6, gap = 2, rows = Math.max(3, Math.floor(areaH / (ch + gap)));
   for (let i = 0; i < n; i++) {
     const lit = Math.round(Math.min(1, bars[i]) * rows), x = x0 + i * step + (step - bw) / 2;
@@ -1082,7 +1097,7 @@ function drawBlocks() {            // cava-style segmented bars
   }
 }
 function drawBars() {
-  const n = S.vizBars, areaH = Math.min(vh * .28, 210), base = vh - 16, x0 = 18, step = (vw - 36) / n, bw = Math.max(2, step * .7);
+  const n = S.vizBars, areaH = vizH(Math.min(vh * .28, 210)), base = vizBase(vh - 16), x0 = 18, step = (vw - 36) / n, bw = Math.max(2, step * .7);
   const g = vx.createLinearGradient(0, base - areaH, 0, base); g.addColorStop(0, st.c1); g.addColorStop(1, mix(st.c1, .25));
   for (let i = 0; i < n; i++) {
     const h = Math.max(2, bars[i] * areaH), x = x0 + i * step + (step - bw) / 2;
@@ -1092,7 +1107,7 @@ function drawBars() {
   for (let i = 0; i < n; i++) if (peaks[i] > .03) vx.fillRect(x0 + i * step + (step - bw) / 2, base - peaks[i] * areaH - 6, bw, 2);
 }
 function drawMirror() {
-  const n = S.vizBars, areaH = Math.min(vh * .26, 190), mid = vh - 16 - areaH / 2, x0 = 18, step = (vw - 36) / n, bw = Math.max(2, step * .7);
+  const n = S.vizBars, areaH = vizH(Math.min(vh * .26, 190)), mid = vizBase(vh - 16) - areaH / 2, x0 = 18, step = (vw - 36) / n, bw = Math.max(2, step * .7);
   const g = vx.createLinearGradient(0, mid - areaH / 2, 0, mid + areaH / 2);
   g.addColorStop(0, mix(st.c1, .3)); g.addColorStop(.5, st.c1); g.addColorStop(1, mix(st.c1, .3));
   for (let i = 0; i < n; i++) {
@@ -1101,7 +1116,7 @@ function drawMirror() {
   }
 }
 function drawWave() {
-  const amp = Math.min(vh * .13, 90), mid = vh - 16 - amp, pts = 180, N = wave.length;
+  const amp = vizH(Math.min(vh * .13, 90)), mid = vizBase(vh - 16) - amp, pts = 180, N = wave.length;
   const path = () => {
     vx.beginPath();
     for (let p = 0; p <= pts; p++) {
@@ -1138,6 +1153,7 @@ function loop() {
   sample(playing);
   if (playing && S.vizColor === 'rainbow') hueShift = (hueShift + .4) % 360;
   vx.clearRect(0, 0, vw, vh);
+  if (IS_MOBILE()) vc.style.opacity = S.vizStyle === 'circle' ? '' : '.9';
   switch (S.vizStyle) {
     case 'blocks': drawBlocks(); break;
     case 'bars': drawBars(); break;
@@ -1194,7 +1210,14 @@ function openSheet(name) {
     if (open) document.dispatchEvent(new CustomEvent('zp:sheet', { detail: { name: k } }));
   });
 }
-function closeSheets() { openSheet(null); }
+/* self-heal: the track list must never stay blank while the library has tracks (re-render + re-sync the current track) */
+function healList() {
+  try {
+    const l = $('#list');
+    if (st.lib.length && l && !l.children.length && getVisible().length) { renderList(); if (window.ZoroNative && ZoroNative.diagLog) ZoroNative.diagLog('healList: re-rendered'); }
+  } catch (_) {}
+}
+function closeSheets() { openSheet(null); setTimeout(healList, 0); }
 
 const fmtOut = (k, v) => ({
   vizSens: (+v).toFixed(1) + '×', gradAngle: v + '°', xfade: v + ' s', radius: v + 'px', coverSize: v + 'px',
@@ -1249,17 +1272,29 @@ function bindSettings() {
   $('#bgFile').addEventListener('change', async e => {
     const f = e.target.files[0]; e.target.value = '';
     if (!f) return;
+    const dlog = m => { try { if (window.ZoroNative && ZoroNative.diagLog) ZoroNative.diagLog('bg: ' + m); } catch (_) {} };
     try {
-      const bmp = await createImageBitmap(f);
-      const sc = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
-      const c = document.createElement('canvas'); c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc);
-      c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-      const blob = await new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('encode')), 'image/jpeg', .85));
-      await bgDB.put(blob);
+      dlog('picked ' + f.type + ' ' + f.size);
+      let blob = null;
+      try {                                                      // shrink big photos (also keeps IndexedDB small)
+        let src, w, h, close = () => {};
+        try { const bmp = await createImageBitmap(f); src = bmp; w = bmp.width; h = bmp.height; close = () => bmp.close && bmp.close(); }
+        catch (_) {                                              // some WebViews cannot decode a picked blob this way: use <img>
+          const u = URL.createObjectURL(f), im = new Image(); im.src = u; await im.decode();
+          src = im; w = im.naturalWidth; h = im.naturalHeight; close = () => URL.revokeObjectURL(u);
+        }
+        const sc = Math.min(1, 1600 / Math.max(w, h));
+        const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * sc)); c.height = Math.max(1, Math.round(h * sc));
+        c.getContext('2d').drawImage(src, 0, 0, c.width, c.height); close();
+        blob = await new Promise(res => c.toBlob(b => res(b), 'image/jpeg', .85));
+      } catch (e2) { dlog('resize failed: ' + e2); }
+      if (!blob) blob = f;                                       // fall back to the original file
+      try { await bgDB.put(blob); }
+      catch (e3) { dlog('idb failed: ' + e3); throw e3; }
       S.bgImage = 'idb'; S.bgMode = 'image'; S.theme = 'custom';
       saveSettings(); await loadBgImage();
-      applyTheme(); syncSettingsUI();
-    } catch (err) { toast(T('این تصویر قابل‌باز شدن نبود')); console.error(err); }
+      applyTheme(); syncSettingsUI(); dlog('ok');
+    } catch (err) { toast(T('این تصویر قابل‌باز شدن نبود') + ' — ' + ((err && err.message) || err)); console.error(err); }
   });
   $('#resetAll').addEventListener('click', () => {
     S = Object.assign({}, DEF); saveSettings(); bgKey = ''; applyTheme(); syncSettingsUI(); kick();
@@ -1315,6 +1350,7 @@ function bindUI() {
   $$('.lib-tabs button').forEach(b => b.addEventListener('click', () => {
     $$('.lib-tabs button').forEach(x => x.classList.toggle('on', x === b));
     $$('.lib-pane').forEach(p => { p.hidden = p.dataset.pane !== b.dataset.tab; });
+    if (b.dataset.tab === 'tracks' || !b.dataset.tab) healList();
   }));
   let searchT = 0;
   $('#search').addEventListener('input', e => { clearTimeout(searchT); searchT = setTimeout(() => { st.search = e.target.value; renderList(); }, 120); });

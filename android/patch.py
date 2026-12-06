@@ -46,7 +46,7 @@ class MainActivity : TauriActivity() {{
 
   override fun onCreate(savedInstanceState: Bundle?) {{
     super.onCreate(savedInstanceState)
-    Diag.init(this); Diag.log("activity onCreate")
+    Diag.init(this); MediaState.app = applicationContext; Diag.log("activity onCreate")
     window.decorView.setBackgroundColor(android.graphics.Color.parseColor("#0a0a0a"))
     val perms = ArrayList<String>()
     perms.add(if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE)
@@ -63,6 +63,8 @@ class MainActivity : TauriActivity() {{
   override fun onDestroy() {{
     Diag.log("activity onDestroy (finishing=" + isFinishing + ")")
     MediaState.dispatch = null
+    // the app was closed (swiped away / back) while music plays: keep it playing natively until ✕ is pressed
+    if (isFinishing) NativePlayer.takeOver(this)
     super.onDestroy()
   }}
 

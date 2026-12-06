@@ -36,11 +36,25 @@ object MediaState {
     /** command from a widget button pressed while the app was not running; the web UI picks it up once it has loaded */
     @Volatile var pending: String? = null
 
-    /** every command from the notification / lock screen / widgets goes through here (and is logged) */
-    fun send(cmd: String) {
+    /** play queue mirrored from the web UI (for native playback when the app is closed) */
+    @Volatile var queue: List<QItem> = emptyList()
+    @Volatile var qIndex = 0
+    @Volatile var repeat = "off"
+    /** true while the native player (not the web UI) owns playback */
+    @Volatile var nativeMode = false
+    @Volatile var posAt = 0L
+    @Volatile var app: Context? = null
+
+    /** every command from the notification / lock screen / widgets goes through here (and is logged).
+     *  Returns false if nothing could handle it (no web UI and no saved queue). */
+    fun send(cmd: String): Boolean {
+        val c = app
+        if (nativeMode && c != null) { Diag.log("cmd $cmd -> native"); NativePlayer.handle(c, cmd); return true }
         val d = dispatch
-        if (d == null) Diag.log("cmd $cmd DROPPED: no activity/web view")
-        else { Diag.log("cmd $cmd"); d(cmd) }
+        if (d != null) { Diag.log("cmd $cmd"); d(cmd); return true }
+        if (c != null && NativePlayer.coldStart(c, cmd)) { Diag.log("cmd $cmd -> native cold start"); return true }
+        Diag.log("cmd $cmd DROPPED: no activity/web view and no saved queue")
+        return false
     }
 }
 
@@ -74,7 +88,7 @@ class MediaService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        Diag.init(this); Diag.log("service onCreate")
+        Diag.init(this); MediaState.app = applicationContext; Diag.log("service onCreate")
         MediaState.service = this
         val nm = getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= 26) {
@@ -127,7 +141,7 @@ class MediaService : Service() {
             .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or
                 PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS or PlaybackState.ACTION_SEEK_TO)
             .setState(if (s.playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED,
-                s.posMs, if (s.playing) 1f else 0f, SystemClock.elapsedRealtime())
+                (if (MediaState.nativeMode) NativePlayer.position() else s.posMs), if (s.playing) 1f else 0f, SystemClock.elapsedRealtime())
             .addCustomAction(PlaybackState.CustomAction.Builder(ACT_FAV, "Favorite", if (s.fav) R.drawable.ic_heart_on else R.drawable.ic_heart).build())
             .addCustomAction(PlaybackState.CustomAction.Builder(ACT_CLOSE, "Close", R.drawable.ic_close).build())
             .build())
@@ -166,10 +180,17 @@ class MediaService : Service() {
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) { /* keep playing */ }
+
+    /** ✕ pressed: remove the notification and stop the service */
+    fun shutdown() {
+        try { stopForeground(true) } catch (_: Exception) {}
+        stopSelf()
+    }
     override fun onBind(i: Intent?): IBinder? = null
 
     override fun onDestroy() {
         Diag.log("service onDestroy")
+        NativePlayer.release()
         MediaState.service = null
         syncPlaying(false)
         try { unregisterReceiver(actionReceiver) } catch (_: Exception) {}

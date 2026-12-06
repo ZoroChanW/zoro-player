@@ -745,3 +745,10 @@ html.mobile .ly-edit { padding: 10px; }
 .folder-item.sub .fn { font-size: .85rem; }
 html:not(.zp-android) #dbgAndroid { display: none; }
 .dbg-log { width: 100%; height: 50vh; box-sizing: border-box; font: .72rem/1.5 monospace; direction: ltr; text-align: left; background: var(--bg); color: var(--fg); border: 1px solid var(--line); user-select: text; -webkit-user-select: text; }
+
+/* ── phones: cheaper lyrics + backdrop rendering (no big blur filters, no endless animations) ── */
+html.mobile .ly-bg { filter: none; animation: none; transform: scale(1.05); inset: 0; transition: opacity .5s ease; }
+html.mobile .ly-line { filter: none; transition: color .25s, opacity .25s, transform .3s ease; }
+html.mobile .ly-line.cur { text-shadow: none; }
+html.android #assocBox { display: none; }
+html.android [data-set="trayClose"], html.android label:has([data-set="trayClose"]) { display: none; }
