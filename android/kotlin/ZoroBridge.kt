@@ -1,7 +1,9 @@
 package com.zoro.player
 
 import android.content.Context
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
@@ -90,6 +92,29 @@ class ZoroBridge(private val ctx: Context) {
     fun nativeRelease() { NativePlayer.release() }
 
     /** Synced lyrics of the playing track as [[seconds, text], …] so the widgets keep showing them when the app is closed. */
+    private fun audioPerm() = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
+
+    /** Is access to the device's audio files granted? */
+    @JavascriptInterface
+    fun audioPermission(): Boolean = ctx.checkSelfPermission(audioPerm()) == PackageManager.PERMISSION_GRANTED
+
+    /** Shows the system dialog(s): audio access (+ notifications on Android 13+). Called from the first-run setup. */
+    @JavascriptInterface
+    fun requestAudioPermission() {
+        val a = MediaState.activity ?: return
+        a.runOnUiThread {
+            val perms = ArrayList<String>()
+            perms.add(audioPerm())
+            if (Build.VERSION.SDK_INT >= 33) perms.add(Manifest.permission.POST_NOTIFICATIONS)
+            val need = perms.filter { a.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+            if (need.isNotEmpty()) a.requestPermissions(need.toTypedArray(), 1)
+        }
+    }
+
+    /** The first-run setup is finished (or not needed): from now on the app asks for permissions itself at start-up. */
+    @JavascriptInterface
+    fun setSetupDone() { ctx.getSharedPreferences("zoro_app", Context.MODE_PRIVATE).edit().putBoolean("setupDone", true).apply() }
+
     @JavascriptInterface
     fun setLyrics(path: String, json: String) { NativeLyrics.set(ctx, path, json) }
 

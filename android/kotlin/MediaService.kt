@@ -44,6 +44,7 @@ object MediaState {
     @Volatile var nativeMode = false
     @Volatile var posAt = 0L
     @Volatile var app: Context? = null
+    @Volatile var activity: android.app.Activity? = null
 
     /** every command from the notification / lock screen / widgets goes through here (and is logged).
      *  Returns false if nothing could handle it (no web UI and no saved queue). */

@@ -269,6 +269,10 @@ const EN_RAW = {
   'دکمهٔ بستن، برنامه رو به نوار وظیفه می‌بره': 'The close button sends the app to the tray', 'نمایشگر موسیقی': 'Music visualizer',
   'برای پخش بی‌وقفه تو پس‌زمینه، تو تنظیمات گوشی بهینه‌سازی باتری رو برای Zoro Player خاموش کن.': 'For uninterrupted background playback, turn off battery optimisation for Zoro Player in your phone’s settings.',
   'همه‌چی آماده‌ست': 'All set', 'هر وقت خواستی از ⚙ تنظیمات همه‌چیز رو عوض کن. لذت ببر!': 'Change anything any time from ⚙ Settings. Enjoy!',
+  'راه‌اندازی اولیه': 'First-run setup', 'اجرای دوبارهٔ راه‌اندازی': 'Run setup again',
+  'برای پیدا کردن آهنگ‌ها، برنامه به فایل‌های صوتی گوشی (و برای کنترل پخش از نوتیفیکیشن، به اجازهٔ اعلان‌ها) نیاز داره. روی دکمه بزن و تو پنجرهٔ سیستم «اجازه» رو انتخاب کن؛ بعد پوشه‌های موسیقی گوشی (Music، Download و…) اسکن می‌شن.': 'To find your songs the app needs access to the audio files on your phone (and notification permission for playback controls). Tap the button and choose “Allow” in the system dialog; then the phone’s music folders (Music, Download…) are scanned.',
+  'دادن اجازه و اسکن آهنگ‌ها': 'Allow access & scan songs', 'اجازهٔ دسترسی به آهنگ‌ها داده شده': 'Access to your songs is allowed', 'هنوز اجازهٔ دسترسی به آهنگ‌ها داده نشده': 'Access to your songs has not been allowed yet',
+  'اجازه داده نشد؛ می‌تونی از تنظیمات گوشی بدی': 'Permission was not granted; you can allow it in your phone’s settings',
 };
 const EN = new Map(Object.entries(EN_RAW).map(([k, v]) => [norm(k), v]));
 

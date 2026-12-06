@@ -46,13 +46,15 @@ class MainActivity : TauriActivity() {{
 
   override fun onCreate(savedInstanceState: Bundle?) {{
     super.onCreate(savedInstanceState)
-    Diag.init(this); MediaState.app = applicationContext; Diag.log("activity onCreate")
+    Diag.init(this); MediaState.app = applicationContext; MediaState.activity = this; Diag.log("activity onCreate")
     window.decorView.setBackgroundColor(android.graphics.Color.parseColor("#0a0a0a"))
     val perms = ArrayList<String>()
     perms.add(if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE)
     if (Build.VERSION.SDK_INT >= 33) perms.add(Manifest.permission.POST_NOTIFICATIONS)
     val need = perms.filter {{ checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }}
-    if (need.isNotEmpty()) requestPermissions(need.toTypedArray(), 1)
+    // fresh install: the first-run setup explains and asks for these itself (ZoroNative.requestAudioPermission)
+    val setupDone = getSharedPreferences("zoro_app", MODE_PRIVATE).getBoolean("setupDone", false)
+    if (setupDone && need.isNotEmpty()) requestPermissions(need.toTypedArray(), 1)
   }}
 
   override fun onStart() {{ super.onStart(); Diag.log("activity onStart") }}
@@ -63,6 +65,7 @@ class MainActivity : TauriActivity() {{
   override fun onDestroy() {{
     Diag.log("activity onDestroy (finishing=" + isFinishing + ")")
     MediaState.dispatch = null
+    if (MediaState.activity === this) MediaState.activity = null
     // the app was closed (swiped away / back) while music plays: keep it playing natively until ✕ is pressed
     if (isFinishing) NativePlayer.takeOver(this)
     super.onDestroy()

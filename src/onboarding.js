@@ -7,9 +7,14 @@ const { store, $, esc, fa } = Z;
 const T = window.T || (k => k);
 const IS_ANDROID = document.documentElement.classList.contains('android');
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-if (store.get('onboarded', false)) return;
-if (Z.folders.length || Z.files.length) { store.set('onboarded', true); return; }   // upgrading user: nothing to set up
-window.__zpOnboarding = true;                       // keeps the Android auto-scan quiet until the user chooses
+const N = window.ZoroNative;
+/* Android: until the setup is finished (or not needed) the native side does not pop up the permission dialogs itself */
+const setupDone = () => { try { if (N && N.setSetupDone) N.setSetupDone(); } catch (_) {} };
+let auto = false;
+if (!store.get('onboarded', false)) {
+  if (Z.folders.length || Z.files.length) { store.set('onboarded', true); setupDone(); }   // upgrading user: nothing to set up
+  else { auto = true; window.__zpOnboarding = true; }                                       // keeps the Android auto-scan quiet until the user chooses
+} else setupDone();
 
 let step = 0, root = null;
 const STEPS = ['welcome', 'theme', 'music', 'prefs', 'done'];
@@ -34,6 +39,8 @@ function libLine() {
   return `<b>${T('{n} آهنگ', { n: fa(n) })}</b>` + (m ? ` <span class="ob-dim">${T('از {m} پوشه', { m: fa(m) })}</span>` : '');
 }
 
+const hasPerm = () => { try { return !N || !N.audioPermission || N.audioPermission(); } catch (_) { return true; } };
+const permLine = () => IS_ANDROID ? (hasPerm() ? `<span class="ob-ok">✓ ${T('اجازهٔ دسترسی به آهنگ‌ها داده شده')}</span>` : `<span class="ob-dim">${T('هنوز اجازهٔ دسترسی به آهنگ‌ها داده نشده')}</span>`) : '';
 const VIZ = ['blocks', 'bars', 'mirror', 'wave', 'circle'];
 
 const view = {
@@ -50,8 +57,9 @@ const view = {
     ${toggle('grayscale', 'کاور و پس‌زمینه سیاه‌وسفید', 'خاموش کنی، کاورها رنگی نشون داده می‌شن')}`,
   music: () => IS_ANDROID ? `
     <h2>آهنگ‌های گوشی</h2>
-    <p class="ob-lead">برنامه پوشه‌های موسیقی گوشی (Music، Download و…) رو اسکن می‌کنه. اگه اجازهٔ دسترسی به آهنگ‌ها رو خواست، قبول کن.</p>
-    <div class="btn-row"><button class="btn primary" id="obScan">اسکن آهنگ‌های گوشی</button></div>
+    <p class="ob-lead">برای پیدا کردن آهنگ‌ها، برنامه به فایل‌های صوتی گوشی (و برای کنترل پخش از نوتیفیکیشن، به اجازهٔ اعلان‌ها) نیاز داره. روی دکمه بزن و تو پنجرهٔ سیستم «اجازه» رو انتخاب کن؛ بعد پوشه‌های موسیقی گوشی (Music، Download و…) اسکن می‌شن.</p>
+    <div class="btn-row"><button class="btn primary" id="obScan">دادن اجازه و اسکن آهنگ‌ها</button></div>
+    <div class="ob-perm" id="obPerm">${permLine()}</div>
     <div class="ob-lib" id="obLib">${libLine()}</div>
     <p class="ob-dim ob-note">می‌تونی رد بشی و بعداً از تب «پوشه‌ها» اسکن کنی.</p>` : `
     <h2>آهنگ‌هات</h2>
@@ -125,7 +133,17 @@ function bind(name) {
   if (name === 'music') {
     const upd = () => { const l = $('#obLib', root); if (l) l.innerHTML = libLine(); const f = $('#obFolders', root); if (f) f.innerHTML = Z.folders.map(p => `<li>${esc(p)}</li>`).join(''); };
     root._upd = upd;
-    const scan = $('#obScan', root); if (scan) scan.onclick = async () => { scan.disabled = true; await Z.addDeviceMusic(false); scan.disabled = false; upd(); };
+    const perm = () => { const e = $('#obPerm', root); if (e) e.innerHTML = permLine(); };
+    const scan = $('#obScan', root); if (scan) scan.onclick = async () => {
+      scan.disabled = true;
+      if (!hasPerm()) {
+        try { N.requestAudioPermission(); } catch (_) {}
+        for (let i = 0; i < 240 && !hasPerm(); i++) await new Promise(r => setTimeout(r, 500));   // wait for the system dialog (up to 2 min)
+        perm();
+        if (!hasPerm()) { scan.disabled = false; Z.toast(T('اجازه داده نشد؛ می‌تونی از تنظیمات گوشی بدی')); return; }
+      }
+      await Z.addDeviceMusic(false); scan.disabled = false; perm(); upd();
+    };
     const fo = $('#obFolder', root); if (fo) fo.onclick = async () => { await Z.addFolder(); upd(); };
     const fi = $('#obFiles', root); if (fi) fi.onclick = async () => { await Z.addFiles(); upd(); };
   }
@@ -137,7 +155,7 @@ function bind(name) {
 }
 
 function finish() {
-  store.set('onboarded', true);
+  store.set('onboarded', true); setupDone();
   window.__zpOnboarding = false;
   if (root) { root.classList.add('out'); setTimeout(() => { root && root.remove(); root = null; }, 250); }
   document.removeEventListener('zp:lib', onLib);
@@ -145,6 +163,8 @@ function finish() {
 const onLib = () => { if (root && root._upd) root._upd(); const l = $('#obLib', root); if (l) l.innerHTML = libLine(); };
 
 function start() {
+  if (root) return;
+  step = 0;
   root = document.createElement('div'); root.id = 'ob';
   document.body.appendChild(root);
   document.addEventListener('zp:lib', onLib);
@@ -152,5 +172,8 @@ function start() {
   if (!localStorage.getItem('zp.lang') && !/^fa/i.test(navigator.language || 'fa')) { const t = document.querySelector('[data-lang-set="en"]'); if (t) t.click(); }
   render();
 }
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+Z.runSetup = () => { document.removeEventListener('zp:lib', onLib); start(); };
+const ready = fn => (document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', fn) : fn());
+ready(() => { const b = $('#btnSetup'); if (b) b.onclick = () => { if (Z.closeSheets) Z.closeSheets(); Z.runSetup(); }; });
+if (auto) ready(start);
 })();
