@@ -769,3 +769,5 @@ html.mobile:has(.sheet.open) #library { visibility: hidden; }
 html.mobile[data-view="now"]:has(.sheet.open) #stage { visibility: hidden; }
 .chip-group { margin: 10px 0 4px; color: var(--fg3); font-size: .8rem; letter-spacing: .04em; }
 #themeChips .chip-group:first-child { margin-top: 0; }
+/* a full-screen sheet (queue, lyrics, EQ, settings…) is open: the now-playing controls must not shine through it */
+html.mobile:has(.sheet.open) #npActions, html.mobile:has(.sheet.open) #playbar { visibility: hidden; }
