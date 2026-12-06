@@ -280,6 +280,8 @@
             <h3>متن آهنگ</h3>
             <label class="switch"><input type="checkbox" data-set="lyricsOnline"><i></i><span>دریافت متن از اینترنت (LRCLIB)</span></label>
             <p class="hint">فقط نام آهنگ، هنرمند، آلبوم و مدت‌زمان برای lrclib.net فرستاده می‌شه. اول فایل .lrc کنار آهنگ و متن داخل تگ بررسی می‌شه.</p>
+            <label class="switch"><input type="checkbox" data-set="lyricsPreferOnline"><i></i><span>اگه آهنگ خودش متن داره (فایل .lrc یا داخل تگ)، به‌جاش از اینترنت بگیر</span></label>
+            <p class="hint">فقط وقتی کار می‌کنه که «دریافت متن از اینترنت» روشن باشه. اگه چیزی توی اینترنت پیدا نشد، همون متن خود آهنگ نشون داده می‌شه. متنی که خودت دستی بنویسی همیشه اولویت داره.</p>
             <label class="switch"><input type="checkbox" data-set="lyricsLine"><i></i><span>نمایش خط فعلی زیر نام هنرمند</span></label>
             <label class="switch"><input type="checkbox" data-set="lyricsBg"><i></i><span>پس‌زمینهٔ کاور محو پشت متن آهنگ</span></label>
             <label class="field"><span>اندازهٔ متن آهنگ</span><input type="range" min="70" max="200" step="5" data-set="lyricsSize"><output></output></label>
@@ -335,12 +337,25 @@
     <section id="lyricsSheet" class="sheet">
       <div class="sheet-head">
         <h2>متن آهنگ <small id="lyInfo" data-no-i18n></small></h2>
+        <button class="tbtn" id="lyEditBtn" title="ویرایش یا افزودن متن آهنگ">ویرایش متن</button>
         <button class="tbtn" id="lyRetry" hidden title="جستجوی دوباره در اینترنت">جستجوی دوباره</button>
         <button class="icon-btn" data-close title="بستن">&times;</button>
       </div>
       <div class="sheet-body ly-body">
         <div class="ly-bg" id="lyBg"></div>
         <div id="lyBox" class="ly-box" data-no-i18n></div>
+        <div class="ly-edit" id="lyEdit" hidden>
+          <textarea id="lyText" dir="auto" spellcheck="false" placeholder="متن آهنگ رو اینجا بنویس یا پیست کن…"></textarea>
+          <p class="hint">برای متن همگام، هر خط رو با زمان شروع کن: <bdo dir="ltr">[01:23.45] متن خط</bdo>. وقتی آهنگ پخش می‌شه، مکان‌نما رو روی یه خط بذار و «درج زمان» رو بزن؛ زمان فعلی به اول خط اضافه می‌شه و مکان‌نما می‌ره خط بعدی. متن دستی فقط توی برنامه ذخیره می‌شه و به فایل آهنگ دست نمی‌زنه.</p>
+          <div class="ly-edit-btns">
+            <button class="btn" id="lyStamp">درج زمان</button>
+            <button class="btn" id="lyUnstamp">حذف زمان‌ها</button>
+            <button class="btn" id="lyDelCustom" hidden>حذف متن دستی</button>
+            <span class="grow"></span>
+            <button class="btn" id="lyCancel">انصراف</button>
+            <button class="btn primary" id="lySave">ذخیره</button>
+          </div>
+        </div>
       </div>
     </section>
 

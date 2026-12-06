@@ -730,3 +730,13 @@ html.mobile .ed-note { order: -1; margin: 0 0 12px; }
 html.mobile .ed-err { order: -2; margin: 0 0 12px; position: sticky; top: 0; z-index: 3; background: var(--bg); }
 
 html:not(.zp-android) #wgAndroid { display: none; }
+
+/* lyrics: manual editor */
+.ly-edit { position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; gap: 6px; padding: 12px; background: var(--bg); }
+.ly-edit[hidden] { display: none; }
+.ly-edit textarea { flex: 1; min-height: 0; resize: none; width: 100%; box-sizing: border-box; background: var(--bg2, transparent); color: var(--fg); border: 1px solid var(--line); padding: 10px 12px; font: inherit; font-size: .95rem; line-height: 1.8; user-select: text; -webkit-user-select: text; }
+.ly-edit textarea:focus { outline: 1px solid var(--accent, var(--fg)); }
+.ly-edit .hint { margin: 2px 4px; font-size: .74rem; line-height: 1.7; }
+.ly-edit-btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ly-edit-btns .grow { flex: 1; }
+html.mobile .ly-edit { padding: 10px; }

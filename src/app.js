@@ -78,7 +78,7 @@ const DEF = {
   vizStyle: 'blocks', vizColor: 'accent', vizBars: 48, vizSens: 1,
   coverShape: 'square', coverSize: 300,
   widgetAuto: false, widgetTop: false, widgetOpacity: 96,
-  resume: true, trayClose: true, watch: true, gapless: true, xfade: 0, autoUpdate: true, lyricsOnline: true, lyricsLine: true, lyricsBg: true, rgMode: 'off', lyricsSize: 100,
+  resume: true, trayClose: true, watch: true, gapless: true, xfade: 0, autoUpdate: true, lyricsOnline: true, lyricsLine: true, lyricsBg: true, rgMode: 'off', lyricsSize: 100, lyricsPreferOnline: false,
   wTheme: 'dark', wOpacity: 95,
 };
 const THEME_KEYS = ['scheme', 'bgMode', 'bgBlur', 'bgBright', 'gradA', 'gradB', 'gradAngle', 'solid', 'accentMode', 'accent', 'glass', 'radius', 'vignette', 'grayscale'];
@@ -1375,7 +1375,7 @@ function bindUI() {
     if (document.body.classList.contains('modal-open') || document.body.classList.contains('menu-open')) return;
     if (e.key === 'Escape') { closeSheets(); return; }
     if (tag === 'input' && e.target.type !== 'range') return;
-    if (tag === 'select') return;
+    if (tag === 'select' || tag === 'textarea') return;
     const k = e.key.toLowerCase();
     if (e.key === ' ') { e.preventDefault(); togglePlay(); }
     else if (e.key === 'ArrowRight' && e.ctrlKey) next();

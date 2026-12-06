@@ -248,13 +248,20 @@ async fn track_info(path: String) -> Result<TrackInfo, String> {
 
 /// Writes tags (and optionally a new cover), then renames the file if asked to.
 #[tauri::command]
-async fn edit_track(path: String, edit: TagEdit) -> Result<EditResult, String> {
-    tauri::async_runtime::spawn_blocking(move || {
+async fn edit_track(app: AppHandle, path: String, edit: TagEdit) -> Result<EditResult, String> {
+    let old = path.clone();
+    let res = tauri::async_runtime::spawn_blocking(move || {
         catch_unwind(AssertUnwindSafe(|| lib_edit_track(Path::new(&path), &edit)))
             .unwrap_or_else(|_| Err("خطای غیرمنتظره هنگام نوشتن تگ‌ها".to_string()))
     })
     .await
-    .map_err(|e| e.to_string())?
+    .map_err(|e| e.to_string())??;
+    if res.track.path != old {
+        if let Ok(d) = app.path().app_data_dir() {
+            lyrics::move_custom(&d, &old, &res.track.path);
+        }
+    }
+    Ok(res)
 }
 
 /// Opens Explorer with the file selected (or opens the folder).
@@ -508,10 +515,19 @@ async fn get_lyrics(
     album: String,
     duration: f64,
     online: bool,
+    prefer_online: bool,
     refresh: bool,
 ) -> Result<lyrics::Lyrics, String> {
     let dir = app.path().app_cache_dir().ok();
-    lyrics::find(dir, path, title, artist, album, duration, online, refresh).await
+    let data = app.path().app_data_dir().ok();
+    lyrics::find(dir, data, path, title, artist, album, duration, online, prefer_online, refresh).await
+}
+
+/// Saves lyrics typed in by hand for a track (blank text removes them again).
+#[tauri::command]
+fn save_custom_lyrics(app: AppHandle, path: String, text: String) -> Result<(), String> {
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    lyrics::save_custom(&dir, &path, &text)
 }
 
 /// Hands the UI the files the app was launched with (once).
@@ -793,6 +809,7 @@ pub fn run() {
             app_version,
             take_open_paths,
             get_lyrics,
+            save_custom_lyrics,
             get_replaygain,
             register_file_types,
             check_update,

@@ -7,6 +7,7 @@ if (!Z || !Z.invoke || !(window.__TAURI__ && window.__TAURI__.core)) return;
 const { $, invoke, st, esc, toast } = Z;
 const T = window.T;
 
+let curRes = null;       // last lyrics result (for the editor)
 let lines = [];          // [{t, text}] synced, or [{t:null,text}] plain
 let synced = false, cur = -1, token = 0, userScrollUntil = 0;
 const mem = new Map();   // path -> result
@@ -54,6 +55,7 @@ function setLine(txt) {
 }
 
 function render(res) {
+  curRes = res;
   const b = box(); if (!b) return;
   if (res.instrumental) { msg(T('این آهنگ بی‌کلامه 🎵')); setInfo('instrumental'); return; }
   if (!res.text) { msg(T('متنی برای این آهنگ پیدا نشد.'), true); setInfo(''); return; }
@@ -63,14 +65,14 @@ function render(res) {
   b.className = 'ly-box fresh' + (synced ? ' synced' : '');
   b.innerHTML = lines.map((l, i) => `<div class="ly-line" data-i="${i}" dir="auto">${l.text ? esc(l.text) : '&nbsp;'}</div>`).join('');
   b.scrollTop = 0; cur = -1; setRetry(false); applyLook();
-  const src = { file: 'LRC file', tag: 'tag', cache: 'cache', lrclib: 'LRCLIB' }[res.source] || res.source;
+  const src = { file: 'LRC file', tag: 'tag', cache: 'cache', lrclib: 'LRCLIB', custom: 'manual' }[res.source] || res.source;
   setInfo(`${synced ? 'synced' : 'plain'} · ${src}`);
   tick(true);
 }
 
 async function load(refresh) {
   const t = st.lib[st.cur];
-  const my = ++token;
+  const my = ++token; curRes = null;
   if (!t) { msg(T('آهنگی در حال پخش نیست.')); setInfo(''); return; }
   const key = t.path;
   if (!refresh && mem.has(key)) { render(mem.get(key)); return; }
@@ -78,7 +80,7 @@ async function load(refresh) {
   try {
     const res = await invoke('get_lyrics', {
       path: t.path, title: t.title || '', artist: t.artist || '', album: t.album || '',
-      duration: t.duration || 0, online: !!(Z.S && Z.S.lyricsOnline), refresh: !!refresh,
+      duration: t.duration || 0, online: !!(Z.S && Z.S.lyricsOnline), preferOnline: !!(Z.S && Z.S.lyricsPreferOnline), refresh: !!refresh,
     });
     if (my !== token) return;
     if (res.source !== 'none' || Z.S.lyricsOnline) mem.set(key, res);
@@ -134,6 +136,46 @@ if (bx) {
 }
 const rb = $('#lyRetry'); if (rb) rb.onclick = () => { mem.delete(st.lib[st.cur] && st.lib[st.cur].path); load(true); };
 document.addEventListener('change', e => { if (e.target && e.target.dataset && e.target.dataset.set === 'lyricsOnline' && e.target.checked) load(false); });
+document.addEventListener('change', e => { if (e.target && e.target.dataset && e.target.dataset.set === 'lyricsPreferOnline') { mem.clear(); load(false); } });
+
+/* ───── manual editor ───── */
+const ed = $('#lyEdit'), ta = $('#lyText');
+const stampOf = t => { t = Math.max(0, t); const m = Math.floor(t / 60), s = t - m * 60; return `[${String(m).padStart(2, '0')}:${s.toFixed(2).padStart(5, '0')}] `; };
+const TAG_RE = /^\s*(\[\d+:\d{1,2}(?:[.:]\d{1,3})?\]\s*)+/;
+function openEditor() {
+  if (!st.lib[st.cur] || !ed) return;
+  const has = curRes && curRes.text && !curRes.instrumental;
+  ta.value = has ? curRes.text : '';
+  $('#lyDelCustom').hidden = !(curRes && curRes.source === 'custom');
+  ed.hidden = false; ta.focus(); ta.setSelectionRange(0, 0); ta.scrollTop = 0;
+}
+const closeEditor = () => { if (ed) ed.hidden = true; };
+if (ed) {
+  $('#lyEditBtn').onclick = openEditor;
+  $('#lyCancel').onclick = closeEditor;
+  $('#lyStamp').onclick = () => {
+    const a = Z.audio; if (!a) return;
+    const v = ta.value, pos = ta.selectionStart;
+    let ls = v.lastIndexOf('\n', pos - 1) + 1, le = v.indexOf('\n', pos); if (le < 0) le = v.length;
+    const line = v.slice(ls, le).replace(TAG_RE, '');
+    const nl = stampOf(a.currentTime || 0) + line;
+    const next = v.slice(0, ls) + nl + (le < v.length ? v.slice(le) : '\n');
+    ta.value = next;
+    const caret = Math.min(next.length, ls + nl.length + 1);
+    ta.focus(); ta.setSelectionRange(caret, caret);
+  };
+  $('#lyUnstamp').onclick = () => { ta.value = ta.value.split('\n').map(l => l.replace(TAG_RE, '')).join('\n'); ta.focus(); };
+  const persist = async (text, okMsg) => {
+    const t = st.lib[st.cur]; if (!t) return;
+    try {
+      await invoke('save_custom_lyrics', { path: t.path, text });
+      mem.delete(t.path); closeEditor(); toast(T(okMsg)); load(false);
+    } catch (e) { toast(T('ذخیرهٔ متن ممکن نشد: {e}', { e: String(e) })); }
+  };
+  $('#lySave').onclick = () => persist(ta.value, 'متن آهنگ ذخیره شد');
+  $('#lyDelCustom').onclick = () => persist('', 'متن دستی حذف شد');
+  document.addEventListener('zp:track', closeEditor);
+}
 document.addEventListener('change', e => { if (e.target && e.target.dataset && /^lyrics(Line|Bg|Size)$/.test(e.target.dataset.set)) { tick(true); applyLook(); } });
 document.addEventListener('input', e => { if (e.target && e.target.dataset && e.target.dataset.set === 'lyricsSize') setTimeout(applyLook, 0); });
 

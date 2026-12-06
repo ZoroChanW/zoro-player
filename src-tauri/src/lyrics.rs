@@ -1,5 +1,5 @@
-//! Lyrics lookup. Order: `.lrc`/`.txt` next to the file → lyrics embedded in the tags →
-//! local cache → LRCLIB (https://lrclib.net, free and open; only title / artist / album / duration are sent).
+//! Lyrics lookup. Order: lyrics the person typed in by hand ("custom") → `.lrc`/`.txt` next to the file → lyrics embedded
+//! in the tags (these two come after the cache / LRCLIB when "prefer online" is on) → local cache → LRCLIB (https://lrclib.net, free and open; only title / artist / album / duration are sent).
 
 use lofty::prelude::*;
 use lofty::tag::ItemKey;
@@ -69,6 +69,36 @@ fn local_file(path: &Path) -> Option<Lyrics> {
         }
     }
     None
+}
+
+/// Hand-written lyrics live in the app's data folder (never inside the audio file), keyed by the track's path.
+fn custom_path(dir: &Path, track: &str) -> PathBuf {
+    dir.join("custom_lyrics").join(format!("{:016x}.txt", fnv(&track.to_lowercase().replace('\\', "/"))))
+}
+
+fn read_custom(dir: &Path, track: &str) -> Option<Lyrics> {
+    let b = std::fs::read(custom_path(dir, track)).ok()?;
+    from_text("custom", decode_text(&b))
+}
+
+/// Saves (or, for blank text, removes) the hand-written lyrics of a track.
+pub fn save_custom(dir: &Path, track: &str, text: &str) -> Result<(), String> {
+    let f = custom_path(dir, track);
+    if text.trim().is_empty() {
+        let _ = std::fs::remove_file(&f);
+        return Ok(());
+    }
+    std::fs::create_dir_all(f.parent().unwrap()).map_err(|e| e.to_string())?;
+    std::fs::write(&f, text.replace("\r\n", "\n")).map_err(|e| e.to_string())
+}
+
+/// A renamed file keeps its hand-written lyrics.
+pub fn move_custom(dir: &Path, from: &str, to: &str) {
+    let (a, b) = (custom_path(dir, from), custom_path(dir, to));
+    if a != b && a.is_file() {
+        let _ = std::fs::create_dir_all(b.parent().unwrap());
+        let _ = std::fs::rename(&a, &b);
+    }
 }
 
 fn embedded(path: &Path) -> Option<Lyrics> {
@@ -266,35 +296,48 @@ async fn online(title: &str, artist: &str, album: &str, duration: f64) -> Result
 
 pub async fn find(
     cache_dir: Option<PathBuf>,
+    data_dir: Option<PathBuf>,
     path: String,
     title: String,
     artist: String,
     album: String,
     duration: f64,
     go_online: bool,
+    prefer_online: bool,
     refresh: bool,
 ) -> Result<Lyrics, String> {
+    if let Some(l) = data_dir.as_deref().and_then(|d| read_custom(d, &path)) {
+        return Ok(l);
+    }
     let (title, artist, album) = (strip_sites(&title), strip_sites(&artist), strip_sites(&album));
     let p = PathBuf::from(&path);
     let p2 = p.clone();
     let local = tauri::async_runtime::spawn_blocking(move || local_file(&p2).or_else(|| embedded(&p2))).await.map_err(|e| e.to_string())?;
-    if let Some(l) = local {
-        return Ok(l);
+    // normally the file's own lyrics win; with "prefer online" they are only the fallback
+    if !(prefer_online && go_online) {
+        if let Some(l) = local {
+            return Ok(l);
+        }
     }
     let cf = cache_dir.map(|d| cache_file(&d.join("lyrics"), &title, &artist, duration));
     if !refresh {
         if let Some(l) = cf.as_deref().and_then(read_cache) {
-            return Ok(l);
+            if l.source != "none" || local.is_none() {
+                return Ok(l);
+            }
         }
     }
     if !go_online {
         return Ok(none());
     }
-    let res = online(&title, &artist, &album, duration).await?;
+    let res = match online(&title, &artist, &album, duration).await {
+        Ok(r) => r,
+        Err(e) => return local.ok_or(e),
+    };
     if let Some(f) = &cf {
         write_cache(f, res.as_ref());
     }
-    Ok(res.unwrap_or_else(none))
+    Ok(res.or(local).unwrap_or_else(none))
 }
 
 #[cfg(test)]
@@ -353,5 +396,20 @@ mod tests {
         let d = Path::new("/c");
         assert_eq!(cache_file(d, "A", "B", 200.0), cache_file(d, " a ", "b", 201.0));
         assert_ne!(cache_file(d, "A", "B", 200.0), cache_file(d, "A2", "B", 200.0));
+    }
+
+    #[test]
+    fn custom_lyrics_roundtrip_and_rename() {
+        let d = std::env::temp_dir().join("zp-custom-lyrics-test");
+        let _ = std::fs::remove_dir_all(&d);
+        save_custom(&d, "C:\\Music\\a.mp3", "[00:01.00] hi\r\n[00:02.00] there").unwrap();
+        let l = read_custom(&d, "c:/music/A.mp3").unwrap();
+        assert!(l.synced && l.source == "custom" && !l.text.contains('\r'));
+        move_custom(&d, "C:\\Music\\a.mp3", "C:\\Music\\b.mp3");
+        assert!(read_custom(&d, "C:\\Music\\a.mp3").is_none());
+        assert!(read_custom(&d, "C:\\Music\\b.mp3").is_some());
+        save_custom(&d, "C:\\Music\\b.mp3", "  ").unwrap();
+        assert!(read_custom(&d, "C:\\Music\\b.mp3").is_none());
+        let _ = std::fs::remove_dir_all(&d);
     }
 }
