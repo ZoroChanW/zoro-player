@@ -1,16 +1,20 @@
-## Zoro Player 1.9.0 — First-run setup
+## Zoro Player 1.10.0 — Desktop widgets
 
-**New: first-run setup (Windows + Android)**
-- A short guided setup the first time you open the app: language → theme (live preview, with the new cover-colour themes) → your music → a few quick preferences.
-- **Windows:** pick your music folders (subfolders are included) or add files; see the track count grow.
-- **Android:** the setup explains why access to audio is needed and asks for it with one button (audio access, plus notifications on Android 13+), then scans the phone's music folders. Fresh installs no longer pop up permission dialogs before you know why.
-- Run it again any time: Settings → *Run setup again*.
+**New: desktop widgets (Windows)**
+- Four independent widgets, all managed from Settings → *Widgets*: **mini player**, **lyrics card**, **visualizer card** (bars / mirror / ring / wave / dots) and **lyrics on the desktop**.
+- Each widget has its own auto-open, always-on-top, opacity and size settings. Resizing or changing one never affects the others.
 
-**Android**
-- A fresh install is now detected natively and app data is no longer restored from cloud backup, so a re-install really starts clean.
-- Better diagnostics: the log in Settings now records audio events and which code paused playback, to track down random pauses.
+**Lyrics on the desktop (live-wallpaper style)**
+- Sits on the real desktop layer: above your wallpaper, **behind the desktop icons**, and never jumps over other windows. Falls back to a transparent always-on-bottom window if Windows doesn't allow it (switch in the widget settings).
+- Backgrounds: your own wallpaper, track cover, gradient, animated aurora, solid colour or transparent, with darkening and blur.
+- Layouts: lines around the current one (1–3), current line only, or Apple-style scrolling. Optional karaoke fill, line-change animations.
+- Text: size, font, weight, line spacing, alignment, vertical position, padding, colour (white / theme / custom / gradient / rainbow), glow, shadow, uppercase.
+- Extras: now-playing strip with cover, progress line, visualizer along the bottom, fade out while paused, choice of monitor.
+- Six ready-made looks: Neon, Minimal, Cinema, Scroll, Karaoke, Terminal.
 
-**Everywhere**
-- All new setup texts are available in Persian and English.
+**Fixes**
+- Widgets no longer react to each other's state (settings resetting, shared sizes).
+- Wallpaper lyrics no longer clip descenders (e.g. the dot under Persian letters).
+- Changing a track's cover now replaces the existing embedded cover.
 
 Android APKs (`Zoro-Player-android.apk` 64-bit, `Zoro-Player-android-armv7.apk` 32-bit) are attached below.
