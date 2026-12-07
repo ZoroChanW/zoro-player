@@ -1242,7 +1242,7 @@ function widgetState(kind) {
     title: t ? t.title : 'Zoro Player', artist: t ? (t.artist || '') : '',
     playing: !audio.paused, dur: curDur(), pos: audio.currentTime || 0,
     thumb: st.thumb, c1: st.c1, c2: st.c2, opts: wgOpts(kind),
-    scheme: S.scheme, gray: !!S.grayscale,
+    scheme: S.scheme, gray: !!S.grayscale, kind,
   };
 }
 /** sends an event to every open widget (optionally only to some kinds) */

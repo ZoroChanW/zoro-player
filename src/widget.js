@@ -173,7 +173,7 @@ function wallMeta() {
 }
 function setMeta(s) { const m = $('[data-f="meta"]'); if (m) { m.dataset.title = s.title || ''; m.dataset.artist = s.artist || ''; if (KIND === 'wall') wallMeta(); } }
 
-listen('zp-state', e => { setMeta(e.payload); apply(e.payload); });
+listen('zp-state', e => { if (e.payload.kind && e.payload.kind !== KIND) return; /* global listen() also receives events sent to other widgets */ setMeta(e.payload); apply(e.payload); });
 listen('zp-tick', e => { pos = e.payload.pos; dur = e.payload.dur; posAt = performance.now(); progress(); showLyrics(); });
 listen('zp-viz', e => { target = e.payload; lastViz = performance.now(); });
 listen('zp-lyrics', e => { const d = e.payload || {}; lyr = (d.lines || []).slice(); lyPath = d.path || ''; lyIdx = -2; showLyrics(true); });
