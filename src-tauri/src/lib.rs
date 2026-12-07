@@ -347,12 +347,12 @@ async fn widgets_open(app: AppHandle) -> Vec<String> {
 /// Opens a desktop widget of the given kind (does nothing if it is already open). `wall` is the lyrics
 /// wallpaper: it covers the primary monitor, sits under every other window and lets all clicks through.
 
-static WALL_EMBEDDED: AtomicBool = AtomicBool::new(false);
+static WALL_EMBEDDED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// true when the wallpaper widget really lives on the desktop layer (behind the icons)
 #[tauri::command]
 fn wall_embedded() -> bool {
-    WALL_EMBEDDED.load(Ordering::Relaxed)
+    WALL_EMBEDDED.load(std::sync::atomic::Ordering::Relaxed)
 }
 
 /// The user's current desktop wallpaper picture as raw bytes (Windows only).
@@ -464,7 +464,7 @@ async fn open_widget(
     let win = wb.build().map_err(|e| e.to_string())?;
     if wall {
         let _ = win.set_ignore_cursor_events(true);
-        WALL_EMBEDDED.store(false, Ordering::Relaxed);
+        WALL_EMBEDDED.store(false, std::sync::atomic::Ordering::Relaxed);
         // Windows: move it onto the desktop layer (behind the icons); falls back to
         // "always on bottom" if Explorer does not cooperate.
         #[cfg(windows)]
@@ -474,7 +474,7 @@ async fn open_widget(
             let (a, b, c, d) = phys;
             if app.run_on_main_thread(move || { let _ = tx.send(desk::attach(hw, a, b, c, d)); }).is_ok() {
                 if let Ok(ok) = rx.recv_timeout(std::time::Duration::from_secs(3)) {
-                    WALL_EMBEDDED.store(ok, Ordering::Relaxed);
+                    WALL_EMBEDDED.store(ok, std::sync::atomic::Ordering::Relaxed);
                 }
             }
         }
