@@ -77,7 +77,10 @@ const DEF = {
   glass: 94, radius: 0, fontScale: 100,
   vizStyle: 'blocks', vizColor: 'accent', vizBars: 48, vizSens: 1,
   coverShape: 'square', coverSize: 300,
-  widgetAuto: false, widgetTop: false, widgetOpacity: 96,
+  wg_mini_auto: false, wg_mini_top: false, wg_mini_opacity: 96, wg_mini_scale: 1,
+  wg_lyrics_auto: false, wg_lyrics_top: false, wg_lyrics_opacity: 96, wg_lyrics_scale: 1,
+  wg_spectrum_auto: false, wg_spectrum_top: false, wg_spectrum_opacity: 96, wg_spectrum_scale: 1, wg_spectrum_style: 'bars',
+  wg_wall_auto: false, wg_wall_opacity: 100, wg_wall_fontSize: 54, wg_wall_align: 'center', wg_wall_vpos: 'center', wg_wall_glow: 60,
   resume: true, trayClose: true, watch: true, gapless: true, xfade: 0, autoUpdate: true, lyricsOnline: true, lyricsLine: true, lyricsBg: true, rgMode: 'off', lyricsSize: 100, lyricsPreferOnline: false,
   wTheme: 'dark', wOpacity: 95,
 };
@@ -96,6 +99,13 @@ for (const [k, label, col] of [['ocean', 'Ocean', '#4aa3ff'], ['rose', 'Rose', '
   THEMES[k] = { g: 'colour', label, sw: [col, tintBg(col)], v: { scheme: 'tint', bgMode: 'solid', solid: tintBg(col), accentMode: 'custom', accent: col, glass: 92, radius: 0, vignette: 0, grayscale: false } };
 const THEME_GROUPS = [['minimal', 'ساده'], ['cover', 'از روی کاور'], ['colour', 'رنگی']];
 let S = Object.assign({}, DEF, store.get('settings', {}));
+{ // the single desktop widget of older versions became the "mini" widget
+  const o = store.get('settings', {});
+  if (o.widgetAuto != null && o.wg_mini_auto == null) S.wg_mini_auto = !!o.widgetAuto;
+  if (o.widgetTop != null && o.wg_mini_top == null) S.wg_mini_top = !!o.widgetTop;
+  if (o.widgetOpacity != null && o.wg_mini_opacity == null) S.wg_mini_opacity = o.widgetOpacity;
+  const op = store.get('widgetPos', null); if (op && !store.get('wpos_mini', null)) store.set('wpos_mini', op);
+}
 
 const st = {
   lib: [], idx: new Map(), cur: -1, order: [], pos: -1, base: [], plFilter: null,
@@ -104,7 +114,7 @@ const st = {
   search: '', sort: 'path', folderFilter: null,
   coverUrl: null, thumb: null,
   pal: { c1: '#a855f7', c2: '#ec4899' }, c1: '#a855f7', c2: '#ec4899',
-  loadToken: 0, blobUrl: null, failStreak: 0, seeking: false, widgetOpen: false,
+  loadToken: 0, blobUrl: null, failStreak: 0, seeking: false, widgets: new Set(),
   vol: store.get('vol', 80), muted: false,
 };
 let folders = store.get('folders', []);
@@ -1200,38 +1210,70 @@ function loop() {
   }
   $('#coverBeat').style.transform = `scale(${(1 + beat * .05).toFixed(4)})`;
   if (playing) updateSeek();
-  if (st.widgetOpen && frameNo % 3 === 0) {
-    const n = S.vizBars, mini = [];
-    for (let k = 0; k < 24; k++) mini.push(Math.round(clamp(bars[Math.floor(k * n / 24)], 0, 1) * 255));
-    emitTo('widget', 'zp-viz', mini).catch(() => {});
+  if (st.widgets.size && frameNo % 2 === 0) {
+    const n = S.vizBars, band = [];
+    for (let k = 0; k < 48; k++) band.push(Math.round(clamp(bars[Math.floor(k * n / 48)], 0, 1) * 255));
+    emitWidgets('zp-viz', () => band, ['mini', 'spectrum']);
   }
   if (playing || energy > .004 || beat > .004) raf = requestAnimationFrame(loop);
 }
 function kick() { if (!raf) raf = requestAnimationFrame(loop); }
 
-/* ═════════════════════════ desktop widget ═════════════════════════ */
-let wTimer = 0;
-function widgetState() {
+/* ═════════════════════════ desktop widgets ═════════════════════════
+   kinds: mini (compact player), lyrics (live lyrics card), spectrum (visualizer card), wall (lyrics wallpaper).
+   Every open widget is its own window `widget-<kind>`; settings live under S.wg_<kind>_<option>. */
+const WG_KINDS = ['mini', 'lyrics', 'spectrum', 'wall'];
+const WG_SIZE = { mini: [390, 160], lyrics: [430, 236], spectrum: [380, 214], wall: [0, 0] };
+let wTimer = 0, wgLyrics = { path: '', lines: [] };
+const wgOpt = (k, o) => S['wg_' + k + '_' + o];
+function wgOpts(k) {
+  const o = { opacity: wgOpt(k, 'opacity'), top: !!wgOpt(k, 'top'), scale: +wgOpt(k, 'scale') || 1 };
+  if (k === 'spectrum') o.style = wgOpt(k, 'style');
+  if (k === 'wall') Object.assign(o, { fontSize: wgOpt(k, 'fontSize'), align: wgOpt(k, 'align'), vpos: wgOpt(k, 'vpos'), glow: wgOpt(k, 'glow') });
+  return o;
+}
+function widgetState(kind) {
   const t = st.lib[st.cur];
   return {
     title: t ? t.title : 'Zoro Player', artist: t ? (t.artist || '') : '',
     playing: !audio.paused, dur: curDur(), pos: audio.currentTime || 0,
-    thumb: st.thumb, c1: st.c1, c2: st.c2, opacity: S.widgetOpacity, onTop: !!S.widgetTop,
+    thumb: st.thumb, c1: st.c1, c2: st.c2, opts: wgOpts(kind),
     scheme: S.scheme, gray: !!S.grayscale,
   };
 }
-function queueWidgetPush() {
-  if (!st.widgetOpen) return;
-  clearTimeout(wTimer);
-  wTimer = setTimeout(() => emitTo('widget', 'zp-state', widgetState()).catch(() => {}), 40);
+/** sends an event to every open widget (optionally only to some kinds) */
+function emitWidgets(ev, payload, only) {
+  st.widgets.forEach(k => { if (!only || only.includes(k)) emitTo('widget-' + k, ev, payload(k)).catch(() => {}); });
 }
-function updateWidgetBtn() { $('#btnWidget').classList.toggle('on', st.widgetOpen); }
-async function toggleWidget() {
+function queueWidgetPush() {
+  if (!st.widgets.size) return;
+  clearTimeout(wTimer);
+  wTimer = setTimeout(() => emitWidgets('zp-state', widgetState), 40);
+}
+function updateWidgetBtn() {
+  $('#btnWidget').classList.toggle('on', st.widgets.size > 0);
+  $$('[data-wg-toggle]').forEach(b => {
+    const on = st.widgets.has(b.dataset.wgToggle);
+    b.classList.toggle('on', on);
+    b.textContent = T(on ? 'بستن' : 'باز کردن');
+  });
+}
+async function openWidget(kind) {
   try {
-    const p = store.get('widgetPos', null);
-    st.widgetOpen = await invoke('toggle_widget', { x: p ? p.x : null, y: p ? p.y : null, onTop: !!S.widgetTop });
+    const p = store.get('wpos_' + kind, null), sc = +wgOpt(kind, 'scale') || 1, [w, h] = WG_SIZE[kind];
+    await invoke('open_widget', { kind, x: p ? p.x : null, y: p ? p.y : null, w: Math.round(w * sc), h: Math.round(h * sc), onTop: !!wgOpt(kind, 'top') });
+    st.widgets.add(kind);
   } catch (e) { console.error(e); toast(T('باز کردن ویجت ممکن نشد: {e}', { e })); }
   updateWidgetBtn();
+}
+async function closeWidget(kind) { try { await invoke('close_widget', { kind }); } catch (e) { console.error(e); } st.widgets.delete(kind); updateWidgetBtn(); }
+const toggleWidget = kind => (st.widgets.has(kind) ? closeWidget(kind) : openWidget(kind));
+function widgetSettingChanged(k, v) {
+  const m = /^wg_([a-z]+)_([A-Za-z]+)$/.exec(k); if (!m) return;
+  const [, kind, opt] = m;
+  if (opt === 'top') invoke('set_widget_pin', { kind, onTop: !!v }).catch(() => {});
+  if (opt === 'scale' && st.widgets.has(kind)) { const [w, h] = WG_SIZE[kind], sc = +v || 1; invoke('set_widget_size', { kind, w: Math.round(w * sc), h: Math.round(h * sc) }).catch(() => {}); }
+  queueWidgetPush();
 }
 
 /* ═════════════════════════ UI wiring ═════════════════════════ */
@@ -1256,7 +1298,8 @@ function healList() {
 function closeSheets() { openSheet(null); setTimeout(healList, 0); }
 
 const fmtOut = (k, v) => ({
-  vizSens: (+v).toFixed(1) + '×', gradAngle: v + '°', xfade: v + ' s', radius: v + 'px', coverSize: v + 'px',
+  vizSens: (+v).toFixed(1) + '×',
+  wg_mini_scale: v + '×', wg_lyrics_scale: v + '×', wg_spectrum_scale: v + '×', wg_wall_fontSize: v + 'px', gradAngle: v + '°', xfade: v + ' s', radius: v + 'px', coverSize: v + 'px',
 }[k] || (v + '%'));
 function syncSettingsUI() {
   $$('[data-set]').forEach(el => {
@@ -1287,8 +1330,8 @@ function setSetting(k, v) {
   if (THEME_KEYS.includes(k)) S.theme = 'custom';
   saveSettings();
   applyTheme(); syncSettingsUI(); kick();
-  if (k === 'widgetTop') invoke('set_widget_pin', { onTop: !!v }).catch(() => {});
-  if (k === 'widgetOpacity') queueWidgetPush();
+  if (k.startsWith('wg_')) widgetSettingChanged(k, v);
+  if (['scheme', 'grayscale', 'theme'].includes(k)) queueWidgetPush();
   if (k === 'wTheme' || k === 'wOpacity') document.dispatchEvent(new CustomEvent('zp:setting', { detail: { k, v } }));
 }
 const parseVal = v => (/^-?\d+(\.\d+)?$/.test(v) ? +v : v);
@@ -1360,7 +1403,8 @@ function bindUI() {
   $$('#setTabs button').forEach(b => { b.onclick = () => setTab(b.dataset.tab); });
   let t0 = 'look'; try { t0 = localStorage.getItem('zp.setTab') || 'look'; } catch {}
   setTab($('#setTabs button[data-tab="' + t0 + '"]') ? t0 : 'look');
-  $('#btnWidget').onclick = toggleWidget;
+  $('#btnWidget').onclick = () => { if (!$('#themeSheet').classList.contains('open')) openSheet('theme'); const tb = $('#setTabs button[data-tab="widgets"]'); if (tb) tb.click(); };
+  $$('[data-wg-toggle]').forEach(b => { b.onclick = () => toggleWidget(b.dataset.wgToggle); });
   $$('[data-close]').forEach(b => b.addEventListener('click', closeSheets));
 
   // transport
@@ -1462,7 +1506,7 @@ function bindUI() {
     el.addEventListener('seeked', live(smtcState));
     el.addEventListener('timeupdate', live(() => {
       if (audio.paused) updateSeek();
-      if (st.widgetOpen) emitTo('widget', 'zp-tick', { pos: audio.currentTime, dur: curDur() }).catch(() => {});
+      if (st.widgets.size) { const tk = { pos: audio.currentTime, dur: curDur() }; emitWidgets('zp-tick', () => tk); }
     }));
     el.addEventListener('loadedmetadata', live(() => {          // formats without a readable duration (e.g. WMA)
       const t = st.lib[st.cur];
@@ -1518,10 +1562,15 @@ function bindUI() {
   listen('tauri://drag-drop', e => { document.body.classList.remove('dragging'); addPaths((e.payload && e.payload.paths) || []).catch(err => toast(T('خطا: {e}', { e: err }))); });
 
   // widget → main
-  listen('zp-widget-ready', () => { st.widgetOpen = true; updateWidgetBtn(); queueWidgetPush(); });
-  listen('zp-widget-closed', () => { st.widgetOpen = false; updateWidgetBtn(); });
-  listen('zp-widget-moved', e => store.set('widgetPos', e.payload));
-  listen('zp-widget-pin', e => { S.widgetTop = !!(e.payload && e.payload.onTop); saveSettings(); syncSettingsUI(); });
+  listen('zp-widget-ready', e => {
+    const k = e.payload && e.payload.kind; if (!k) return;
+    st.widgets.add(k); updateWidgetBtn(); queueWidgetPush();
+    setTimeout(() => emitTo('widget-' + k, 'zp-lyrics', wgLyrics).catch(() => {}), 120);
+  });
+  listen('zp-widget-closed', e => { st.widgets.delete(e.payload); updateWidgetBtn(); });
+  listen('zp-widget-moved', e => { const p = e.payload || {}; if (p.kind) store.set('wpos_' + p.kind, { x: p.x, y: p.y }); });
+  listen('zp-widget-pin', e => { const p = e.payload || {}; if (!p.kind) return; S['wg_' + p.kind + '_top'] = !!p.onTop; saveSettings(); syncSettingsUI(); });
+  document.addEventListener('zp:lyricsdata', e => { wgLyrics = e.detail || { path: '', lines: [] }; emitWidgets('zp-lyrics', () => wgLyrics, ['lyrics', 'wall']); });
   listen('zp-cmd', e => {
     const { cmd, value } = e.payload || {};
     if (cmd === 'toggle') togglePlay(); else if (cmd === 'play') { if (audio.paused) togglePlay(); } else if (cmd === 'pause') { if (!audio.paused) togglePlay(); } else if (cmd === 'next') next(); else if (cmd === 'prev') prev(); else if (cmd === 'seek') seekRatio(+value);
@@ -1578,7 +1627,7 @@ async function init() {
       if (!st.lib.length) setTimeout(poll, 3000);
     };
     if (!st.lib.length && !window.__zpOnboarding) poll();
-  } else if (S.widgetAuto) toggleWidget();
+  } else WG_KINDS.forEach(k => { if (wgOpt(k, 'auto')) openWidget(k); });
   try { const op = await invoke('take_open_paths'); if (op && op.length) queueOpen(op); } catch { /* ignore */ }
 }
 const nTracks = n => T('{n} آهنگ', { n: fa(n) });

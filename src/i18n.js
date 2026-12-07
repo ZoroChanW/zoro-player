@@ -273,6 +273,17 @@ const EN_RAW = {
   'برای پیدا کردن آهنگ‌ها، برنامه به فایل‌های صوتی گوشی (و برای کنترل پخش از نوتیفیکیشن، به اجازهٔ اعلان‌ها) نیاز داره. روی دکمه بزن و تو پنجرهٔ سیستم «اجازه» رو انتخاب کن؛ بعد پوشه‌های موسیقی گوشی (Music، Download و…) اسکن می‌شن.': 'To find your songs the app needs access to the audio files on your phone (and notification permission for playback controls). Tap the button and choose “Allow” in the system dialog; then the phone’s music folders (Music, Download…) are scanned.',
   'دادن اجازه و اسکن آهنگ‌ها': 'Allow access & scan songs', 'اجازهٔ دسترسی به آهنگ‌ها داده شده': 'Access to your songs is allowed', 'هنوز اجازهٔ دسترسی به آهنگ‌ها داده نشده': 'Access to your songs has not been allowed yet',
   'اجازه داده نشد؛ می‌تونی از تنظیمات گوشی بدی': 'Permission was not granted; you can allow it in your phone’s settings',
+  /* desktop widgets */
+  'ویجت‌ها': 'Widgets', 'ویجت‌های دسکتاپ': 'Desktop widgets', 'باز کردن': 'Open', 'بستن': 'Close',
+  'ویجت‌ها پنجره‌های کوچیکی‌ان که کنار برنامه روی دسکتاپ می‌مونن. هر کدوم رو جدا باز و تنظیم کن؛ جاشون رو با کشیدن عوض کن، یادش می‌مونه.': 'Widgets are small windows that stay on your desktop next to the app. Open and tune each one separately; drag it to move it — its position is remembered.',
+  'با باز شدن برنامه، خودکار باز بشه': 'Open automatically when the app starts', 'همیشه روی پنجره‌ها بمونه': 'Keep on top of other windows',
+  'شفافیت': 'Opacity', 'اندازه': 'Size', 'کوچک': 'Small', 'متوسط': 'Medium', 'بزرگ': 'Large', 'خیلی بزرگ': 'Extra large',
+  'ویجت کوچک': 'Mini widget', 'پلیر فشرده: کاور، نمایشگر موسیقی و کنترل پخش.': 'A compact player: cover, visualizer and playback controls.',
+  'ویجت متن آهنگ': 'Lyrics widget', 'متن همگام آهنگ به‌صورت زنده، با خط قبلی و بعدی، کاور و کنترل.': 'Live synced lyrics with the previous and next line, cover and controls.',
+  'ویجت نمایشگر موسیقی': 'Visualizer widget', 'یه نمایشگر بزرگ و جدا با چند سبک، رنگ‌گرفته از کاور.': 'A large stand-alone visualizer in several styles, coloured from the cover.',
+  'سبک': 'Style', 'متن آهنگ روی دسکتاپ (والپیپر)': 'Lyrics on the desktop (wallpaper)',
+  'متن آهنگ بزرگ و درخشان روی کل صفحه، زیر همهٔ پنجره‌ها؛ کلیک‌ها ازش رد می‌شن و کاری با آیکون‌های دسکتاپ نداره.': 'Big glowing lyrics across the whole screen, under every window; clicks pass straight through and desktop icons are untouched.',
+  'اندازهٔ متن': 'Text size', 'چینش': 'Alignment', 'چپ': 'Left', 'وسط': 'Centre', 'راست': 'Right', 'جای عمودی': 'Vertical position', 'بالا': 'Top', 'پایین': 'Bottom', 'درخشش': 'Glow',
 };
 const EN = new Map(Object.entries(EN_RAW).map(([k, v]) => [norm(k), v]));
 

@@ -8,61 +8,167 @@
   @font-face { font-family: 'Vazirmatn'; src: url('fonts/Vazirmatn.woff2') format('woff2'); font-weight: 100 900; }
   @font-face { font-family: 'JetBrains Mono'; src: url('fonts/JetBrainsMono-400.woff2') format('woff2'); font-weight: 400; }
   @font-face { font-family: 'JetBrains Mono'; src: url('fonts/JetBrainsMono-700.woff2') format('woff2'); font-weight: 700; }
-  :root { --op: .96; --gray: 1; }
+  :root { --op: .96; --gray: 1; --accent2: var(--accent); --wfs: 54px; --glow: .6; }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; font-family: 'JetBrains Mono', 'Vazirmatn', monospace; font-size: 13px; color: var(--fg); user-select: none; -webkit-user-select: none; }
-  .card { position: absolute; inset: 2px; background: color-mix(in srgb, var(--panel) calc(var(--op) * 100%), transparent); border: 1px solid var(--fg); display: flex; flex-direction: column; }
+  button { border: 0; background: none; font: inherit; cursor: pointer; color: inherit; }
+  .only, .prog.only { display: none; }
+  body.k-mini .only.mini, body.k-lyrics .only.lyrics, body.k-spectrum .only.spectrum { display: flex; }
+  body.k-mini .prog.only.mini { display: flex; }
+  body.k-wall .only.wall { display: flex; }
+  body.k-wall .card { display: none; }
+  body:not(.k-wall) .wall { display: none !important; }
+
+  /* ── frame (mini / lyrics / spectrum) ── */
+  .card { position: absolute; inset: 2px; background: color-mix(in srgb, var(--panel) calc(var(--op) * 100%), transparent); border: 1px solid var(--fg); display: flex; flex-direction: column; overflow: hidden; }
+  body.k-lyrics .card, body.k-spectrum .card { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); box-shadow: inset 0 0 40px color-mix(in srgb, var(--accent) 10%, transparent); }
+  .bgglow { position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: .55;
+    background: radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--accent) 24%, transparent), transparent 60%), radial-gradient(90% 80% at 100% 100%, color-mix(in srgb, var(--accent2) 20%, transparent), transparent 60%); }
+  body.k-mini .bgglow { display: none; }
   .drag { position: absolute; inset: 0; z-index: 1; }
-  .strip { position: relative; z-index: 3; display: flex; align-items: center; justify-content: space-between; height: 22px; padding: 0 8px; border-bottom: 1px solid var(--line); font-size: 11px; color: var(--fg3); direction: ltr; pointer-events: none; }
+  .strip { position: relative; z-index: 3; display: flex; align-items: center; justify-content: space-between; height: 22px; padding: 0 8px; border-bottom: 1px solid var(--line); font-size: 11px; color: var(--fg3); direction: ltr; pointer-events: none; flex: none; }
   .strip .mode { color: var(--bg); background: var(--accent); padding: 0 6px; font-weight: 700; margin-right: 6px; }
   .strip .btns { pointer-events: auto; display: flex; gap: 2px; }
   .strip button { padding: 0 5px; color: var(--fg3); font-size: 11px; }
   .strip button:hover { background: var(--accent); color: var(--bg); }
   .strip button.on { color: var(--accent); }
-  .content { position: relative; z-index: 2; flex: 1; display: flex; gap: 12px; padding: 10px 10px 4px; pointer-events: none; min-height: 0; }
-  .cover { width: 92px; height: 92px; flex: none; align-self: center; border: 1px solid var(--fg3); background: var(--panel) center/cover; display: grid; place-items: center; color: var(--fg3); font-size: 10px; filter: grayscale(var(--gray)); }
+  .cover { width: 92px; height: 92px; flex: none; border: 1px solid var(--fg3); background: var(--panel) center/cover; display: grid; place-items: center; color: var(--fg3); font-size: 10px; filter: grayscale(var(--gray)); }
   .cover.has span { display: none; }
-  .info { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
-  .title, .artist { unicode-bidi: plaintext; }
-  .title { font-weight: 700; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .title, .artist { unicode-bidi: plaintext; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .title { font-weight: 700; font-size: 13px; }
   .title::before { content: '> '; color: var(--accent); direction: ltr; unicode-bidi: isolate; }
-  .artist { color: var(--fg2); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  canvas { width: 100%; height: 26px; margin: 4px 0 2px; }
+  .artist { color: var(--fg2); font-size: 12px; }
   .ctl { display: flex; gap: 6px; direction: ltr; }
-  .ctl button { pointer-events: auto; padding: 0 9px; border: 1px solid var(--line); color: var(--fg); font-size: 12px; line-height: 20px; cursor: pointer; }
+  .ctl button { position: relative; z-index: 3; padding: 0 9px; border: 1px solid var(--line); color: var(--fg); font-size: 12px; line-height: 20px; }
   .ctl button:hover { background: var(--accent); border-color: var(--accent); color: var(--bg); }
-  #play { min-width: 52px; border-color: var(--fg); font-weight: 700; }
-  #play .pa { display: none; }
-  body.playing #play .pl { display: none; }
-  body.playing #play .pa { display: inline; }
-  .prog { position: relative; z-index: 3; height: 18px; margin: 0 10px; display: flex; align-items: center; gap: 8px; direction: ltr; cursor: pointer; font-size: 11px; color: var(--fg3); }
+  .ctl .play { min-width: 52px; border-color: var(--fg); font-weight: 700; }
+  .ctl .play .pa { display: none; }
+  body.playing .ctl .play .pl { display: none; }
+  body.playing .ctl .play .pa { display: inline; }
+  .prog { position: relative; z-index: 3; height: 18px; margin: 0 10px; display: flex; align-items: center; gap: 8px; direction: ltr; cursor: pointer; font-size: 11px; color: var(--fg3); flex: none; }
   .prog .t { width: 36px; text-align: center; }
   .prog i { flex: 1; height: 4px; background: var(--line); display: block; }
   .prog b { display: block; height: 100%; width: 0; background: var(--accent); }
-  button { border: 0; background: none; font: inherit; cursor: pointer; }
+
+  /* ── mini ── */
+  .content.mini { position: relative; z-index: 2; flex: 1; gap: 12px; padding: 10px 10px 4px; pointer-events: none; min-height: 0; }
+  .mini .cover { align-self: center; }
+  .mini .info { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+  .mini canvas { width: 100%; height: 26px; margin: 4px 0 2px; }
+  .mini .ctl button { pointer-events: auto; }
+
+  /* ── lyrics widget ── */
+  .lyr { position: relative; z-index: 2; flex: 1; flex-direction: column; padding: 10px 12px 2px; min-height: 0; gap: 8px; pointer-events: none; }
+  .lyr .head { display: flex; gap: 10px; align-items: center; }
+  .lyr .cover { width: 56px; height: 56px; }
+  .lyr .info { min-width: 0; flex: 1; }
+  .lyr .ctl button { pointer-events: auto; }
+  .lyr .lines { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 4px; text-align: center; overflow: hidden; }
+  .ln { unicode-bidi: plaintext; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color .25s, opacity .25s; }
+  .ln.p, .ln.n { font-size: 12px; color: var(--fg3); opacity: .75; }
+  .ln.c { font-size: 17px; font-weight: 700; color: var(--fg); text-shadow: 0 0 18px color-mix(in srgb, var(--accent) 60%, transparent); }
+  .ln.c.pop { animation: pop .35s ease-out; }
+  @keyframes pop { from { opacity: .2; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .lyr .foot { display: flex; align-items: center; gap: 8px; }
+  .lyr .foot .ctl { flex: none; }
+  .lyr .foot .prog { flex: 1; margin: 0; }
+
+  /* ── spectrum widget ── */
+  .spec { position: relative; z-index: 2; flex: 1; flex-direction: column; min-height: 0; }
+  .spec canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; }
+  .spec .over { position: relative; z-index: 3; display: flex; align-items: center; gap: 10px; padding: 8px 10px; pointer-events: none; }
+  .spec .cover { width: 40px; height: 40px; }
+  .spec .info { min-width: 0; flex: 1; }
+  .spec .bot { position: relative; z-index: 3; margin-top: auto; display: flex; flex-direction: column; gap: 4px; padding-bottom: 4px; }
+  .spec .bot .ctl { justify-content: center; }
+  .spec .bot .prog { margin: 0 10px; }
+  .spec .ctl button { pointer-events: auto; background: color-mix(in srgb, var(--panel) 70%, transparent); }
+
+  /* ── lyrics wallpaper ── */
+  .wall { position: fixed; inset: 0; z-index: 5; flex-direction: column; justify-content: center; padding: 6vh 7vw; pointer-events: none; }
+  .wall.v-top { justify-content: flex-start; } .wall.v-bottom { justify-content: flex-end; }
+  .wall.a-left { align-items: flex-start; text-align: left; } .wall.a-center { align-items: center; text-align: center; } .wall.a-right { align-items: flex-end; text-align: right; }
+  .wall .wl { max-width: 100%; unicode-bidi: plaintext; line-height: 1.35; font-weight: 800; letter-spacing: .01em; transition: opacity .5s, transform .5s, filter .5s, color .5s; font-family: 'Vazirmatn', 'JetBrains Mono', sans-serif; }
+  .wall .wl.c { font-size: var(--wfs); color: #fff; text-shadow: 0 0 calc(var(--glow) * 38px) var(--accent), 0 0 calc(var(--glow) * 90px) color-mix(in srgb, var(--accent) 70%, transparent), 0 2px 12px rgba(0,0,0,.55); }
+  .wall .wl.p, .wall .wl.n, .wall .wl.n2 { font-size: calc(var(--wfs) * .5); color: rgba(255,255,255,.5); text-shadow: 0 2px 10px rgba(0,0,0,.6); }
+  .wall .wl.n2 { opacity: .5; font-size: calc(var(--wfs) * .42); }
+  .wall .wl.p { opacity: .55; }
+  .wall .wl.c.pop { animation: wpop .6s cubic-bezier(.2,.8,.2,1); }
+  @keyframes wpop { from { opacity: 0; transform: translateY(18px) scale(.97); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+  .wall .wmeta { margin-top: 3vh; font-size: calc(var(--wfs) * .3); color: rgba(255,255,255,.55); text-shadow: 0 2px 8px rgba(0,0,0,.6); unicode-bidi: plaintext; }
+  .wall .wmeta b { color: var(--accent); font-weight: 700; }
+  .wall .wmeta:empty { display: none; }
 </style>
 </head>
-<body data-scheme="mono">
+<body class="k-mini" data-scheme="mono">
 <div class="card">
+  <div class="bgglow"></div>
   <div class="drag" data-tauri-drag-region></div>
   <div class="strip">
-    <span><span class="mode" id="mode">STOP</span>zoro-player</span>
+    <span><span class="mode" data-f="mode">STOP</span>zoro-player</span>
     <span class="btns"><button id="pin" title="همیشه روی بقیه پنجره‌ها">pin</button><button id="close" title="بستن ویجت">x</button></span>
   </div>
-  <div class="content">
-    <div class="cover" id="cover"><span>no cover</span></div>
+
+  <!-- mini -->
+  <div class="content mini only mini">
+    <div class="cover" data-f="cover"><span>no cover</span></div>
     <div class="info">
-      <div class="title" id="title">Zoro Player</div>
-      <div class="artist" id="artist"></div>
+      <div class="title" data-f="title">Zoro Player</div>
+      <div class="artist" data-f="artist"></div>
       <canvas id="viz"></canvas>
       <div class="ctl">
-        <button id="prev" title="قبلی">|&lt;&lt;</button>
-        <button id="play" title="پخش / توقف"><span class="pl">[ &gt; ]</span><span class="pa">[ || ]</span></button>
-        <button id="next" title="بعدی">&gt;&gt;|</button>
+        <button data-c="prev" title="قبلی">|&lt;&lt;</button>
+        <button class="play" data-c="toggle" title="پخش / توقف"><span class="pl">[ &gt; ]</span><span class="pa">[ || ]</span></button>
+        <button data-c="next" title="بعدی">&gt;&gt;|</button>
       </div>
     </div>
   </div>
-  <div class="prog" id="prog"><span class="t" id="tc">0:00</span><i><b id="bar"></b></i><span class="t" id="td">0:00</span></div>
+
+  <!-- lyrics -->
+  <div class="lyr only lyrics">
+    <div class="head">
+      <div class="cover" data-f="cover"><span>no cover</span></div>
+      <div class="info"><div class="title" data-f="title">Zoro Player</div><div class="artist" data-f="artist"></div></div>
+    </div>
+    <div class="lines"><div class="ln p" data-f="lyPrev"></div><div class="ln c" data-f="lyCur"></div><div class="ln n" data-f="lyNext"></div></div>
+    <div class="foot">
+      <div class="ctl">
+        <button data-c="prev">|&lt;&lt;</button>
+        <button class="play" data-c="toggle"><span class="pl">[ &gt; ]</span><span class="pa">[ || ]</span></button>
+        <button data-c="next">&gt;&gt;|</button>
+      </div>
+      <div class="prog"><span class="t" data-f="tc">0:00</span><i><b data-f="bar"></b></i><span class="t" data-f="td">0:00</span></div>
+    </div>
+  </div>
+
+  <!-- spectrum -->
+  <div class="spec only spectrum">
+    <canvas id="spec"></canvas>
+    <div class="over">
+      <div class="cover" data-f="cover"><span></span></div>
+      <div class="info"><div class="title" data-f="title">Zoro Player</div><div class="artist" data-f="artist"></div></div>
+    </div>
+    <div class="bot">
+      <div class="ctl">
+        <button data-c="prev">|&lt;&lt;</button>
+        <button class="play" data-c="toggle"><span class="pl">[ &gt; ]</span><span class="pa">[ || ]</span></button>
+        <button data-c="next">&gt;&gt;|</button>
+      </div>
+      <div class="prog"><span class="t" data-f="tc">0:00</span><i><b data-f="bar"></b></i><span class="t" data-f="td">0:00</span></div>
+    </div>
+  </div>
+
+  <!-- mini keeps its own progress row -->
+  <div class="prog only mini" id="miniProg"><span class="t" data-f="tc">0:00</span><i><b data-f="bar"></b></i><span class="t" data-f="td">0:00</span></div>
+</div>
+
+<!-- lyrics wallpaper -->
+<div class="wall only wall a-center" id="wall">
+  <div class="wl p" data-f="lyPrev"></div>
+  <div class="wl c" data-f="lyCur"></div>
+  <div class="wl n" data-f="lyNext"></div>
+  <div class="wl n2" data-f="lyNext2"></div>
+  <div class="wmeta" data-f="meta"></div>
 </div>
 <script src="i18n.js"></script>
 <script src="widget.js"></script>

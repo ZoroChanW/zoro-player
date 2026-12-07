@@ -170,7 +170,7 @@
         </div>
         <div class="sheet-body theme-body">
           <nav class="set-tabs" id="setTabs">
-            <button data-tab="look">ظاهر</button><button data-tab="view">نمایش</button><button data-tab="play">پخش</button><button data-tab="lyrics">متن آهنگ</button><button data-tab="general">عمومی</button>
+            <button data-tab="look">ظاهر</button><button data-tab="view">نمایش</button><button data-tab="widgets" class="desk-only">ویجت‌ها</button><button data-tab="play">پخش</button><button data-tab="lyrics">متن آهنگ</button><button data-tab="general">عمومی</button>
           </nav>
 
           <section data-tab="look">
@@ -266,11 +266,52 @@
             <div class="btn-row"><button class="btn" id="dbgShow">نمایش گزارش</button><button class="btn" id="dbgCopy">کپی گزارش</button><button class="btn" id="dbgClear">پاک‌کردن</button></div>
           </section>
 
-          <section data-tab="view" id="wgDesk">
-            <h3>ویجت دسکتاپ</h3>
-            <label class="switch"><input type="checkbox" data-set="widgetAuto"><i></i><span>با باز شدن برنامه، ویجت هم باز بشه</span></label>
-            <label class="switch"><input type="checkbox" data-set="widgetTop"><i></i><span>ویجت همیشه روی پنجره‌ها بمونه</span></label>
-            <label class="field"><span>شفافیت ویجت</span><input type="range" min="30" max="100" step="1" data-set="widgetOpacity"><output></output></label>
+          <section data-tab="widgets" class="desk-only">
+            <h3>ویجت‌های دسکتاپ</h3>
+            <p class="hint">ویجت‌ها پنجره‌های کوچیکی‌ان که کنار برنامه روی دسکتاپ می‌مونن. هر کدوم رو جدا باز و تنظیم کن؛ جاشون رو با کشیدن عوض کن، یادش می‌مونه.</p>
+          </section>
+
+          <section data-tab="widgets" class="desk-only wg-card" data-wg-card="mini">
+            <h3>ویجت کوچک</h3>
+            <p class="hint">پلیر فشرده: کاور، نمایشگر موسیقی و کنترل پخش.</p>
+            <div class="btn-row"><button class="btn" data-wg-toggle="mini">باز کردن</button></div>
+            <label class="switch"><input type="checkbox" data-set="wg_mini_auto"><i></i><span>با باز شدن برنامه، خودکار باز بشه</span></label>
+            <label class="switch"><input type="checkbox" data-set="wg_mini_top"><i></i><span>همیشه روی پنجره‌ها بمونه</span></label>
+            <label class="field"><span>شفافیت</span><input type="range" min="30" max="100" step="1" data-set="wg_mini_opacity"><output></output></label>
+            <div class="field"><span>اندازه</span><div class="seg" data-set="wg_mini_scale"><button data-v="0.85">کوچک</button><button data-v="1">متوسط</button><button data-v="1.25">بزرگ</button><button data-v="1.5">خیلی بزرگ</button></div></div>
+          </section>
+
+          <section data-tab="widgets" class="desk-only wg-card" data-wg-card="lyrics">
+            <h3>ویجت متن آهنگ</h3>
+            <p class="hint">متن همگام آهنگ به‌صورت زنده، با خط قبلی و بعدی، کاور و کنترل.</p>
+            <div class="btn-row"><button class="btn" data-wg-toggle="lyrics">باز کردن</button></div>
+            <label class="switch"><input type="checkbox" data-set="wg_lyrics_auto"><i></i><span>با باز شدن برنامه، خودکار باز بشه</span></label>
+            <label class="switch"><input type="checkbox" data-set="wg_lyrics_top"><i></i><span>همیشه روی پنجره‌ها بمونه</span></label>
+            <label class="field"><span>شفافیت</span><input type="range" min="30" max="100" step="1" data-set="wg_lyrics_opacity"><output></output></label>
+            <div class="field"><span>اندازه</span><div class="seg" data-set="wg_lyrics_scale"><button data-v="0.85">کوچک</button><button data-v="1">متوسط</button><button data-v="1.25">بزرگ</button><button data-v="1.5">خیلی بزرگ</button></div></div>
+          </section>
+
+          <section data-tab="widgets" class="desk-only wg-card" data-wg-card="spectrum">
+            <h3>ویجت نمایشگر موسیقی</h3>
+            <p class="hint">یه نمایشگر بزرگ و جدا با چند سبک، رنگ‌گرفته از کاور.</p>
+            <div class="btn-row"><button class="btn" data-wg-toggle="spectrum">باز کردن</button></div>
+            <label class="switch"><input type="checkbox" data-set="wg_spectrum_auto"><i></i><span>با باز شدن برنامه، خودکار باز بشه</span></label>
+            <label class="switch"><input type="checkbox" data-set="wg_spectrum_top"><i></i><span>همیشه روی پنجره‌ها بمونه</span></label>
+            <div class="field"><span>سبک</span><div class="seg" data-set="wg_spectrum_style"><button data-v="bars">bars</button><button data-v="mirror">mirror</button><button data-v="ring">ring</button><button data-v="wave">wave</button><button data-v="dots">dots</button></div></div>
+            <label class="field"><span>شفافیت</span><input type="range" min="30" max="100" step="1" data-set="wg_spectrum_opacity"><output></output></label>
+            <div class="field"><span>اندازه</span><div class="seg" data-set="wg_spectrum_scale"><button data-v="0.85">کوچک</button><button data-v="1">متوسط</button><button data-v="1.25">بزرگ</button><button data-v="1.5">خیلی بزرگ</button></div></div>
+          </section>
+
+          <section data-tab="widgets" class="desk-only wg-card" data-wg-card="wall">
+            <h3>متن آهنگ روی دسکتاپ (والپیپر)</h3>
+            <p class="hint">متن آهنگ بزرگ و درخشان روی کل صفحه، زیر همهٔ پنجره‌ها؛ کلیک‌ها ازش رد می‌شن و کاری با آیکون‌های دسکتاپ نداره.</p>
+            <div class="btn-row"><button class="btn" data-wg-toggle="wall">باز کردن</button></div>
+            <label class="switch"><input type="checkbox" data-set="wg_wall_auto"><i></i><span>با باز شدن برنامه، خودکار باز بشه</span></label>
+            <label class="field"><span>اندازهٔ متن</span><input type="range" min="28" max="110" step="2" data-set="wg_wall_fontSize"><output></output></label>
+            <div class="field"><span>چینش</span><div class="seg" data-set="wg_wall_align"><button data-v="left">چپ</button><button data-v="center">وسط</button><button data-v="right">راست</button></div></div>
+            <div class="field"><span>جای عمودی</span><div class="seg" data-set="wg_wall_vpos"><button data-v="top">بالا</button><button data-v="center">وسط</button><button data-v="bottom">پایین</button></div></div>
+            <label class="field"><span>درخشش</span><input type="range" min="0" max="100" step="5" data-set="wg_wall_glow"><output></output></label>
+            <label class="field"><span>شفافیت</span><input type="range" min="20" max="100" step="1" data-set="wg_wall_opacity"><output></output></label>
           </section>
 
           <section data-tab="play">

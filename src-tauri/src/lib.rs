@@ -41,10 +41,6 @@ const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreen
 #[cfg(desktop)]
 static CLOSE_TO_TRAY: AtomicBool = AtomicBool::new(true);
 
-#[cfg(desktop)]
-const WIDGET_W: f64 = 390.0;
-#[cfg(desktop)]
-const WIDGET_H: f64 = 160.0;
 
 // ───────────────────────── commands ─────────────────────────
 
@@ -327,53 +323,78 @@ fn open_url(url: String) -> Result<(), String> {
     oauth::open_url(&url)
 }
 
+/// Labels of the open desktop-widget windows are `widget-<kind>` (mini, lyrics, spectrum, wall).
 #[cfg(desktop)]
-#[tauri::command]
-async fn widget_open(app: AppHandle) -> bool {
-    app.get_webview_window("widget").is_some()
+fn widget_label(kind: &str) -> Result<String, String> {
+    if kind.is_empty() || !kind.chars().all(|c| c.is_ascii_alphanumeric()) {
+        return Err("bad widget kind".into());
+    }
+    Ok(format!("widget-{kind}"))
 }
 
-/// Opens the desktop widget window, or closes it if it is already open.
-/// Returns the new state (true = open).
+/// Kinds of the widgets that are currently open.
 #[cfg(desktop)]
 #[tauri::command]
-async fn toggle_widget(
+async fn widgets_open(app: AppHandle) -> Vec<String> {
+    app.webview_windows()
+        .keys()
+        .filter_map(|l| l.strip_prefix("widget-").map(|k| k.to_string()))
+        .collect()
+}
+
+/// Opens a desktop widget of the given kind (does nothing if it is already open). `wall` is the lyrics
+/// wallpaper: it covers the primary monitor, sits under every other window and lets all clicks through.
+#[cfg(desktop)]
+#[tauri::command]
+async fn open_widget(
     app: AppHandle,
+    kind: String,
     x: Option<f64>,
     y: Option<f64>,
+    w: f64,
+    h: f64,
     on_top: bool,
 ) -> Result<bool, String> {
-    if let Some(w) = app.get_webview_window("widget") {
-        w.close().map_err(|e| e.to_string())?;
-        return Ok(false);
+    let label = widget_label(&kind)?;
+    if app.get_webview_window(&label).is_some() {
+        return Ok(true);
+    }
+    let wall = kind == "wall";
+    let (mut px, mut py, mut pw, mut ph) = (x.unwrap_or(f64::NAN), y.unwrap_or(f64::NAN), w, h);
+    if let Ok(Some(m)) = app.primary_monitor() {
+        let scale = m.scale_factor();
+        let (mw, mh) = (m.size().width as f64 / scale, m.size().height as f64 / scale);
+        let (mx, my) = (m.position().x as f64 / scale, m.position().y as f64 / scale);
+        if wall {
+            px = mx;
+            py = my;
+            pw = mw;
+            ph = mh;
+        } else if px.is_nan() || py.is_nan() {
+            // default: top-right corner, each kind a bit lower so they do not overlap
+            let slot = ["mini", "lyrics", "spectrum"].iter().position(|k| *k == kind).unwrap_or(0) as f64;
+            px = mx + (mw - pw - 40.0).max(0.0);
+            py = my + 60.0 + slot * (h + 16.0);
+        }
+    }
+    if px.is_nan() || py.is_nan() {
+        px = 80.0;
+        py = 80.0;
     }
 
-    let (px, py) = match (x, y) {
-        (Some(x), Some(y)) => (x, y),
-        _ => {
-            // default: top-right corner of the primary monitor
-            let mut pos = (80.0, 80.0);
-            if let Ok(Some(m)) = app.primary_monitor() {
-                let scale = m.scale_factor();
-                let w = m.size().width as f64 / scale;
-                pos = ((w - WIDGET_W - 40.0).max(0.0), 60.0);
-            }
-            pos
-        }
-    };
-
     #[cfg_attr(not(windows), allow(unused_mut))]
-    let mut wb = WebviewWindowBuilder::new(&app, "widget", WebviewUrl::App("widget.html".into()))
+    let mut wb = WebviewWindowBuilder::new(&app, &label, WebviewUrl::App(format!("widget.html?kind={kind}").into()))
         .title("Zoro Widget")
-        .inner_size(WIDGET_W, WIDGET_H)
+        .inner_size(pw, ph)
         .position(px, py)
         .decorations(false)
         .transparent(true)
         .shadow(false)
         .resizable(false)
         .skip_taskbar(true)
-        .always_on_top(on_top)
-        .always_on_bottom(!on_top);
+        .focused(!wall)
+        .always_on_top(on_top && !wall)
+        .always_on_bottom(!on_top || wall);
     // WebView2 windows sharing one user-data folder MUST use identical browser
     // args, otherwise creation fails with HRESULT 0x8007139F.
     #[cfg(windows)]
@@ -381,11 +402,15 @@ async fn toggle_widget(
         wb = wb.additional_browser_args(BROWSER_ARGS);
     }
     let win = wb.build().map_err(|e| e.to_string())?;
+    if wall {
+        let _ = win.set_ignore_cursor_events(true);
+    }
 
     let handle = app.clone();
+    let k = kind.clone();
     win.on_window_event(move |ev| {
         if let WindowEvent::Destroyed = ev {
-            let _ = handle.emit("zp-widget-closed", ());
+            let _ = handle.emit("zp-widget-closed", k.clone());
         }
     });
     Ok(true)
@@ -393,8 +418,20 @@ async fn toggle_widget(
 
 #[cfg(desktop)]
 #[tauri::command]
-async fn set_widget_pin(app: AppHandle, on_top: bool) -> Result<(), String> {
-    if let Some(w) = app.get_webview_window("widget") {
+async fn close_widget(app: AppHandle, kind: String) -> Result<(), String> {
+    if let Some(w) = app.get_webview_window(&widget_label(&kind)?) {
+        w.close().map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+#[cfg(desktop)]
+#[tauri::command]
+async fn set_widget_pin(app: AppHandle, kind: String, on_top: bool) -> Result<(), String> {
+    if let Some(w) = app.get_webview_window(&widget_label(&kind)?) {
+        if kind == "wall" {
+            return Ok(());
+        }
         if on_top {
             w.set_always_on_bottom(false).map_err(|e| e.to_string())?;
             w.set_always_on_top(true).map_err(|e| e.to_string())?;
@@ -406,21 +443,45 @@ async fn set_widget_pin(app: AppHandle, on_top: bool) -> Result<(), String> {
     Ok(())
 }
 
-#[cfg(not(desktop))]
+#[cfg(desktop)]
 #[tauri::command]
-async fn widget_open() -> bool {
-    false
+async fn set_widget_size(app: AppHandle, kind: String, w: f64, h: f64) -> Result<(), String> {
+    if kind == "wall" {
+        return Ok(());
+    }
+    if let Some(win) = app.get_webview_window(&widget_label(&kind)?) {
+        win.set_size(tauri::LogicalSize::new(w, h)).map_err(|e| e.to_string())?;
+    }
+    Ok(())
 }
 
 #[cfg(not(desktop))]
 #[tauri::command]
-async fn toggle_widget(_x: Option<f64>, _y: Option<f64>, _on_top: bool) -> Result<bool, String> {
+async fn widgets_open() -> Vec<String> {
+    Vec::new()
+}
+
+#[cfg(not(desktop))]
+#[tauri::command]
+async fn open_widget(_kind: String, _x: Option<f64>, _y: Option<f64>, _w: f64, _h: f64, _on_top: bool) -> Result<bool, String> {
     Err("not available on mobile".into())
 }
 
 #[cfg(not(desktop))]
 #[tauri::command]
-async fn set_widget_pin(_on_top: bool) -> Result<(), String> {
+async fn close_widget(_kind: String) -> Result<(), String> {
+    Ok(())
+}
+
+#[cfg(not(desktop))]
+#[tauri::command]
+async fn set_widget_pin(_kind: String, _on_top: bool) -> Result<(), String> {
+    Ok(())
+}
+
+#[cfg(not(desktop))]
+#[tauri::command]
+async fn set_widget_size(_kind: String, _w: f64, _h: f64) -> Result<(), String> {
     Ok(())
 }
 
@@ -835,9 +896,11 @@ pub fn run() {
             read_image,
             oauth_wait,
             open_url,
-            widget_open,
-            toggle_widget,
+            widgets_open,
+            open_widget,
+            close_widget,
             set_widget_pin,
+            set_widget_size,
             set_close_to_tray,
             set_tray_labels,
             set_tray_tooltip,

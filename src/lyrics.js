@@ -35,7 +35,8 @@ const parsePlain = text => text.replace(/\r\n?/g, '\n').split('\n').map(x => ({ 
 Z.parseLRC = parseLRC;
 
 const box = () => $('#lyBox');
-function msg(txt, retry) { setRetry(!!retry); const b = box(); if (b) { b.className = 'ly-box'; b.innerHTML = `<p class="ly-msg">${esc(txt)}</p>`; } lines = []; synced = false; cur = -1; setLine(''); emitLy(); }
+function msg(txt, retry) { setRetry(!!retry); const b = box(); if (b) { b.className = 'ly-box'; b.innerHTML = `<p class="ly-msg">${esc(txt)}</p>`; } lines = []; synced = false; cur = -1; setLine(''); emitLy();
+  try { const t = st.lib[st.cur]; document.dispatchEvent(new CustomEvent('zp:lyricsdata', { detail: { path: t && t.path, lines: [] } })); } catch (_) {} }
 function setRetry(show) { const r = $('#lyRetry'); if (r) r.hidden = !show; }
 /* Phones: a CSS blur() over a full-screen image is far too heavy. Instead use a tiny (24px) copy of the cover that the
    browser upscales smoothly — the same soft look for free. */
