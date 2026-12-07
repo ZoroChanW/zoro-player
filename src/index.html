@@ -307,11 +307,51 @@
             <p class="hint">متن آهنگ بزرگ و درخشان روی کل صفحه، زیر همهٔ پنجره‌ها؛ کلیک‌ها ازش رد می‌شن و کاری با آیکون‌های دسکتاپ نداره.</p>
             <div class="btn-row"><button class="btn" data-wg-toggle="wall">باز کردن</button></div>
             <label class="switch"><input type="checkbox" data-set="wg_wall_auto"><i></i><span>با باز شدن برنامه، خودکار باز بشه</span></label>
-            <label class="field"><span>اندازهٔ متن</span><input type="range" min="28" max="110" step="2" data-set="wg_wall_fontSize"><output></output></label>
-            <div class="field"><span>چینش</span><div class="seg" data-set="wg_wall_align"><button data-v="left">چپ</button><button data-v="center">وسط</button><button data-v="right">راست</button></div></div>
-            <div class="field"><span>جای عمودی</span><div class="seg" data-set="wg_wall_vpos"><button data-v="top">بالا</button><button data-v="center">وسط</button><button data-v="bottom">پایین</button></div></div>
-            <label class="field"><span>درخشش</span><input type="range" min="0" max="100" step="5" data-set="wg_wall_glow"><output></output></label>
-            <label class="field"><span>شفافیت</span><input type="range" min="20" max="100" step="1" data-set="wg_wall_opacity"><output></output></label>
+            <p class="hint" id="wallStatus" hidden></p>
+            <div class="field"><span>حالت‌های آماده</span><div class="chips"><button class="chip" data-wg-preset="neon">Neon</button><button class="chip" data-wg-preset="minimal">Minimal</button><button class="chip" data-wg-preset="cinema">Cinema</button><button class="chip" data-wg-preset="scroll">Scroll</button><button class="chip" data-wg-preset="karaoke">Karaoke</button><button class="chip" data-wg-preset="terminal">Terminal</button></div></div>
+            <div class="field" id="wallMonField" hidden><span>مانیتور</span><div class="seg" id="wallMonitors" data-set="wg_wall_monitor"></div></div>
+            <details class="wg-grp" open><summary>پس‌زمینه</summary>
+              <div class="field"><span>نوع</span><div class="seg" data-set="wg_wall_bg"><button data-v="wallpaper">والپیپر خودم</button><button data-v="cover">کاور آهنگ</button><button data-v="gradient">گرادیان</button><button data-v="aurora">شفق</button><button data-v="solid">تک‌رنگ</button><button data-v="transparent">شفاف</button></div></div>
+              <label class="field" data-show-if="wg_wall_bg=gradient|solid"><span>رنگ اول</span><input type="color" data-set="wg_wall_bgA"></label>
+              <label class="field" data-show-if="wg_wall_bg=gradient"><span>رنگ دوم</span><input type="color" data-set="wg_wall_bgB"></label>
+              <label class="field" data-show-if="wg_wall_bg=gradient"><span>زاویهٔ گرادیان</span><input type="range" min="0" max="360" step="5" data-set="wg_wall_bgAngle"><output></output></label>
+              <label class="field" data-show-if="wg_wall_bg=wallpaper|cover|gradient|aurora|solid"><span>تیرگی</span><input type="range" min="0" max="90" step="5" data-set="wg_wall_bgDim"><output></output></label>
+              <label class="field" data-show-if="wg_wall_bg=wallpaper|cover"><span>محو کردن تصویر</span><input type="range" min="0" max="60" step="2" data-set="wg_wall_bgBlur"><output></output></label>
+            </details>
+            <details class="wg-grp" open><summary>حالت نمایش</summary>
+              <div class="field"><span>چیدمان</span><div class="seg" data-set="wg_wall_layout"><button data-v="stack">خطوط دور خط فعلی</button><button data-v="single">فقط خط فعلی</button><button data-v="scroll">اسکرول (مثل اپل)</button></div></div>
+              <label class="field" data-show-if="wg_wall_layout=stack"><span>تعداد خط دور و بر</span><input type="range" min="1" max="3" step="1" data-set="wg_wall_lines"><output></output></label>
+              <label class="switch"><input type="checkbox" data-set="wg_wall_karaoke"><i></i><span>پر شدن تدریجی خط (کارائوکه)</span></label>
+              <div class="field" data-show-if="wg_wall_layout=stack|single"><span>انیمیشن تغییر خط</span><div class="seg" data-set="wg_wall_anim"><button data-v="rise">بالا‌آمدن</button><button data-v="fade">محو</button><button data-v="zoom">زوم</button><button data-v="slide">لغزش</button><button data-v="none">بدون</button></div></div>
+            </details>
+            <details class="wg-grp"><summary>متن</summary>
+              <label class="field"><span>اندازهٔ متن</span><input type="range" min="28" max="120" step="2" data-set="wg_wall_fontSize"><output></output></label>
+              <label class="field" data-show-if="wg_wall_layout=stack|scroll"><span>اندازهٔ خط‌های دور و بر</span><input type="range" min="30" max="90" step="5" data-set="wg_wall_ctxScale"><output></output></label>
+              <div class="field"><span>قلم</span><div class="seg" data-set="wg_wall_font"><button data-v="sans">Vazirmatn</button><button data-v="mono">Mono</button><button data-v="serif">Serif</button></div></div>
+              <div class="field"><span>ضخامت</span><div class="seg" data-set="wg_wall_weight"><button data-v="400">نازک</button><button data-v="600">متوسط</button><button data-v="800">ضخیم</button></div></div>
+              <label class="field"><span>فاصلهٔ خطوط</span><input type="range" min="100" max="200" step="5" data-set="wg_wall_spacing"><output></output></label>
+              <label class="switch"><input type="checkbox" data-set="wg_wall_upper"><i></i><span>حروف بزرگ (انگلیسی)</span></label>
+              <div class="field"><span>چینش</span><div class="seg" data-set="wg_wall_align"><button data-v="left">چپ</button><button data-v="center">وسط</button><button data-v="right">راست</button></div></div>
+              <div class="field"><span>جای عمودی</span><div class="seg" data-set="wg_wall_vpos"><button data-v="top">بالا</button><button data-v="center">وسط</button><button data-v="bottom">پایین</button></div></div>
+              <label class="field"><span>حاشیه از لبه‌ها</span><input type="range" min="2" max="20" step="1" data-set="wg_wall_pad"><output></output></label>
+            </details>
+            <details class="wg-grp"><summary>رنگ و افکت</summary>
+              <div class="field"><span>رنگ متن</span><div class="seg" data-set="wg_wall_colorMode"><button data-v="white">سفید</button><button data-v="accent">رنگ تم</button><button data-v="custom">دلخواه</button><button data-v="gradient">گرادیان تم</button><button data-v="rainbow">رنگین‌کمان</button></div></div>
+              <label class="field" data-show-if="wg_wall_colorMode=custom"><span>رنگ دلخواه</span><input type="color" data-set="wg_wall_color"></label>
+              <label class="field"><span>درخشش</span><input type="range" min="0" max="100" step="5" data-set="wg_wall_glow"><output></output></label>
+              <label class="field"><span>سایه</span><input type="range" min="0" max="100" step="5" data-set="wg_wall_shadow"><output></output></label>
+              <label class="field" data-show-if="wg_wall_layout=stack|scroll"><span>شفافیتِ خط‌های دور و بر</span><input type="range" min="10" max="90" step="5" data-set="wg_wall_ctxOpacity"><output></output></label>
+              <label class="field" data-show-if="wg_wall_layout=stack|scroll"><span>تاری خط‌های دور و بر</span><input type="range" min="0" max="12" step="1" data-set="wg_wall_ctxBlur"><output></output></label>
+              <label class="field"><span>شفافیت کل متن</span><input type="range" min="20" max="100" step="1" data-set="wg_wall_opacity"><output></output></label>
+            </details>
+            <details class="wg-grp"><summary>موارد اضافه</summary>
+              <div class="field"><span>نام آهنگ و خواننده</span><div class="seg" data-set="wg_wall_meta"><button data-v="bottom">پایین</button><button data-v="top">بالا</button><button data-v="off">خاموش</button></div></div>
+              <label class="switch" data-show-if="wg_wall_meta=top|bottom"><input type="checkbox" data-set="wg_wall_showCover"><i></i><span>نمایش کاور</span></label>
+              <label class="field" data-show-if="wg_wall_meta=top|bottom"><span>اندازهٔ کاور</span><input type="range" min="50" max="220" step="10" data-set="wg_wall_coverSize"><output></output></label>
+              <label class="switch"><input type="checkbox" data-set="wg_wall_progress"><i></i><span>نوار پیشرفت آهنگ</span></label>
+              <div class="field"><span>ویژوالایزر پایین صفحه</span><div class="seg" data-set="wg_wall_viz"><button data-v="off">خاموش</button><button data-v="bars">bars</button><button data-v="mirror">mirror</button><button data-v="wave">wave</button><button data-v="dots">dots</button></div></div>
+              <label class="switch"><input type="checkbox" data-set="wg_wall_hidePaused"><i></i><span>وقتی پخش متوقفه، محو بشه</span></label>
+            </details>
           </section>
 
           <section data-tab="play">

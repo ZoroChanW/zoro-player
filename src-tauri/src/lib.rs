@@ -3,6 +3,8 @@
 // Web Audio graph, native folder/file pickers and the desktop widget window.
 mod db;
 mod decode;
+#[cfg(windows)]
+mod desk;
 mod library;
 mod lyrics;
 mod oauth;
@@ -344,6 +346,51 @@ async fn widgets_open(app: AppHandle) -> Vec<String> {
 
 /// Opens a desktop widget of the given kind (does nothing if it is already open). `wall` is the lyrics
 /// wallpaper: it covers the primary monitor, sits under every other window and lets all clicks through.
+
+static WALL_EMBEDDED: AtomicBool = AtomicBool::new(false);
+
+/// true when the wallpaper widget really lives on the desktop layer (behind the icons)
+#[tauri::command]
+fn wall_embedded() -> bool {
+    WALL_EMBEDDED.load(Ordering::Relaxed)
+}
+
+/// The user's current desktop wallpaper picture as raw bytes (Windows only).
+#[tauri::command]
+fn desktop_wallpaper() -> Result<tauri::ipc::Response, String> {
+    #[cfg(windows)]
+    {
+        let p = desk::wallpaper_path().ok_or("no wallpaper")?;
+        let b = std::fs::read(&p).map_err(|e| e.to_string())?;
+        if b.len() > 40 * 1024 * 1024 {
+            return Err("wallpaper too large".into());
+        }
+        return Ok(tauri::ipc::Response::new(b));
+    }
+    #[cfg(not(windows))]
+    Err("not available".into())
+}
+
+/// Names + sizes of the connected monitors, for the monitor picker.
+#[tauri::command]
+fn list_monitors(app: AppHandle) -> Vec<String> {
+    #[cfg(desktop)]
+    {
+        return app
+            .available_monitors()
+            .unwrap_or_default()
+            .iter()
+            .enumerate()
+            .map(|(i, m)| format!("{} · {}×{}", i + 1, m.size().width, m.size().height))
+            .collect();
+    }
+    #[cfg(not(desktop))]
+    {
+        let _ = app;
+        Vec::new()
+    }
+}
+
 #[cfg(desktop)]
 #[tauri::command]
 async fn open_widget(
@@ -354,6 +401,7 @@ async fn open_widget(
     w: f64,
     h: f64,
     on_top: bool,
+    monitor: Option<usize>,
 ) -> Result<bool, String> {
     let label = widget_label(&kind)?;
     if app.get_webview_window(&label).is_some() {
@@ -361,10 +409,22 @@ async fn open_widget(
     }
     let wall = kind == "wall";
     let (mut px, mut py, mut pw, mut ph) = (x.unwrap_or(f64::NAN), y.unwrap_or(f64::NAN), w, h);
-    if let Ok(Some(m)) = app.primary_monitor() {
+    // physical rectangle of the chosen monitor (used to embed the wallpaper widget)
+    #[cfg_attr(not(windows), allow(unused_variables))]
+    #[cfg_attr(not(windows), allow(unused_assignments))]
+    let mut phys = (0i32, 0i32, 0i32, 0i32);
+    let mon = if wall {
+        monitor
+            .and_then(|i| app.available_monitors().ok().and_then(|v| v.into_iter().nth(i)))
+            .or_else(|| app.primary_monitor().ok().flatten())
+    } else {
+        app.primary_monitor().ok().flatten()
+    };
+    if let Some(m) = mon {
         let scale = m.scale_factor();
         let (mw, mh) = (m.size().width as f64 / scale, m.size().height as f64 / scale);
         let (mx, my) = (m.position().x as f64 / scale, m.position().y as f64 / scale);
+        phys = (m.position().x, m.position().y, m.size().width as i32, m.size().height as i32);
         if wall {
             px = mx;
             py = my;
@@ -404,6 +464,20 @@ async fn open_widget(
     let win = wb.build().map_err(|e| e.to_string())?;
     if wall {
         let _ = win.set_ignore_cursor_events(true);
+        WALL_EMBEDDED.store(false, Ordering::Relaxed);
+        // Windows: move it onto the desktop layer (behind the icons); falls back to
+        // "always on bottom" if Explorer does not cooperate.
+        #[cfg(windows)]
+        if let Ok(h) = win.hwnd() {
+            let hw = h.0 as isize;
+            let (tx, rx) = std::sync::mpsc::channel();
+            let (a, b, c, d) = phys;
+            if app.run_on_main_thread(move || { let _ = tx.send(desk::attach(hw, a, b, c, d)); }).is_ok() {
+                if let Ok(ok) = rx.recv_timeout(std::time::Duration::from_secs(3)) {
+                    WALL_EMBEDDED.store(ok, Ordering::Relaxed);
+                }
+            }
+        }
     }
 
     let handle = app.clone();
@@ -463,7 +537,7 @@ async fn widgets_open() -> Vec<String> {
 
 #[cfg(not(desktop))]
 #[tauri::command]
-async fn open_widget(_kind: String, _x: Option<f64>, _y: Option<f64>, _w: f64, _h: f64, _on_top: bool) -> Result<bool, String> {
+async fn open_widget(_kind: String, _x: Option<f64>, _y: Option<f64>, _w: f64, _h: f64, _on_top: bool, _monitor: Option<usize>) -> Result<bool, String> {
     Err("not available on mobile".into())
 }
 
@@ -897,6 +971,9 @@ pub fn run() {
             oauth_wait,
             open_url,
             widgets_open,
+            wall_embedded,
+            desktop_wallpaper,
+            list_monitors,
             open_widget,
             close_widget,
             set_widget_pin,

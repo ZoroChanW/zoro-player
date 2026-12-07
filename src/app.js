@@ -81,6 +81,10 @@ const DEF = {
   wg_lyrics_auto: false, wg_lyrics_top: false, wg_lyrics_opacity: 96, wg_lyrics_scale: 1,
   wg_spectrum_auto: false, wg_spectrum_top: false, wg_spectrum_opacity: 96, wg_spectrum_scale: 1, wg_spectrum_style: 'bars',
   wg_wall_auto: false, wg_wall_opacity: 100, wg_wall_fontSize: 54, wg_wall_align: 'center', wg_wall_vpos: 'center', wg_wall_glow: 60,
+  wg_wall_monitor: 0, wg_wall_bg: 'wallpaper', wg_wall_bgDim: 35, wg_wall_bgBlur: 0, wg_wall_bgA: '#0b0b10', wg_wall_bgB: '#2a2a3c', wg_wall_bgAngle: 135,
+  wg_wall_layout: 'stack', wg_wall_lines: 1, wg_wall_ctxScale: 55, wg_wall_ctxOpacity: 50, wg_wall_ctxBlur: 0, wg_wall_weight: 800, wg_wall_font: 'sans', wg_wall_spacing: 135, wg_wall_pad: 7, wg_wall_upper: false,
+  wg_wall_colorMode: 'white', wg_wall_color: '#ffffff', wg_wall_karaoke: false, wg_wall_shadow: 55, wg_wall_anim: 'rise',
+  wg_wall_meta: 'bottom', wg_wall_showCover: false, wg_wall_coverSize: 90, wg_wall_progress: false, wg_wall_viz: 'off', wg_wall_hidePaused: false,
   resume: true, trayClose: true, watch: true, gapless: true, xfade: 0, autoUpdate: true, lyricsOnline: true, lyricsLine: true, lyricsBg: true, rgMode: 'off', lyricsSize: 100, lyricsPreferOnline: false,
   wTheme: 'dark', wOpacity: 95,
 };
@@ -1213,7 +1217,7 @@ function loop() {
   if (st.widgets.size && frameNo % 2 === 0) {
     const n = S.vizBars, band = [];
     for (let k = 0; k < 48; k++) band.push(Math.round(clamp(bars[Math.floor(k * n / 48)], 0, 1) * 255));
-    emitWidgets('zp-viz', () => band, ['mini', 'spectrum']);
+    emitWidgets('zp-viz', () => band, S.wg_wall_viz !== 'off' ? ['mini', 'spectrum', 'wall'] : ['mini', 'spectrum']);
   }
   if (playing || energy > .004 || beat > .004) raf = requestAnimationFrame(loop);
 }
@@ -1229,7 +1233,7 @@ const wgOpt = (k, o) => S['wg_' + k + '_' + o];
 function wgOpts(k) {
   const o = { opacity: wgOpt(k, 'opacity'), top: !!wgOpt(k, 'top'), scale: +wgOpt(k, 'scale') || 1 };
   if (k === 'spectrum') o.style = wgOpt(k, 'style');
-  if (k === 'wall') Object.assign(o, { fontSize: wgOpt(k, 'fontSize'), align: wgOpt(k, 'align'), vpos: wgOpt(k, 'vpos'), glow: wgOpt(k, 'glow') });
+  if (k === 'wall') Object.keys(S).forEach(n => { if (n.startsWith('wg_wall_')) o[n.slice(8)] = S[n]; });
   return o;
 }
 function widgetState(kind) {
@@ -1261,14 +1265,28 @@ function updateWidgetBtn() {
 async function openWidget(kind) {
   try {
     const p = store.get('wpos_' + kind, null), sc = +wgOpt(kind, 'scale') || 1, [w, h] = WG_SIZE[kind];
-    await invoke('open_widget', { kind, x: p ? p.x : null, y: p ? p.y : null, w: Math.round(w * sc), h: Math.round(h * sc), onTop: !!wgOpt(kind, 'top') });
+    await invoke('open_widget', { kind, x: p ? p.x : null, y: p ? p.y : null, w: Math.round(w * sc), h: Math.round(h * sc), onTop: !!wgOpt(kind, 'top'), monitor: kind === 'wall' ? (+S.wg_wall_monitor || 0) : null });
     st.widgets.add(kind);
   } catch (e) { console.error(e); toast(T('باز کردن ویجت ممکن نشد: {e}', { e })); }
   updateWidgetBtn();
 }
 async function closeWidget(kind) { try { await invoke('close_widget', { kind }); } catch (e) { console.error(e); } st.widgets.delete(kind); updateWidgetBtn(); }
 const toggleWidget = kind => (st.widgets.has(kind) ? closeWidget(kind) : openWidget(kind));
+const WALL_PRESETS = {
+  neon: { bg: 'aurora', bgDim: 25, layout: 'stack', lines: 1, fontSize: 64, weight: 800, colorMode: 'gradient', glow: 85, ctxScale: 45, ctxOpacity: 40, ctxBlur: 1, anim: 'zoom', align: 'center', vpos: 'center', meta: 'bottom', showCover: true, viz: 'mirror', karaoke: false, upper: false, font: 'sans' },
+  minimal: { bg: 'wallpaper', bgDim: 20, layout: 'single', lines: 1, fontSize: 46, weight: 500, colorMode: 'white', glow: 0, shadow: 70, anim: 'fade', align: 'left', vpos: 'bottom', meta: 'off', showCover: false, viz: 'off', karaoke: false, progress: true, upper: false, font: 'sans', pad: 8 },
+  cinema: { bg: 'wallpaper', bgDim: 45, layout: 'single', lines: 1, fontSize: 58, weight: 600, colorMode: 'white', glow: 10, shadow: 90, anim: 'fade', align: 'center', vpos: 'bottom', meta: 'off', showCover: false, viz: 'off', karaoke: false, progress: false, upper: false, font: 'serif', pad: 6 },
+  scroll: { bg: 'cover', bgDim: 55, bgBlur: 40, layout: 'scroll', fontSize: 60, ctxScale: 62, ctxOpacity: 45, ctxBlur: 6, weight: 800, colorMode: 'white', glow: 15, shadow: 40, anim: 'none', align: 'left', vpos: 'center', meta: 'top', showCover: true, coverSize: 80, viz: 'off', karaoke: false, progress: false, upper: false, font: 'sans' },
+  karaoke: { bg: 'gradient', bgDim: 0, bgA: '#0d0221', bgB: '#261447', layout: 'stack', lines: 2, fontSize: 66, weight: 800, colorMode: 'accent', glow: 50, ctxScale: 50, ctxOpacity: 35, anim: 'rise', align: 'center', vpos: 'center', meta: 'bottom', showCover: false, viz: 'off', karaoke: true, upper: false, font: 'sans' },
+  terminal: { bg: 'solid', bgA: '#050805', bgDim: 0, layout: 'stack', lines: 2, fontSize: 34, weight: 400, colorMode: 'custom', color: '#7dff7a', glow: 55, shadow: 0, ctxScale: 80, ctxOpacity: 30, anim: 'none', align: 'left', vpos: 'center', meta: 'top', showCover: false, viz: 'bars', karaoke: false, progress: true, upper: true, font: 'mono', spacing: 150 },
+};
+function applyWallPreset(name) {
+  const p = WALL_PRESETS[name]; if (!p) return;
+  Object.entries(p).forEach(([k, v]) => { S['wg_wall_' + k] = v; });
+  saveSettings(); syncSettingsUI(); queueWidgetPush();
+}
 function widgetSettingChanged(k, v) {
+  if (k === 'wg_wall_monitor' && st.widgets.has('wall')) { closeWidget('wall').then(() => openWidget('wall')); return; }
   const m = /^wg_([a-z]+)_([A-Za-z]+)$/.exec(k); if (!m) return;
   const [, kind, opt] = m;
   if (opt === 'top') invoke('set_widget_pin', { kind, onTop: !!v }).catch(() => {});
@@ -1299,7 +1317,7 @@ function closeSheets() { openSheet(null); setTimeout(healList, 0); }
 
 const fmtOut = (k, v) => ({
   vizSens: (+v).toFixed(1) + '×',
-  wg_mini_scale: v + '×', wg_lyrics_scale: v + '×', wg_spectrum_scale: v + '×', wg_wall_fontSize: v + 'px', gradAngle: v + '°', xfade: v + ' s', radius: v + 'px', coverSize: v + 'px',
+  wg_mini_scale: v + '×', wg_lyrics_scale: v + '×', wg_spectrum_scale: v + '×', wg_wall_fontSize: v + 'px', wg_wall_lines: String(v), wg_wall_bgDim: v + '%', wg_wall_bgBlur: v + 'px', wg_wall_bgAngle: v + '°', wg_wall_ctxScale: v + '%', wg_wall_ctxOpacity: v + '%', wg_wall_ctxBlur: v + 'px', wg_wall_spacing: v + '%', wg_wall_pad: v + '%', wg_wall_coverSize: v + 'px', gradAngle: v + '°', xfade: v + ' s', radius: v + 'px', coverSize: v + 'px',
 }[k] || (v + '%'));
 function syncSettingsUI() {
   $$('[data-set]').forEach(el => {
@@ -1317,6 +1335,7 @@ function syncSettingsUI() {
   });
   $$('[data-modes]').forEach(el => { el.hidden = !el.dataset.modes.split(' ').includes(S.bgMode); });
   $$('[data-need-accent]').forEach(el => { el.hidden = S.accentMode !== 'custom'; });
+  $$('[data-show-if]').forEach(el => { const [k, vals] = el.dataset.showIf.split('='); el.hidden = !vals.split('|').includes(String(S[k])); });
   renderThemeChips();
   $('#btnViz').textContent = '[viz:' + S.vizStyle + ']';
 }
@@ -1333,6 +1352,14 @@ function setSetting(k, v) {
   if (k.startsWith('wg_')) widgetSettingChanged(k, v);
   if (['scheme', 'grayscale', 'theme'].includes(k)) queueWidgetPush();
   if (k === 'wTheme' || k === 'wOpacity') document.dispatchEvent(new CustomEvent('zp:setting', { detail: { k, v } }));
+}
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-wg-preset]'); if (b) applyWallPreset(b.dataset.wgPreset); });
+async function fillMonitors() {
+  try {
+    const l = await invoke('list_monitors'), box = $('#wallMonitors'); if (!box || l.length < 2) return;
+    box.innerHTML = l.map((t, i) => `<button data-v="${i}">${t}</button>`).join('');
+    $('#wallMonField').hidden = false; syncSettingsUI();
+  } catch (_) {}
 }
 const parseVal = v => (/^-?\d+(\.\d+)?$/.test(v) ? +v : v);
 function bindSettings() {
@@ -1567,6 +1594,7 @@ function bindUI() {
     st.widgets.add(k); updateWidgetBtn(); queueWidgetPush();
     setTimeout(() => emitTo('widget-' + k, 'zp-lyrics', wgLyrics).catch(() => {}), 120);
   });
+  listen('zp-wall-status', e => { st.wallEmbedded = !!(e.payload && e.payload.embedded); const el = $('#wallStatus'); if (el) { el.textContent = T(st.wallEmbedded ? 'روی لایهٔ دسکتاپ (پشت آیکون‌ها) قرار گرفت ✓' : 'نتونست روی لایهٔ دسکتاپ بشینه؛ به‌صورت شفاف و زیر پنجره‌ها نمایش داده می‌شه (پس‌زمینه‌ها فقط وقتی کار می‌کنن که روی دسکتاپ بنشینه)'); el.hidden = false; } });
   listen('zp-widget-closed', e => { st.widgets.delete(e.payload); updateWidgetBtn(); });
   listen('zp-widget-moved', e => { const p = e.payload || {}; if (p.kind) store.set('wpos_' + p.kind, { x: p.x, y: p.y }); });
   listen('zp-widget-pin', e => { const p = e.payload || {}; if (!p.kind) return; S['wg_' + p.kind + '_top'] = !!p.onTop; saveSettings(); syncSettingsUI(); });
@@ -1593,6 +1621,7 @@ async function init() {
   initAudio();
   buildEQ(); renderPresets();
   bindSettings(); bindUI();
+  if (!document.documentElement.classList.contains('android')) fillMonitors();
   setVolume(st.vol); setShuffle(st.shuffle); setRepeat(st.repeat);
   applyTheme(); syncSettingsUI(); sizeViz(); drawEQCurve(); loadBgImage();
   $('#btnShuffle').classList.toggle('on', st.shuffle);

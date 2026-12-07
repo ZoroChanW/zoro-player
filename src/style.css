@@ -810,3 +810,10 @@ html.mobile .ob-card { width: 100%; height: 100%; border: 0; padding-top: var(--
 html.android .desk-only { display: none !important; }
 .wg-card [data-wg-toggle] { min-width: 110px; justify-content: center; }
 .wg-card [data-wg-toggle].on { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+
+.wg-grp { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 6px; }
+.wg-grp > summary { cursor: pointer; padding: 6px 0; color: var(--fg); font-weight: 700; list-style: none; }
+.wg-grp > summary::before { content: '▸ '; color: var(--accent); }
+.wg-grp[open] > summary::before { content: '▾ '; }
+.wg-grp > summary::-webkit-details-marker { display: none; }
+[data-show-if][hidden] { display: none !important; }

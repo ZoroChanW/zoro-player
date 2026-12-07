@@ -15,7 +15,7 @@ let pos = 0, dur = 0, posAt = performance.now(), playing = false, onTop = false;
 let target = new Array(NB).fill(0), cur = new Array(NB).fill(0), peaks = new Array(NB).fill(0), lastViz = 0, bass = 0;
 let c1 = '#e8e8e8', c2 = '#9a9a9a', opts = {};
 let lyr = [];                                   // [[t, text]]
-let lyIdx = -2, lyPath = '';
+let lyIdx = -2, lyPath = '', lastThumb = '';
 
 const fmt = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const setAll = (f, v) => $$('[data-f="' + f + '"]').forEach(el => { el.textContent = v; });
@@ -26,16 +26,8 @@ function applyOpts() {
   const r = document.documentElement.style;
   if (opts.opacity != null) r.setProperty('--op', opts.opacity / 100);
   if (KIND !== 'wall') r.zoom = String(opts.scale || 1);
-  if (KIND === 'wall') {
-    r.setProperty('--wfs', (opts.fontSize || 54) + 'px');
-    r.setProperty('--glow', String((opts.glow == null ? 60 : opts.glow) / 100));
-    const w = $('#wall');
-    w.classList.remove('a-left', 'a-center', 'a-right', 'v-top', 'v-center', 'v-bottom');
-    w.classList.add('a-' + (opts.align || 'center'), 'v-' + (opts.vpos || 'center'));
-    w.style.opacity = String((opts.opacity == null ? 100 : opts.opacity) / 100);
-  }
+  if (KIND === 'wall') applyWall();
 }
-
 function apply(s) {
   if (s.opts) opts = s.opts;
   setAll('title', s.title || 'Zoro Player');
@@ -52,6 +44,7 @@ function apply(s) {
     if (s.thumb) { cover.style.backgroundImage = `url("${s.thumb}")`; cover.classList.add('has'); }
     else { cover.style.backgroundImage = ''; cover.classList.remove('has'); }
   });
+  if (KIND === 'wall') { if (s.thumb !== lastThumb) { lastThumb = s.thumb || ''; const cv2 = $('#wcov'); cv2.style.backgroundImage = lastThumb ? `url("${lastThumb}")` : ''; } }
   const pin = $('#pin'); if (pin) pin.classList.toggle('on', onTop);
   applyOpts();
   progress(); lyIdx = -2; showLyrics();
@@ -68,6 +61,7 @@ function lineAt(p) {
   while (lo <= hi) { const m = (lo + hi) >> 1; if (lyr[m][0] <= p + .15) { r = m; lo = m + 1; } else hi = m - 1; }
   return r;
 }
+const RTL = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/;
 function showLyrics(force) {
   if (KIND !== 'lyrics' && KIND !== 'wall') return;
   const i = lyr.length ? lineAt(nowPos()) : -1;
@@ -75,19 +69,109 @@ function showLyrics(force) {
   lyIdx = i;
   const L = k => (lyr[k] ? lyr[k][1] : '');
   const none = !lyr.length;
-  const prev = none ? '' : (i > 0 ? L(i - 1) : ''), curT = none ? '' : (i >= 0 ? L(i) || '♪' : ''), next = none ? '' : L(i + 1);
-  setAll('lyPrev', prev); setAll('lyNext', next); setAll('lyNext2', none ? '' : L(i + 2));
-  if (KIND === 'lyrics') setAll('lyCur', none ? '—' : curT);
-  else {
-    const m = $('[data-f="meta"]'), tt = m.dataset.title || '', aa = m.dataset.artist || '';
-    setAll('lyCur', none ? tt : curT);
-    m.textContent = '';
-    if (!none && tt) { const b = document.createElement('b'); b.textContent = tt; m.append(b, aa ? '  ·  ' + aa : ''); }
-    else if (none && aa) m.textContent = aa;
+  if (KIND === 'lyrics') {
+    setAll('lyPrev', none ? '' : (i > 0 ? L(i - 1) : '')); setAll('lyNext', none ? '' : L(i + 1)); setAll('lyNext2', none ? '' : L(i + 2));
+    setAll('lyCur', none ? '—' : (i >= 0 ? L(i) || '♪' : ''));
+  } else {
+    const m = $('[data-f="meta"]'), tt = m.dataset.title || '';
+    const cur = none ? tt : (i >= 0 ? L(i) || '♪' : '');
+    setAll('lyCur', cur);
+    for (let d = 1; d <= 3; d++) {
+      setAll(d === 1 ? 'lyPrev' : 'lyP' + d, none ? '' : (i - d >= 0 ? L(i - d) : ''));
+      setAll(d === 1 ? 'lyNext' : d === 2 ? 'lyNext2' : 'lyNext3', none ? '' : L(i + d));
+    }
+    $('#wall').style.setProperty('--kd', RTL.test(cur) ? '270deg' : '90deg');
+    if (opts.layout === 'scroll') scrollTo(i);
   }
   $$('[data-f="lyCur"]').forEach(el => { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); });
 }
-function setMeta(s) { const m = $('[data-f="meta"]'); if (m) { m.dataset.title = s.title || ''; m.dataset.artist = s.artist || ''; } }
+/* ── wallpaper widget ── */
+let sc = [], scBuilt = null;
+function buildScroll() {
+  const box = $('#wscroll'); box.textContent = ''; sc = [];
+  const frag = document.createDocumentFragment();
+  (lyr.length ? lyr : [[0, '']]).forEach(([, t]) => { const d = document.createElement('div'); d.className = 'sl'; d.textContent = t || '♪'; sc.push(d); frag.append(d); });
+  box.append(frag); scBuilt = lyr;
+}
+function scrollTo(i) {
+  if (scBuilt !== lyr) buildScroll();
+  const co = (opts.ctxOpacity == null ? 50 : opts.ctxOpacity) / 100, cb = +opts.ctxBlur || 0;
+  sc.forEach((el, k) => {
+    const d = Math.abs(k - i);
+    el.classList.toggle('cur', d === 0);
+    el.style.opacity = d === 0 ? 1 : Math.max(.06, co * Math.pow(.72, d - 1));
+    el.style.filter = d === 0 ? '' : `blur(${Math.min(d, 4) * cb / 2}px)`;
+  });
+  const box = $('#wscroll'), cur = sc[Math.max(0, i)];
+  if (!cur) return;
+  const anchor = innerHeight * ({ top: .3, center: .5, bottom: .7 }[opts.vpos] || .5);
+  box.style.transform = `translateY(${Math.round(anchor - (cur.offsetTop + cur.offsetHeight / 2))}px)`;
+}
+function applyWall() {
+  const w = $('#wall'), r = document.documentElement.style, o = opts, v = (k, d) => (o[k] == null ? d : o[k]);
+  const colMode = v('colorMode', 'white'), kar = !!o.karaoke && lyr.length;
+  const lc = { white: '#ffffff', accent: c1, custom: v('color', '#ffffff'), gradient: c1, rainbow: c1 }[colMode] || '#fff';
+  r.setProperty('--wfs', v('fontSize', 54) + 'px');
+  r.setProperty('--glow', String(v('glow', 60) / 100));
+  r.setProperty('--sh', String(v('shadow', 55)));
+  r.setProperty('--ctx', String(v('ctxScale', 55) / 100));
+  r.setProperty('--co', String(v('ctxOpacity', 50) / 100));
+  r.setProperty('--cb', v('ctxBlur', 0) + 'px');
+  r.setProperty('--lh', String(v('spacing', 135) / 100));
+  r.setProperty('--padh', v('pad', 7) + 'vw'); r.setProperty('--padv', Math.round(v('pad', 7) * .85) + 'vh');
+  r.setProperty('--wfw', String(v('weight', 800)));
+  r.setProperty('--wff', { sans: "'Vazirmatn','JetBrains Mono',sans-serif", mono: "'JetBrains Mono','Vazirmatn',monospace", serif: "Georgia,'Noto Naskh Arabic','Times New Roman',serif" }[v('font', 'sans')]);
+  r.setProperty('--lc', lc);
+  r.setProperty('--gc', colMode === 'custom' ? lc : 'var(--accent)');
+  r.setProperty('--cov', v('coverSize', 90) + 'px');
+  $('#wfg').style.opacity = String(v('opacity', 100) / 100);
+  const bgm = embedded ? v('bg', 'wallpaper') : 'transparent';
+  const cls = ['a-' + v('align', 'center'), 'v-' + v('vpos', 'center'), 'l' + Math.min(3, Math.max(1, v('lines', 1))), 'an-' + v('anim', 'rise'),
+    'm-' + v('meta', 'bottom'), 'bg-' + bgm, v('layout', 'stack')];
+  if (colMode === 'gradient' && !kar) cls.push('cg');
+  if (colMode === 'rainbow' && !kar) cls.push('cr');
+  if (kar) cls.push('kar');
+  if (o.upper) cls.push('up');
+  if (o.showCover) cls.push('cov');
+  if (o.progress) cls.push('wpg');
+  if (v('viz', 'off') !== 'off') cls.push('viz');
+  if (!playing && o.hidePaused) cls.push('idle');
+  w.className = 'wall only ' + cls.join(' ');
+  applyBg(bgm);
+  scBuilt = null; lyIdx = -2; showLyrics(true);
+}
+let embedded = false, wpUrl = '', wpTried = false;
+async function loadWallpaper() {
+  if (wpUrl || wpTried) return;
+  wpTried = true;
+  try {
+    const buf = await invoke('desktop_wallpaper');
+    wpUrl = URL.createObjectURL(new Blob([buf]));
+  } catch (e) { console.warn('wallpaper', e); }
+  applyBg();
+}
+function applyBg(mode) {
+  const bg = $('#wbg'), img = $('#wbg .img'), dim = $('#wbg .dim');
+  mode = mode || (embedded ? (opts.bg || 'wallpaper') : 'transparent');
+  const A = opts.bgA || '#0b0b10', B = opts.bgB || '#2a2a3c';
+  let src = '', back = '';
+  if (mode === 'wallpaper') { if (wpUrl) src = wpUrl; else { loadWallpaper(); back = '#0b0b10'; } }
+  else if (mode === 'cover') { src = lastThumb; back = '#0b0b10'; }
+  else if (mode === 'gradient') back = `linear-gradient(${opts.bgAngle == null ? 135 : opts.bgAngle}deg, ${A}, ${B})`;
+  else if (mode === 'solid') back = A;
+  img.style.backgroundImage = src ? `url("${src}")` : '';
+  img.style.filter = src && opts.bgBlur ? `blur(${opts.bgBlur}px)` : '';
+  bg.style.background = back;
+  bg.style.display = mode === 'transparent' ? 'none' : '';
+  dim.style.opacity = String((mode === 'transparent' ? 0 : opts.bgDim == null ? 35 : opts.bgDim) / 100);
+}
+function wallMeta() {
+  const m = $('[data-f="meta"]'); if (!m) return;
+  const tt = m.dataset.title || '', aa = m.dataset.artist || '';
+  m.textContent = '';
+  if (tt) { const b = document.createElement('b'); b.textContent = tt; m.append(b, aa); } else m.textContent = aa;
+}
+function setMeta(s) { const m = $('[data-f="meta"]'); if (m) { m.dataset.title = s.title || ''; m.dataset.artist = s.artist || ''; if (KIND === 'wall') wallMeta(); } }
 
 listen('zp-state', e => { setMeta(e.payload); apply(e.payload); });
 listen('zp-tick', e => { pos = e.payload.pos; dur = e.payload.dur; posAt = performance.now(); progress(); showLyrics(); });
@@ -118,7 +202,7 @@ if (KIND !== 'wall') win.onMoved(({ payload }) => {
 });
 
 /* ───────── visualizers ───────── */
-const cv = $(KIND === 'spectrum' ? '#spec' : '#viz'), g = cv ? cv.getContext('2d') : null;
+const cv = $(KIND === 'spectrum' ? '#spec' : '#viz'); let g = cv ? cv.getContext('2d') : null;
 let phase = 0;
 const col = (a, which) => { const c = rgb(which === 2 ? c2 : c1); return `rgba(${c[0]},${c[1]},${c[2]},${a})`; };
 
@@ -194,9 +278,28 @@ function miniBlocks(w, h) {          // the classic cava-style block spectrum fo
     for (let r = 0; r < lit; r++) { g.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${.3 + .7 * r / rows})`; g.fillRect(x, h - (r + 1) * (ch + gap) + gap, bw, ch); }
   }
 }
+const wv = KIND === 'wall' ? $('#wviz') : null, wg = wv ? wv.getContext('2d') : null;
+let wFrame = 0;
+function wallFrame() {
+  if (!playing) return;
+  progress(); showLyrics();
+  const p = nowPos();
+  if (opts.karaoke && lyIdx >= 0 && lyr[lyIdx]) {
+    const t0 = lyr[lyIdx][0], t1 = lyr[lyIdx + 1] ? lyr[lyIdx + 1][0] : t0 + 5;
+    document.documentElement.style.setProperty('--kp', String(Math.max(0, Math.min(100, (p - t0) / Math.max(.3, t1 - t0 - .2) * 100)).toFixed(1)));
+  }
+  if (opts.progress && dur) $('#wprog').style.width = Math.min(100, p / dur * 100) + '%';
+  if (opts.viz && opts.viz !== 'off' && (++wFrame & 1) === 0) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5), w = wv.clientWidth, h = wv.clientHeight;
+    if (wv.width !== Math.round(w * dpr)) { wv.width = Math.round(w * dpr); wv.height = Math.round(h * dpr); }
+    wg.setTransform(dpr, 0, 0, dpr, 0, 0); wg.clearRect(0, 0, w, h);
+    g = wg; smooth(performance.now() - lastViz > 400); phase += .06;
+    (VIZ[opts.viz] || VIZ.bars)(w, h);
+  }
+}
 function draw() {
   requestAnimationFrame(draw);
-  if (KIND === 'wall') { if (playing) { progress(); showLyrics(); } return; }
+  if (KIND === 'wall') { wallFrame(); return; }
   phase += .03;
   if (playing) { progress(); showLyrics(); }
   if (!g) return;
@@ -212,5 +315,10 @@ function draw() {
 }
 requestAnimationFrame(draw);
 
+if (KIND === 'wall') {
+  const chk = async () => { try { embedded = await invoke('wall_embedded'); } catch (_) { embedded = false; } applyWall(); emit('zp-wall-status', { embedded }); };
+  chk(); setTimeout(chk, 1500);
+  addEventListener('resize', () => { scBuilt = null; lyIdx = -2; showLyrics(true); });
+}
 emit('zp-widget-ready', { kind: KIND });
 })();

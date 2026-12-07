@@ -85,19 +85,60 @@
   .spec .ctl button { pointer-events: auto; background: color-mix(in srgb, var(--panel) 70%, transparent); }
 
   /* ── lyrics wallpaper ── */
-  .wall { position: fixed; inset: 0; z-index: 5; flex-direction: column; justify-content: center; padding: 6vh 7vw; pointer-events: none; }
-  .wall.v-top { justify-content: flex-start; } .wall.v-bottom { justify-content: flex-end; }
-  .wall.a-left { align-items: flex-start; text-align: left; } .wall.a-center { align-items: center; text-align: center; } .wall.a-right { align-items: flex-end; text-align: right; }
-  .wall .wl { max-width: 100%; unicode-bidi: plaintext; line-height: 1.35; font-weight: 800; letter-spacing: .01em; transition: opacity .5s, transform .5s, filter .5s, color .5s; font-family: 'Vazirmatn', 'JetBrains Mono', sans-serif; }
-  .wall .wl.c { font-size: var(--wfs); color: #fff; text-shadow: 0 0 calc(var(--glow) * 38px) var(--accent), 0 0 calc(var(--glow) * 90px) color-mix(in srgb, var(--accent) 70%, transparent), 0 2px 12px rgba(0,0,0,.55); }
-  .wall .wl.p, .wall .wl.n, .wall .wl.n2 { font-size: calc(var(--wfs) * .5); color: rgba(255,255,255,.5); text-shadow: 0 2px 10px rgba(0,0,0,.6); }
-  .wall .wl.n2 { opacity: .5; font-size: calc(var(--wfs) * .42); }
-  .wall .wl.p { opacity: .55; }
-  .wall .wl.c.pop { animation: wpop .6s cubic-bezier(.2,.8,.2,1); }
-  @keyframes wpop { from { opacity: 0; transform: translateY(18px) scale(.97); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
-  .wall .wmeta { margin-top: 3vh; font-size: calc(var(--wfs) * .3); color: rgba(255,255,255,.55); text-shadow: 0 2px 8px rgba(0,0,0,.6); unicode-bidi: plaintext; }
-  .wall .wmeta b { color: var(--accent); font-weight: 700; }
-  .wall .wmeta:empty { display: none; }
+  :root { --lc: #fff; --gc: var(--accent); --sh: 55; --ctx: .55; --co: .5; --cb: 0px; --lh: 1.35; --padh: 7vw; --padv: 6vh; --wfw: 800; --kp: 0; --kd: 90deg; --wff: 'Vazirmatn', 'JetBrains Mono', sans-serif; }
+  .wall { position: fixed; inset: 0; z-index: 5; pointer-events: none; overflow: hidden; direction: ltr; }
+  #wbg { position: absolute; inset: 0; background-size: cover; background-position: center; transition: opacity .6s; }
+  #wbg .dim { position: absolute; inset: 0; background: #000; opacity: 0; }
+  #wbg .img { position: absolute; inset: -6%; background-size: cover; background-position: center; }
+  #wbg .aur { position: absolute; width: 70vmax; height: 70vmax; border-radius: 50%; filter: blur(14vmax); opacity: .55; display: none; animation: aur 26s ease-in-out infinite alternate; }
+  #wbg .aur.a1 { background: var(--accent); left: -20vmax; top: -25vmax; }
+  #wbg .aur.a2 { background: var(--accent2); right: -25vmax; bottom: -30vmax; animation-duration: 33s; animation-direction: alternate-reverse; }
+  .wall.bg-aurora #wbg { background: #07070c; } .wall.bg-aurora #wbg .aur { display: block; }
+  @keyframes aur { from { transform: translate(0, 0) scale(1); } to { transform: translate(18vw, 12vh) scale(1.25); } }
+  #wfg { position: absolute; inset: 0; transition: opacity 1s; }
+  .wall.idle #wfg { opacity: 0 !important; }
+  #wtxt { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; padding: var(--padv) var(--padh); }
+  .wall.v-top #wtxt { justify-content: flex-start; } .wall.v-bottom #wtxt { justify-content: flex-end; }
+  .wall.a-left #wtxt, .wall.a-left #wscroll { align-items: flex-start; text-align: left; }
+  .wall.a-center #wtxt, .wall.a-center #wscroll { align-items: center; text-align: center; }
+  .wall.a-right #wtxt, .wall.a-right #wscroll { align-items: flex-end; text-align: right; }
+  .wall .wl { max-width: 100%; unicode-bidi: plaintext; line-height: var(--lh); font-weight: var(--wfw); letter-spacing: .01em; font-family: var(--wff); transition: opacity .5s, transform .5s, filter .5s; }
+  .wall.up .wl, .wall.up .sl { text-transform: uppercase; }
+  .wall .wl.c { font-size: var(--wfs); color: var(--lc); filter: drop-shadow(0 0 calc(var(--glow) * 28px) var(--gc)) drop-shadow(0 0 calc(var(--glow) * 70px) var(--gc)) drop-shadow(0 2px calc(var(--sh) * .12px) rgba(0,0,0,calc(var(--sh) / 100))); }
+  .wall.cg .wl.c, .wall.cg .sl.cur { background: linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .wall.cr .wl.c, .wall.cr .sl.cur { background: linear-gradient(90deg, #ff5f6d, #ffc371, #7dff7a, #4de1ff, #b06bff, #ff5f6d); background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: wrain 9s linear infinite; }
+  @keyframes wrain { to { background-position: 300% 0; } }
+  .wall.kar .wl.c, .wall.kar .sl.cur { background: linear-gradient(var(--kd), var(--lc) calc(var(--kp) * 1%), rgba(255,255,255,.3) calc(var(--kp) * 1%)); -webkit-background-clip: text; background-clip: text; color: transparent; animation: none; }
+  .wall .wl.x { font-size: calc(var(--wfs) * var(--ctx)); color: rgba(255,255,255,var(--co)); filter: blur(var(--cb)) drop-shadow(0 2px calc(var(--sh) * .1px) rgba(0,0,0,calc(var(--sh) / 100))); }
+  .wall .wl.d2 { opacity: .7; font-size: calc(var(--wfs) * var(--ctx) * .88); } .wall .wl.d3 { opacity: .45; font-size: calc(var(--wfs) * var(--ctx) * .78); }
+  .wall.l1 .d2, .wall.l1 .d3, .wall.l2 .d3, .wall.single .x { display: none; }
+  .wall.scroll #wtxt { display: none; } .wall:not(.scroll) #wscroll { display: none; }
+  .wall .wl:empty { display: none; }
+  .wall.an-rise .wl.c.pop { animation: wpop .6s cubic-bezier(.2,.8,.2,1); }
+  .wall.an-fade .wl.c.pop { animation: wfade .7s ease; }
+  .wall.an-zoom .wl.c.pop { animation: wzoom .6s cubic-bezier(.2,.9,.3,1.2); }
+  .wall.an-slide .wl.c.pop { animation: wslide .55s cubic-bezier(.2,.8,.2,1); }
+  @keyframes wpop { from { opacity: 0; transform: translateY(18px) scale(.97); } to { opacity: 1; transform: none; } }
+  @keyframes wfade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes wzoom { from { opacity: 0; transform: scale(.82); } to { opacity: 1; transform: none; } }
+  @keyframes wslide { from { opacity: 0; transform: translateX(-60px); } to { opacity: 1; transform: none; } }
+  /* scroll (Apple-style) layout */
+  #wscroll { position: absolute; left: var(--padh); right: var(--padh); top: 0; display: flex; flex-direction: column; transition: transform .7s cubic-bezier(.25,.8,.25,1); will-change: transform; }
+  .wall .sl { width: calc(100% * var(--ctx)); font-size: calc(var(--wfs) * var(--ctx)); line-height: var(--lh); font-weight: var(--wfw); font-family: var(--wff); unicode-bidi: plaintext; color: var(--lc); margin: calc(var(--wfs) * (var(--lh) * (1 - var(--ctx)) / 2 + .14)) 0; transition: opacity .6s, transform .6s, filter .6s; transform-origin: center center; }
+  .wall.a-left .sl { transform-origin: left center; } .wall.a-right .sl { transform-origin: right center; }
+  .wall .sl.cur { transform: scale(calc(1 / var(--ctx))); filter: drop-shadow(0 0 calc(var(--glow) * 28px) var(--gc)) drop-shadow(0 2px calc(var(--sh) * .12px) rgba(0,0,0,calc(var(--sh) / 100))); }
+  /* now-playing strip, progress, visualizer */
+  #wmeta { position: absolute; left: var(--padh); right: var(--padh); display: flex; gap: 14px; align-items: center; unicode-bidi: plaintext; }
+  .wall.m-bottom #wmeta { bottom: 4vh; } .wall.m-top #wmeta { top: 4vh; } .wall.m-off #wmeta { display: none; }
+  .wall.a-left #wmeta { justify-content: flex-start; } .wall.a-center #wmeta { justify-content: center; } .wall.a-right #wmeta { justify-content: flex-end; }
+  #wmeta .wcov { width: var(--cov, 90px); height: var(--cov, 90px); flex: none; background: #222 center/cover; border-radius: 10px; box-shadow: 0 6px 24px rgba(0,0,0,.5); display: none; }
+  .wall.cov #wmeta .wcov { display: block; }
+  #wmeta .wm { font-size: clamp(14px, calc(var(--wfs) * .32), 40px); color: rgba(255,255,255,.7); text-shadow: 0 2px 8px rgba(0,0,0,.6); }
+  #wmeta .wm b { display: block; color: #fff; font-weight: 700; }
+  #wprog { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: var(--accent); box-shadow: 0 0 12px var(--accent); display: none; }
+  .wall.wpg #wprog { display: block; }
+  #wviz { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 24vh; display: none; opacity: .85; }
+  .wall.viz #wviz { display: block; }
 </style>
 </head>
 <body class="k-mini" data-scheme="mono">
@@ -163,12 +204,23 @@
 </div>
 
 <!-- lyrics wallpaper -->
-<div class="wall only wall a-center" id="wall">
-  <div class="wl p" data-f="lyPrev"></div>
-  <div class="wl c" data-f="lyCur"></div>
-  <div class="wl n" data-f="lyNext"></div>
-  <div class="wl n2" data-f="lyNext2"></div>
-  <div class="wmeta" data-f="meta"></div>
+<div class="wall only wall a-center l1" id="wall">
+  <div id="wbg"><div class="img"></div><i class="aur a1"></i><i class="aur a2"></i><div class="dim"></div></div>
+  <div id="wfg">
+    <div id="wtxt">
+      <div class="wl x d3" data-f="lyP3"></div>
+      <div class="wl x d2" data-f="lyP2"></div>
+      <div class="wl x" data-f="lyPrev"></div>
+      <div class="wl c" data-f="lyCur"></div>
+      <div class="wl x" data-f="lyNext"></div>
+      <div class="wl x d2" data-f="lyNext2"></div>
+      <div class="wl x d3" data-f="lyNext3"></div>
+    </div>
+    <div id="wscroll"></div>
+    <canvas id="wviz"></canvas>
+    <div id="wmeta"><div class="wcov" id="wcov"></div><div class="wm" data-f="meta"></div></div>
+    <div id="wprog"></div>
+  </div>
 </div>
 <script src="i18n.js"></script>
 <script src="widget.js"></script>
