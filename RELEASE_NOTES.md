@@ -1,16 +1,16 @@
-## Zoro Player 1.8.0 — Android grows up
+## Zoro Player 1.9.0 — First-run setup
+
+**New: first-run setup (Windows + Android)**
+- A short guided setup the first time you open the app: language → theme (live preview, with the new cover-colour themes) → your music → a few quick preferences.
+- **Windows:** pick your music folders (subfolders are included) or add files; see the track count grow.
+- **Android:** the setup explains why access to audio is needed and asks for it with one button (audio access, plus notifications on Android 13+), then scans the phone's music folders. Fresh installs no longer pop up permission dialogs before you know why.
+- Run it again any time: Settings → *Run setup again*.
 
 **Android**
-- **Keeps playing when the app is closed:** swipe the app away and the music carries on from a native player until you press ✕ in the notification or lock screen. Opening the app again hands playback back seamlessly.
-- **Widgets work with the app closed:** pressing play on a widget starts the music right away; progress, play/pause and synced lyrics keep updating on the widgets.
-- **Backgrounds finally work on phones:** cover, image, gradient and aurora wallpapers now show through the panels instead of a solid black screen. The custom background image picker is more robust, too.
-- **New themes:** *Mono + colour cover*, *Cover colours* (the whole UI palette follows the playing cover) and five colour presets (Ocean, Rose, Forest, Violet, Sunset). Presets are now grouped: Minimal / From the cover / Colourful.
-- **Visualizers that fit a phone:** bar, mirror, block and wave styles sit above the controls instead of hiding behind them.
-- **Lighter lyrics screen:** the heavy blurred backdrop that made lyrics lag is replaced by a cheap soft one.
-- The track list no longer stays blank after editing a track; "set as default player" is hidden on Android.
+- A fresh install is now detected natively and app data is no longer restored from cloud backup, so a re-install really starts clean.
+- Better diagnostics: the log in Settings now records audio events and which code paused playback, to track down random pauses.
 
 **Everywhere**
-- Changing a track's cover now replaces every embedded picture in the file.
-- More strings translated (widgets, lyrics editor, themes).
+- All new setup texts are available in Persian and English.
 
 Android APKs (`Zoro-Player-android.apk` 64-bit, `Zoro-Player-android-armv7.apk` 32-bit) are attached below.
