@@ -92,15 +92,26 @@ document.documentElement.classList.add('zp-android');
 const dlog = m => { try { N.diagLog && N.diagLog(m); } catch {} };
 {
   const a0 = Z.audio, fmtT = t => (t || 0).toFixed(1);
-  const op = HTMLMediaElement.prototype.play;
+  const op = HTMLMediaElement.prototype.play, opp = HTMLMediaElement.prototype.pause;
+  const EVS = ['play', 'playing', 'pause', 'ended', 'error', 'stalled', 'waiting', 'emptied', 'seeking', 'seeked'];
+  const spy = el => {                       // players are detached <audio> elements: events do not reach document, so listen on each one
+    if (el.__zpdl) return; el.__zpdl = 1;
+    EVS.forEach(ev => el.addEventListener(ev, () => dlog('audio ' + ev + ' t=' + fmtT(el.currentTime) + (ev === 'error' && el.error ? ' code=' + el.error.code : '') + (ev === 'pause' ? ' (ended=' + el.ended + ')' : ''))));
+  };
+  const who = () => ((new Error().stack || '').split('\n').slice(3, 6).map(l => l.trim().replace(/\(?(?:file|https?|tauri):[^)]*\//, '(')).join(' < '));
   HTMLMediaElement.prototype.play = function () {
+    spy(this);
     const r = op.apply(this, arguments);
     if (r && r.catch) r.catch(e => dlog('audio.play() REJECTED: ' + (e && e.name) + ' — ' + (e && e.message)));
     return r;
   };
-  ['play', 'pause', 'ended', 'error', 'stalled', 'waiting', 'emptied'].forEach(ev => document.addEventListener(ev, e => {
-    if (e.target && e.target.tagName === 'AUDIO') dlog('audio ' + ev + ' t=' + fmtT(e.target.currentTime) + (ev === 'error' && e.target.error ? ' code=' + e.target.error.code : ''));
-  }, true));
+  HTMLMediaElement.prototype.pause = function () {      // who asked for the pause? (JS code path) — a pause with no caller came from the system
+    spy(this);
+    if (!this.paused) dlog('pause() called t=' + fmtT(this.currentTime) + ' by ' + who());
+    return opp.apply(this, arguments);
+  };
+  try { (Z.players || []).forEach(p => p && p.el && spy(p.el)); } catch {}
+  if (a0) spy(a0);
   document.addEventListener('visibilitychange', () => dlog('page ' + document.visibilityState));
   document.addEventListener('freeze', () => dlog('page FROZEN'));
   document.addEventListener('resume', () => dlog('page resumed'));
