@@ -24,14 +24,32 @@ unsafe extern "system" fn enum_cb(top: HWND, lp: LPARAM) -> i32 {
     1
 }
 
+fn class_of(h: HWND) -> String {
+    let mut b = [0u16; 64];
+    let n = unsafe { GetClassNameW(h, b.as_mut_ptr(), 64) };
+    String::from_utf16_lossy(&b[..n.max(0) as usize])
+}
+
+/// class names of the children of `h`, top of the z-order first
+unsafe fn children(h: HWND) -> String {
+    let mut out = Vec::new();
+    let mut c = GetWindow(h, GW_CHILD);
+    while !c.is_null() && out.len() < 12 {
+        out.push(class_of(c));
+        c = GetWindow(c, GW_HWNDNEXT);
+    }
+    out.join(">")
+}
+
 /// Re-parents `hwnd` onto the desktop. (x, y, w, h) are physical screen pixels.
-pub fn attach(hwnd: isize, x: i32, y: i32, w: i32, h: i32) -> bool {
+/// Returns a short description of what happened (starts with "ok" on success).
+pub fn attach(hwnd: isize, x: i32, y: i32, w: i32, h: i32) -> Result<String, String> {
     unsafe {
         let me = hwnd as HWND;
         let pm = wide("Progman");
         let progman = FindWindowW(pm.as_ptr(), null());
         if progman.is_null() {
-            return false;
+            return Err("no Progman".into());
         }
         let mut res = 0usize;
         // ask Explorer to create the WorkerW wallpaper layer
@@ -39,28 +57,51 @@ pub fn attach(hwnd: isize, x: i32, y: i32, w: i32, h: i32) -> bool {
         SendMessageTimeoutW(progman, 0x052C, 0, 0, SMTO_NORMAL, 1000, &mut res);
 
         let defview = child_of(progman, null_mut(), "SHELLDLL_DefView");
+        let mut layout = String::new();
         let (parent, after) = if !defview.is_null() {
             // newer Windows 11 layout: icons and wallpaper layer are both children of Progman
+            layout = format!("progman[{}]", children(progman));
             (progman, defview)
         } else {
             let mut ww: HWND = null_mut();
             EnumWindows(Some(enum_cb), &mut ww as *mut HWND as LPARAM);
             if ww.is_null() {
-                return false;
+                return Err("no WorkerW".into());
             }
+            layout.push_str("workerw");
             (ww, HWND_TOP)
         };
 
+        let old_style = GetWindowLongPtrW(me, GWL_STYLE);
+        let old_ex = GetWindowLongPtrW(me, GWL_EXSTYLE);
         SetParent(me, parent);
-        let st = GetWindowLongPtrW(me, GWL_STYLE) as u32;
+        let st = old_style as u32;
         SetWindowLongPtrW(me, GWL_STYLE, ((st & !WS_POPUP) | WS_CHILD | WS_VISIBLE) as isize);
-        let ex = GetWindowLongPtrW(me, GWL_EXSTYLE) as u32;
-        SetWindowLongPtrW(me, GWL_EXSTYLE, (ex | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE) as isize);
+        SetWindowLongPtrW(me, GWL_EXSTYLE, ((old_ex as u32) | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE) as isize);
 
         let mut r = RECT { left: 0, top: 0, right: 0, bottom: 0 };
         GetWindowRect(parent, &mut r);
         SetWindowPos(me, after, x - r.left, y - r.top, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_FRAMECHANGED);
-        GetParent(me) == parent
+        if !defview.is_null() {
+            // make sure the wallpaper layer is BELOW us (otherwise it would hide us)
+            let mut c = GetWindow(progman, GW_CHILD);
+            while !c.is_null() {
+                if c != me && c != defview && class_of(c) == "WorkerW" {
+                    SetWindowPos(c, me, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+                }
+                c = GetWindow(c, GW_HWNDNEXT);
+            }
+        }
+        let ok = GetParent(me) == parent && IsWindowVisible(me) != 0;
+        if !ok {
+            // undo: back to a normal top-level window
+            SetParent(me, null_mut());
+            SetWindowLongPtrW(me, GWL_STYLE, old_style);
+            SetWindowLongPtrW(me, GWL_EXSTYLE, old_ex);
+            SetWindowPos(me, HWND_BOTTOM, x, y, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_FRAMECHANGED);
+            return Err(format!("not visible after attach ({layout})"));
+        }
+        Ok(format!("ok {layout} -> {}", children(progman)))
     }
 }
 

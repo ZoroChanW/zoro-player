@@ -81,7 +81,7 @@ const DEF = {
   wg_lyrics_auto: false, wg_lyrics_top: false, wg_lyrics_opacity: 96, wg_lyrics_scale: 1,
   wg_spectrum_auto: false, wg_spectrum_top: false, wg_spectrum_opacity: 96, wg_spectrum_scale: 1, wg_spectrum_style: 'bars',
   wg_wall_auto: false, wg_wall_opacity: 100, wg_wall_fontSize: 54, wg_wall_align: 'center', wg_wall_vpos: 'center', wg_wall_glow: 60,
-  wg_wall_monitor: 0, wg_wall_bg: 'wallpaper', wg_wall_bgDim: 35, wg_wall_bgBlur: 0, wg_wall_bgA: '#0b0b10', wg_wall_bgB: '#2a2a3c', wg_wall_bgAngle: 135,
+  wg_wall_monitor: 0, wg_wall_embed: true, wg_wall_bg: 'wallpaper', wg_wall_bgDim: 35, wg_wall_bgBlur: 0, wg_wall_bgA: '#0b0b10', wg_wall_bgB: '#2a2a3c', wg_wall_bgAngle: 135,
   wg_wall_layout: 'stack', wg_wall_lines: 1, wg_wall_ctxScale: 55, wg_wall_ctxOpacity: 50, wg_wall_ctxBlur: 0, wg_wall_weight: 800, wg_wall_font: 'sans', wg_wall_spacing: 135, wg_wall_pad: 7, wg_wall_upper: false,
   wg_wall_colorMode: 'white', wg_wall_color: '#ffffff', wg_wall_karaoke: false, wg_wall_shadow: 55, wg_wall_anim: 'rise',
   wg_wall_meta: 'bottom', wg_wall_showCover: false, wg_wall_coverSize: 90, wg_wall_progress: false, wg_wall_viz: 'off', wg_wall_hidePaused: false,
@@ -1265,7 +1265,7 @@ function updateWidgetBtn() {
 async function openWidget(kind) {
   try {
     const p = store.get('wpos_' + kind, null), sc = +wgOpt(kind, 'scale') || 1, [w, h] = WG_SIZE[kind];
-    await invoke('open_widget', { kind, x: p ? p.x : null, y: p ? p.y : null, w: Math.round(w * sc), h: Math.round(h * sc), onTop: !!wgOpt(kind, 'top'), monitor: kind === 'wall' ? (+S.wg_wall_monitor || 0) : null });
+    await invoke('open_widget', { kind, x: p ? p.x : null, y: p ? p.y : null, w: Math.round(w * sc), h: Math.round(h * sc), onTop: !!wgOpt(kind, 'top'), monitor: kind === 'wall' ? (+S.wg_wall_monitor || 0) : null, embed: kind === 'wall' ? S.wg_wall_embed !== false : null });
     st.widgets.add(kind);
   } catch (e) { console.error(e); toast(T('باز کردن ویجت ممکن نشد: {e}', { e })); }
   updateWidgetBtn();
@@ -1286,7 +1286,7 @@ function applyWallPreset(name) {
   saveSettings(); syncSettingsUI(); queueWidgetPush();
 }
 function widgetSettingChanged(k, v) {
-  if (k === 'wg_wall_monitor' && st.widgets.has('wall')) { closeWidget('wall').then(() => openWidget('wall')); return; }
+  if ((k === 'wg_wall_monitor' || k === 'wg_wall_embed') && st.widgets.has('wall')) { closeWidget('wall').then(() => openWidget('wall')); return; }
   const m = /^wg_([a-z]+)_([A-Za-z]+)$/.exec(k); if (!m) return;
   const [, kind, opt] = m;
   if (opt === 'top') invoke('set_widget_pin', { kind, onTop: !!v }).catch(() => {});
@@ -1594,7 +1594,7 @@ function bindUI() {
     st.widgets.add(k); updateWidgetBtn(); queueWidgetPush();
     setTimeout(() => emitTo('widget-' + k, 'zp-lyrics', wgLyrics).catch(() => {}), 120);
   });
-  listen('zp-wall-status', e => { st.wallEmbedded = !!(e.payload && e.payload.embedded); const el = $('#wallStatus'); if (el) { el.textContent = T(st.wallEmbedded ? 'روی لایهٔ دسکتاپ (پشت آیکون‌ها) قرار گرفت ✓' : 'نتونست روی لایهٔ دسکتاپ بشینه؛ به‌صورت شفاف و زیر پنجره‌ها نمایش داده می‌شه (پس‌زمینه‌ها فقط وقتی کار می‌کنن که روی دسکتاپ بنشینه)'); el.hidden = false; } });
+  listen('zp-wall-status', e => { st.wallEmbedded = !!(e.payload && e.payload.embedded); const el = $('#wallStatus'); if (el) { el.textContent = T(st.wallEmbedded ? 'روی لایهٔ دسکتاپ (پشت آیکون‌ها) قرار گرفت ✓' : 'نتونست روی لایهٔ دسکتاپ بشینه؛ به‌صورت شفاف و زیر پنجره‌ها نمایش داده می‌شه (پس‌زمینه‌ها فقط وقتی کار می‌کنن که روی دسکتاپ بنشینه)'); invoke('wall_info').then(i => { el.textContent += ' [' + i + ']'; }).catch(() => {}); el.hidden = false; } });
   listen('zp-widget-closed', e => { st.widgets.delete(e.payload); updateWidgetBtn(); });
   listen('zp-widget-moved', e => { const p = e.payload || {}; if (p.kind) store.set('wpos_' + p.kind, { x: p.x, y: p.y }); });
   listen('zp-widget-pin', e => { const p = e.payload || {}; if (!p.kind) return; S['wg_' + p.kind + '_top'] = !!p.onTop; saveSettings(); syncSettingsUI(); });

@@ -349,6 +349,14 @@ async fn widgets_open(app: AppHandle) -> Vec<String> {
 
 static WALL_EMBEDDED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
+static WALL_INFO: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+
+/// why the wallpaper widget did / did not attach to the desktop (for the settings status line)
+#[tauri::command]
+fn wall_info() -> String {
+    WALL_INFO.lock().map(|g| g.clone()).unwrap_or_default()
+}
+
 /// true when the wallpaper widget really lives on the desktop layer (behind the icons)
 #[tauri::command]
 fn wall_embedded() -> bool {
@@ -402,6 +410,7 @@ async fn open_widget(
     h: f64,
     on_top: bool,
     monitor: Option<usize>,
+    embed: Option<bool>,
 ) -> Result<bool, String> {
     let label = widget_label(&kind)?;
     if app.get_webview_window(&label).is_some() {
@@ -468,18 +477,27 @@ async fn open_widget(
         // Windows: move it onto the desktop layer (behind the icons); falls back to
         // "always on bottom" if Explorer does not cooperate.
         #[cfg(windows)]
-        if let Ok(h) = win.hwnd() {
-            let hw = h.0 as isize;
-            let (tx, rx) = std::sync::mpsc::channel();
-            let (a, b, c, d) = phys;
-            if app.run_on_main_thread(move || { let _ = tx.send(desk::attach(hw, a, b, c, d)); }).is_ok() {
-                if let Ok(ok) = rx.recv_timeout(std::time::Duration::from_secs(3)) {
-                    WALL_EMBEDDED.store(ok, std::sync::atomic::Ordering::Relaxed);
+        {
+            let mut info = String::from("embedding off");
+            if embed.unwrap_or(true) {
+                info = "no hwnd".into();
+                if let Ok(h) = win.hwnd() {
+                    let hw = h.0 as isize;
+                    let (tx, rx) = std::sync::mpsc::channel();
+                    let (a, b, c, d) = phys;
+                    info = "main thread busy".into();
+                    if app.run_on_main_thread(move || { let _ = tx.send(desk::attach(hw, a, b, c, d)); }).is_ok() {
+                        match rx.recv_timeout(std::time::Duration::from_secs(3)) {
+                            Ok(Ok(i)) => { WALL_EMBEDDED.store(true, std::sync::atomic::Ordering::Relaxed); info = i; }
+                            Ok(Err(e)) => info = e,
+                            Err(_) => info = "timeout".into(),
+                        }
+                    }
                 }
             }
+            if let Ok(mut g) = WALL_INFO.lock() { *g = info; }
         }
     }
-
     let handle = app.clone();
     let k = kind.clone();
     win.on_window_event(move |ev| {
@@ -537,7 +555,7 @@ async fn widgets_open() -> Vec<String> {
 
 #[cfg(not(desktop))]
 #[tauri::command]
-async fn open_widget(_kind: String, _x: Option<f64>, _y: Option<f64>, _w: f64, _h: f64, _on_top: bool, _monitor: Option<usize>) -> Result<bool, String> {
+async fn open_widget(_kind: String, _x: Option<f64>, _y: Option<f64>, _w: f64, _h: f64, _on_top: bool, _monitor: Option<usize>, _embed: Option<bool>) -> Result<bool, String> {
     Err("not available on mobile".into())
 }
 
@@ -972,6 +990,7 @@ pub fn run() {
             open_url,
             widgets_open,
             wall_embedded,
+            wall_info,
             desktop_wallpaper,
             list_monitors,
             open_widget,

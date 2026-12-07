@@ -6,6 +6,7 @@
 'use strict';
 const norm = s => String(s).replace(/[‌‏‎]/g, '').replace(/\s+/g, ' ').trim();
 const EN_RAW = {
+  'نشستن روی لایهٔ دسکتاپ (پشت آیکون‌ها)؛ اگه چیزی نمایش داده نشد خاموشش کن': 'Sit on the desktop layer (behind icons); turn off if nothing shows',
   'حالت‌های آماده': 'Presets',
   'مانیتور': 'Monitor',
   'نوع': 'Type',
