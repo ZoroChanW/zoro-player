@@ -11,7 +11,12 @@ const N = window.ZoroNative;
 /* Android: until the setup is finished (or not needed) the native side does not pop up the permission dialogs itself */
 const setupDone = () => { try { if (N && N.setSetupDone) N.setSetupDone(); } catch (_) {} };
 let auto = false;
-if (!store.get('onboarded', false)) {
+const nativeFresh = (N && N.isFreshSetup) ? (() => { try { return !!N.isFreshSetup(); } catch (_) { return null; } })() : null;
+if (nativeFresh !== null) {
+  /* Android: the native side knows whether this is a brand-new install (immune to restored backups / old web data) */
+  if (nativeFresh) { auto = true; window.__zpOnboarding = true; }
+  else { store.set('onboarded', true); setupDone(); }
+} else if (!store.get('onboarded', false)) {
   if (Z.folders.length || Z.files.length) { store.set('onboarded', true); setupDone(); }   // upgrading user: nothing to set up
   else { auto = true; window.__zpOnboarding = true; }                                       // keeps the Android auto-scan quiet until the user chooses
 } else setupDone();

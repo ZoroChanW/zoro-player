@@ -12,6 +12,20 @@ import android.provider.Settings
 import android.util.Base64
 import android.webkit.JavascriptInterface
 
+/** First-run state. Kept in noBackupFilesDir so a restored cloud backup can never fake "already set up". */
+object Setup {
+    private fun flag(c: Context) = java.io.File(c.noBackupFilesDir, "setup_done")
+    /** true = freshly installed (not updated) and the setup has not been finished yet */
+    fun fresh(c: Context): Boolean {
+        if (flag(c).exists()) return false
+        return try {
+            val pi = c.packageManager.getPackageInfo(c.packageName, 0)
+            pi.lastUpdateTime - pi.firstInstallTime < 120_000
+        } catch (_: Exception) { false }
+    }
+    fun done(c: Context) { try { flag(c).writeText("1") } catch (_: Exception) {} }
+}
+
 /** Exposed to the web UI as `window.ZoroNative`. */
 class ZoroBridge(private val ctx: Context) {
     @JavascriptInterface
@@ -113,7 +127,11 @@ class ZoroBridge(private val ctx: Context) {
 
     /** The first-run setup is finished (or not needed): from now on the app asks for permissions itself at start-up. */
     @JavascriptInterface
-    fun setSetupDone() { ctx.getSharedPreferences("zoro_app", Context.MODE_PRIVATE).edit().putBoolean("setupDone", true).apply() }
+    fun setSetupDone() { Setup.done(ctx) }
+
+    /** true on a fresh install whose first-run setup has not been finished yet */
+    @JavascriptInterface
+    fun isFreshSetup(): Boolean = Setup.fresh(ctx)
 
     @JavascriptInterface
     fun setLyrics(path: String, json: String) { NativeLyrics.set(ctx, path, json) }

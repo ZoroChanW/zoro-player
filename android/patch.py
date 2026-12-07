@@ -25,6 +25,13 @@ if 'MediaService' not in s:
     s = s.replace('</application>', '        <service android:name=".MediaService" android:exported="false" android:foregroundServiceType="mediaPlayback" />\n    </application>', 1)
 if 'READ_MEDIA_AUDIO' not in s:
     s = re.sub(r'(<manifest[^>]*>\n)', lambda m: m.group(1) + perms, s, count=1)
+# no cloud backup/restore of app data: a re-install must start clean (otherwise the old settings and the
+# "setup done" flag come back and the first-run setup never shows)
+if 'allowBackup' in s:
+    s = re.sub(r'android:allowBackup="[^"]*"', 'android:allowBackup="false"', s)
+else:
+    s = s.replace('<application', '<application android:allowBackup="false"', 1)
+s = re.sub(r'\s+android:(fullBackupContent|dataExtractionRules)="[^"]*"', '', s)
 mf.write_text(s)
 
 # 2) MainActivity: ask for audio permission at start
@@ -53,8 +60,7 @@ class MainActivity : TauriActivity() {{
     if (Build.VERSION.SDK_INT >= 33) perms.add(Manifest.permission.POST_NOTIFICATIONS)
     val need = perms.filter {{ checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }}
     // fresh install: the first-run setup explains and asks for these itself (ZoroNative.requestAudioPermission)
-    val setupDone = getSharedPreferences("zoro_app", MODE_PRIVATE).getBoolean("setupDone", false)
-    if (setupDone && need.isNotEmpty()) requestPermissions(need.toTypedArray(), 1)
+    if (!Setup.fresh(this) && need.isNotEmpty()) requestPermissions(need.toTypedArray(), 1)
   }}
 
   override fun onStart() {{ super.onStart(); Diag.log("activity onStart") }}
