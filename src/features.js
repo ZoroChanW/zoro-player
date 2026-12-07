@@ -100,6 +100,36 @@ async function deletePlaylistDialog(id) {
   if (ok) { deletePlaylist(id); toast(T('پلی‌لیست حذف شد')); }
 }
 
+/* ═════════════════════════ M3U import / export ═════════════════════════ */
+const safeName = n => String(n || 'playlist').replace(/[\\/:*?"<>|]+/g, '_').trim().slice(0, 80) || 'playlist';
+async function exportM3U(id) {
+  const p = plById(id); if (!p) return;
+  const { idx } = plIdx(id);
+  if (!idx.length) { toast(T('این پلی‌لیست آهنگی نداره')); return; }
+  const out = ['#EXTM3U', '#PLAYLIST:' + plName(p)];
+  idx.forEach(i => { const t = st.lib[i]; out.push(`#EXTINF:${Math.round(t.duration || 0)},${t.artist ? t.artist + ' - ' : ''}${t.title || baseName(t.path)}`, t.path); });
+  await Z.io.saveText(safeName(plName(p)) + '.m3u8', out.join('\r\n') + '\r\n', 'audio/x-mpegurl');
+}
+async function importM3U() {
+  const f = await Z.io.pickText('.m3u,.m3u8,audio/x-mpegurl,application/vnd.apple.mpegurl,text/plain'); if (!f) return;
+  const lines = f.text.replace(/^\uFEFF/, '').split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#'));
+  if (!lines.length) { toast(T('فایل M3U خالیه')); return; }
+  const norm = x => x.replace(/\\/g, '/').toLowerCase();
+  const byFull = new Map(), byName = new Map();
+  st.lib.forEach(t => { byFull.set(norm(t.path), t.path); const b = norm(baseName(t.path)); if (!byName.has(b)) byName.set(b, t.path); });
+  const paths = []; let miss = 0;
+  lines.forEach(l => {
+    let q = l; if (/^file:\/\//i.test(q)) { try { q = decodeURIComponent(q.replace(/^file:\/+/i, '')); } catch (_) {} }
+    const hit = byFull.get(norm(q)) || byName.get(norm(baseName(q)));
+    if (hit) paths.push(hit); else miss++;
+  });
+  if (!paths.length) { toast(T('هیچ‌کدوم از آهنگ‌های این فایل تو کتابخونه پیدا نشد')); return; }
+  const name = f.name.replace(/\.(m3u8?|txt)$/i, '') || T('پلی‌لیست واردشده');
+  createPlaylist(name, paths);
+  toast(miss ? T('«{name}» ساخته شد: {n} آهنگ ({m} تا پیدا نشد)', { name, n: paths.length, m: miss }) : T('«{name}» ساخته شد: {n} آهنگ', { name, n: paths.length }));
+}
+on($('#lvImportM3U'), 'click', importM3U);
+
 /* smart playlists: rule editor */
 async function smartDialog(existing, tpl) {
   const Sm = Z.smart;
@@ -562,6 +592,7 @@ function plMenu(id) {
     { label: T('پخش'), act: () => playPlaylist(id, false), disabled: !idx.length },
     { label: T('پخش تصادفی'), act: () => playPlaylist(id, true), disabled: !idx.length },
     { label: T('باز کردن در کتابخانه'), act: () => openPlaylistInLib(id) },
+    { label: T('خروجی M3U…'), act: () => exportM3U(id), disabled: !idx.length },
     { sep: true },
     { label: T('ساخت پلی‌لیست هوشمند از روی این…'), act: () => smartFrom(p) },
   ];
@@ -571,6 +602,7 @@ function plMenu(id) {
     { label: T('باز کردن در کتابخانه'), act: () => openPlaylistInLib(id) },
     { sep: true },
     ...(p.smart ? [{ label: T('ویرایش شرط‌ها…'), act: () => smartDialog(p) }] : []),
+    { label: T('خروجی M3U…'), act: () => exportM3U(id), disabled: !idx.length },
     { label: T('تغییر نام…'), act: () => renamePlaylistDialog(id) },
     { label: T('تغییر عکس…'), act: () => setPlaylistImage(id) },
     ...(p.cover ? [{ label: T('حذف عکس'), act: () => clearPlaylistImage(id) }] : []),

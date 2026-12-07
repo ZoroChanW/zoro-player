@@ -736,6 +736,7 @@ async function togglePlay() {
 function seekRatio(r) { const d = curDur(); if (d) { audio.currentTime = clamp(r, 0, 1) * d; updateSeek(true); } }
 
 function handleEnded() {
+  if (window.ZP && ZP.sleep && ZP.sleep.consumeEnd && ZP.sleep.consumeEnd()) return;
   if (st.repeat === 'one') { audio.currentTime = 0; audio.play().catch(() => {}); return; }
   const n = nextIndex(true);
   if (n >= 0) playIndex(n);

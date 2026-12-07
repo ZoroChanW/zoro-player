@@ -817,3 +817,4 @@ html.android .desk-only { display: none !important; }
 .wg-grp[open] > summary::before { content: '▾ '; }
 .wg-grp > summary::-webkit-details-marker { display: none; }
 [data-show-if][hidden] { display: none !important; }
+.chip-row { display: flex; gap: 8px; flex-wrap: wrap; }

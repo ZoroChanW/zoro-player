@@ -96,6 +96,25 @@ async fn pick_files(app: AppHandle) -> Vec<String> {
         .unwrap_or_default()
 }
 
+/// Backup / export: asks where to save a small text file and writes it. Returns the chosen path (None = cancelled).
+#[cfg(desktop)]
+#[tauri::command]
+async fn save_text_file(app: AppHandle, name: String, text: String) -> Result<Option<String>, String> {
+    let ext = Path::new(&name).extension().and_then(|e| e.to_str()).unwrap_or("txt").to_string();
+    let Some(fp) = app.dialog().file().set_file_name(&name).add_filter("File", &[ext.as_str()]).blocking_save_file() else {
+        return Ok(None);
+    };
+    let path = fp.into_path().map_err(|e| e.to_string())?;
+    std::fs::write(&path, text.as_bytes()).map_err(|e| e.to_string())?;
+    Ok(Some(path.to_string_lossy().to_string()))
+}
+
+#[cfg(not(desktop))]
+#[tauri::command]
+async fn save_text_file(_name: String, _text: String) -> Result<Option<String>, String> {
+    Err("use the native bridge".into())
+}
+
 #[derive(Serialize)]
 struct PathKind {
     path: String,
@@ -990,6 +1009,7 @@ pub fn run() {
             open_url,
             widgets_open,
             wall_embedded,
+            save_text_file,
             wall_info,
             desktop_wallpaper,
             list_monitors,

@@ -11,7 +11,7 @@ const DAY = 864e5;
 let data = store.get('stats', {});
 if (!data || typeof data !== 'object' || Array.isArray(data)) data = {};
 let saveT = 0;
-const flush = () => { clearTimeout(saveT); store.set('stats', data); };
+const flush = () => { clearTimeout(saveT); if (window.__zpNoFlush) return; store.set('stats', data); };
 const save = () => { clearTimeout(saveT); saveT = setTimeout(flush, 500); };
 window.addEventListener('beforeunload', flush);
 let evT = 0;

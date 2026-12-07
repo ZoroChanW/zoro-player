@@ -1,5 +1,6 @@
 package com.zoro.player
 
+import android.content.ContentValues
 import android.content.Context
 import android.Manifest
 import android.content.Intent
@@ -8,6 +9,7 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.provider.MediaStore
 import android.provider.Settings
 import android.util.Base64
 import android.webkit.JavascriptInterface
@@ -64,6 +66,27 @@ class ZoroBridge(private val ctx: Context) {
     fun openUrl(url: String) {
         if (!url.startsWith("https://github.com/ZoroChanW/zoro-player")) return
         try { ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+    }
+
+    /** Saves a small text file (backup / playlist) into the public Downloads folder; returns a readable location or "" on failure. */
+    @JavascriptInterface
+    fun saveText(name: String, mime: String, content: String): String {
+        return try {
+            if (Build.VERSION.SDK_INT >= 29) {
+                val v = ContentValues().apply {
+                    put(MediaStore.Downloads.DISPLAY_NAME, name)
+                    put(MediaStore.Downloads.MIME_TYPE, mime)
+                    put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                }
+                val uri = ctx.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v) ?: return ""
+                ctx.contentResolver.openOutputStream(uri)?.use { it.write(content.toByteArray(Charsets.UTF_8)) }
+                "Download/" + name
+            } else {
+                val f = java.io.File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), name)
+                f.writeText(content)
+                f.path
+            }
+        } catch (e: Exception) { Diag.log("saveText failed: " + e); "" }
     }
 
     @JavascriptInterface

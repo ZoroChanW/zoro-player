@@ -355,6 +355,19 @@
             </details>
           </section>
 
+          <section data-tab="general">
+            <h3>پشتیبان‌گیری</h3>
+            <div class="field"><span>تنظیمات (ظاهر، پخش، اکولایزر، ویجت‌ها…)</span><div class="chip-row"><button class="btn" data-backup="save:settings">ذخیرهٔ فایل پشتیبان</button><button class="btn" data-backup="restore:settings">بازیابی از فایل</button></div></div>
+            <div class="field"><span>پلی‌لیست‌ها، علاقه‌مندی‌ها، امتیازها و آمار پخش</span><div class="chip-row"><button class="btn" data-backup="save:playlists">ذخیرهٔ فایل پشتیبان</button><button class="btn" data-backup="restore:playlists">بازیابی از فایل</button></div></div>
+            <p class="hint">بازیابی پلی‌لیست‌ها با موارد فعلی ادغام می‌شه (چیزی پاک نمی‌شه). مسیر آهنگ‌ها تو پلی‌لیست‌ها ذخیره می‌شه، پس بین دو دستگاه فقط وقتی کار می‌کنه که مسیر فایل‌ها یکی باشه.</p>
+          </section>
+
+          <section data-tab="play">
+            <h3>تایمر خواب</h3>
+            <div class="field"><span>پخش رو خودکار متوقف کن</span><div class="seg"><button data-sleep="0">خاموش</button><button data-sleep="15">۱۵ دقیقه</button><button data-sleep="30">۳۰ دقیقه</button><button data-sleep="45">۴۵</button><button data-sleep="60">۶۰</button><button data-sleep="90">۹۰</button><button data-sleep="end">آخر آهنگ</button></div></div>
+            <p class="hint" id="sleepStatus"></p>
+          </section>
+
           <section data-tab="play">
             <h3>پخش</h3>
             <label class="switch"><input type="checkbox" data-set="gapless"><i></i><span>پخش بدون وقفه بین آهنگ‌ها (Gapless)</span></label>
@@ -542,6 +555,7 @@
           <div class="lv-tools">
             <button class="btn primary" id="lvNewPl">+ پلی‌لیست جدید</button>
             <button class="btn" id="lvNewSmart">+ پلی‌لیست هوشمند</button>
+            <button class="btn" id="lvImportM3U">ورود از M3U</button>
             <span id="lvPlInfo" class="lv-info"></span>
           </div>
           <div data-no-i18n id="lvPlScroll" class="lv-scroll grid"></div>
@@ -646,5 +660,6 @@
   <script src="native-media.js"></script>
 <script src="spotify.js"></script>
 <script src="onboarding.js"></script>
+<script src="backup.js"></script>
 </body>
 </html>
