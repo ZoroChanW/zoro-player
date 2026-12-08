@@ -368,6 +368,8 @@ async fn widgets_open(app: AppHandle) -> Vec<String> {
 
 static WALL_EMBEDDED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
+#[cfg(windows)]
+static WALL_GEN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 static WALL_INFO: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
 
 /// why the wallpaper widget did / did not attach to the desktop (for the settings status line)
@@ -530,8 +532,10 @@ async fn open_widget(
                 // keep it attached: if Explorer rebuilds the desktop layers, hook up again
                 let app2 = app.clone();
                 let label2 = label.clone();
+                let wgen = WALL_GEN.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
                 std::thread::spawn(move || loop {
                     std::thread::sleep(std::time::Duration::from_secs(4));
+                    if WALL_GEN.load(std::sync::atomic::Ordering::Relaxed) != wgen { break; }
                     let Some(win) = app2.get_webview_window(&label2) else { break };
                     let Ok(h) = win.hwnd() else { break };
                     let hw = h.0 as isize;

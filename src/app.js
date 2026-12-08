@@ -446,15 +446,36 @@ function getVisible() {
   if (q) idx = idx.filter(i => { const t = st.lib[i]; return (t.title + ' ' + t.artist + ' ' + t.album).toLowerCase().includes(q); });
   return sortIdx(idx, st.sort);
 }
+/* The track list is windowed: only the rows near the viewport exist in the DOM (a library of
+   thousands of tracks used to create tens of thousands of nodes). Rows are single-line, so one
+   measured height lets two spacers stand in for everything that is not rendered. */
+const LIST_BUF = 24;
+let listRowH = 0, listVis = [], listRa = 0, listRb = 0, listPaint = 0;
+function listRowHTML(i, n) {
+  const t = st.lib[i];
+  return `<div class="row${i === st.cur ? ' on' : ''}" data-i="${i}"><div class="idx"><span class="n">${String(n + 1).padStart(3, '0')}</span><span class="mk">&gt;</span></div><div class="meta"><div class="t">${esc(t.title)}</div><div class="a">${esc(t.artist || baseName(t.path))}</div></div><div class="d">${t.duration ? fmt(t.duration) : ''}</div></div>`;
+}
+function paintWindow(force) {
+  const list = $('#list'), total = listVis.length;
+  if (!total) { if (list.innerHTML) list.innerHTML = ''; listRa = listRb = 0; return; }
+  const H = listRowH || 28, top = list.scrollTop, vh = list.clientHeight || 800;
+  const vs = Math.floor(top / H), ve = Math.ceil((top + vh) / H);
+  if (!force && listRb > listRa && (listRa === 0 || vs >= listRa + 6) && (listRb >= total || ve <= listRb - 6)) return;
+  const a = Math.max(0, vs - LIST_BUF), b = Math.min(total, ve + LIST_BUF);
+  let html = `<div class="sp" style="height:${a * H}px"></div>`;
+  for (let n = a; n < b; n++) html += listRowHTML(listVis[n], n);
+  html += `<div class="sp" style="height:${(total - b) * H}px"></div>`;
+  list.innerHTML = html; listRa = a; listRb = b;
+  if (force) {                                    // keep the spacers honest: use the real row height
+    const r = list.querySelector('.row');
+    if (r) { const h = r.getBoundingClientRect().height; if (h > 8 && Math.abs(h - listRowH) > .4) { listRowH = h; paintWindow(true); } }
+  }
+}
 function renderList() {
   const list = $('#list');
   const vis = getVisible();
-  let html = '';
-  vis.forEach((i, n) => {
-    const t = st.lib[i];
-    html += `<div class="row${i === st.cur ? ' on' : ''}" data-i="${i}"><div class="idx"><span class="n">${String(n + 1).padStart(3, '0')}</span><span class="mk">&gt;</span></div><div class="meta"><div class="t">${esc(t.title)}</div><div class="a">${esc(t.artist || baseName(t.path))}</div></div><div class="d">${t.duration ? fmt(t.duration) : ''}</div></div>`;
-  });
-  list.innerHTML = html;
+  listVis = vis;
+  paintWindow(true);
   $('#empty').hidden = st.lib.length > 0 || scanning;
   $('#cntTracks').textContent = st.lib.length ? fa(st.lib.length) : '';
   $('#cntFolders').textContent = folders.length + files.length ? fa(folders.length + (files.length ? 1 : 0)) : '';
@@ -464,10 +485,20 @@ function renderList() {
   else chip.hidden = true;
 }
 function updateActiveRow(scroll) {
+  const list = $('#list');
   $$('#list .row.on').forEach(r => r.classList.remove('on'));
-  const row = $(`#list .row[data-i="${st.cur}"]`);
+  let row = $(`#list .row[data-i="${st.cur}"]`);
+  if (!row && scroll && listRowH) {          // current track is outside the rendered window: jump there
+    const n = listVis.indexOf(st.cur);
+    if (n >= 0) { list.scrollTop = Math.max(0, n * listRowH - list.clientHeight / 2 + listRowH / 2); paintWindow(true); row = $(`#list .row[data-i="${st.cur}"]`); scroll = false; }
+  }
   if (row) { row.classList.add('on'); if (scroll) row.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
 }
+(() => {
+  const l = $('#list'); if (!l) return;
+  l.addEventListener('scroll', () => { if (listPaint) return; listPaint = requestAnimationFrame(() => { listPaint = 0; paintWindow(false); }); }, { passive: true });
+  if (window.ResizeObserver) new ResizeObserver(() => paintWindow(false)).observe(l);
+})();
 /* immediate sub-folders of a root that hold tracks (deeper levels are counted in their top-level sub-folder) */
 function subFoldersOf(root) {
   const rs = root.split(/[\\/]+/).filter(Boolean).length, sep = root.includes('\\') ? '\\' : '/';
@@ -1045,13 +1076,15 @@ function updateMediaSession(t) {
 /* seek bar, volume etc. */
 const seekEl = $('#seek'), tCur = $('#tCur'), tDur = $('#tDur');
 function paintRange(el) { el.style.setProperty('--p', ((el.value - el.min) / (el.max - el.min) * 100) + '%'); }
+let lastCur = '', lastDur = '';
 function updateSeek(force) {
   if (st.seeking && !force) return;
   const dur = curDur(), c = audio.currentTime || 0;
   const v = dur ? Math.round(clamp(c / dur, 0, 1) * 1000) : 0;
   if (+seekEl.value !== v) { seekEl.value = v; paintRange(seekEl); }
-  tCur.textContent = fmt(c);
-  tDur.textContent = fmt(dur);
+  const a = fmt(c), b = fmt(dur);          // only touch the DOM when the shown text changes (this runs every frame)
+  if (a !== lastCur) { lastCur = a; tCur.textContent = a; }
+  if (b !== lastDur) { lastDur = b; tDur.textContent = b; }
 }
 function setPlaying(p) {
   document.body.classList.toggle('playing', p);
@@ -1197,6 +1230,8 @@ function drawCircle() {
     vx.stroke();
   }
 }
+let lastBeat = '';
+const coverBeatEl = $('#coverBeat');
 function loop() {
   raf = 0;
   const playing = !audio.paused && !audio.ended;
@@ -1213,7 +1248,8 @@ function loop() {
     case 'circle': drawCircle(); break;
     default: break;
   }
-  $('#coverBeat').style.transform = `scale(${(1 + beat * .05).toFixed(4)})`;
+  const bs = (1 + beat * .05).toFixed(3);
+  if (bs !== lastBeat) { lastBeat = bs; coverBeatEl.style.transform = `scale(${bs})`; }
   if (playing) updateSeek();
   if (st.widgets.size && frameNo % 2 === 0) {
     const n = S.vizBars, band = [];
@@ -1453,7 +1489,7 @@ function bindUI() {
   };
 
   // seek
-  seekEl.addEventListener('input', () => { st.seeking = true; paintRange(seekEl); tCur.textContent = fmt(seekEl.value / 1000 * curDur()); });
+  seekEl.addEventListener('input', () => { st.seeking = true; paintRange(seekEl); lastCur = ''; tCur.textContent = fmt(seekEl.value / 1000 * curDur()); });
   seekEl.addEventListener('change', () => { audio.currentTime = seekEl.value / 1000 * curDur(); st.seeking = false; });
 
   // library

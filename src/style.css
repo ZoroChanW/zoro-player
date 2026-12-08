@@ -818,3 +818,4 @@ html.android .desk-only { display: none !important; }
 .wg-grp > summary::-webkit-details-marker { display: none; }
 [data-show-if][hidden] { display: none !important; }
 .chip-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.list > .sp { pointer-events: none; }
