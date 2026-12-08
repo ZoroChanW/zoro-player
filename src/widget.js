@@ -318,6 +318,16 @@ requestAnimationFrame(draw);
 if (KIND === 'wall') {
   const chk = async () => { try { embedded = await invoke('wall_embedded'); } catch (_) { embedded = false; } applyWall(); emit('zp-wall-status', { embedded }); };
   chk(); setTimeout(chk, 1500);
+  /* pick up a changed desktop wallpaper */
+  let stamp = null;
+  setInterval(async () => {
+    if (!embedded || (opts.bg || 'wallpaper') !== 'wallpaper') return;
+    try {
+      const n = await invoke('wallpaper_stamp');
+      if (stamp !== null && n && n !== stamp) { if (wpUrl) URL.revokeObjectURL(wpUrl); wpUrl = ''; wpTried = false; loadWallpaper(); }
+      if (n) stamp = n;
+    } catch (_) {}
+  }, 15000);
   addEventListener('resize', () => { scBuilt = null; lyIdx = -2; showLyrics(true); });
 }
 emit('zp-widget-ready', { kind: KIND });

@@ -1271,7 +1271,8 @@ async function openWidget(kind) {
   } catch (e) { console.error(e); toast(T('باز کردن ویجت ممکن نشد: {e}', { e })); }
   updateWidgetBtn();
 }
-async function closeWidget(kind) { try { await invoke('close_widget', { kind }); } catch (e) { console.error(e); } st.widgets.delete(kind); updateWidgetBtn(); }
+const wgClosing = new Set(), wgReopen = [];
+async function closeWidget(kind) { wgClosing.add(kind); setTimeout(() => wgClosing.delete(kind), 2000); try { await invoke('close_widget', { kind }); } catch (e) { console.error(e); } st.widgets.delete(kind); updateWidgetBtn(); }
 const toggleWidget = kind => (st.widgets.has(kind) ? closeWidget(kind) : openWidget(kind));
 const WALL_PRESETS = {
   neon: { bg: 'aurora', bgDim: 25, layout: 'stack', lines: 1, fontSize: 64, weight: 800, colorMode: 'gradient', glow: 85, ctxScale: 45, ctxOpacity: 40, ctxBlur: 1, anim: 'zoom', align: 'center', vpos: 'center', meta: 'bottom', showCover: true, viz: 'mirror', karaoke: false, upper: false, font: 'sans' },
@@ -1596,7 +1597,14 @@ function bindUI() {
     setTimeout(() => emitTo('widget-' + k, 'zp-lyrics', wgLyrics).catch(() => {}), 120);
   });
   listen('zp-wall-status', e => { st.wallEmbedded = !!(e.payload && e.payload.embedded); const el = $('#wallStatus'); if (el) { el.textContent = T(st.wallEmbedded ? 'روی لایهٔ دسکتاپ (پشت آیکون‌ها) قرار گرفت ✓' : 'نتونست روی لایهٔ دسکتاپ بشینه؛ به‌صورت شفاف و زیر پنجره‌ها نمایش داده می‌شه (پس‌زمینه‌ها فقط وقتی کار می‌کنن که روی دسکتاپ بنشینه)'); invoke('wall_info').then(i => { el.textContent += ' [' + i + ']'; }).catch(() => {}); el.hidden = false; } });
-  listen('zp-widget-closed', e => { st.widgets.delete(e.payload); updateWidgetBtn(); });
+  listen('zp-widget-closed', e => {
+    st.widgets.delete(e.payload); updateWidgetBtn();
+    /* the wallpaper widget disappeared on its own (Explorer restarted and took the desktop layer with it): bring it back */
+    if (e.payload === 'wall' && !wgClosing.has('wall')) {
+      const now = Date.now(); while (wgReopen.length && now - wgReopen[0] > 60000) wgReopen.shift();
+      if (wgReopen.length < 3) { wgReopen.push(now); setTimeout(() => { if (!st.widgets.has('wall')) openWidget('wall'); }, 3500); }
+    }
+  });
   listen('zp-widget-moved', e => { const p = e.payload || {}; if (p.kind) store.set('wpos_' + p.kind, { x: p.x, y: p.y }); });
   listen('zp-widget-pin', e => { const p = e.payload || {}; if (!p.kind) return; S['wg_' + p.kind + '_top'] = !!p.onTop; saveSettings(); syncSettingsUI(); });
   document.addEventListener('zp:lyricsdata', e => { wgLyrics = e.detail || { path: '', lines: [] }; emitWidgets('zp-lyrics', () => wgLyrics, ['lyrics', 'wall']); });

@@ -105,6 +105,28 @@ pub fn attach(hwnd: isize, x: i32, y: i32, w: i32, h: i32) -> Result<String, Str
     }
 }
 
+/// Is `hwnd` still a visible child of a live desktop window?
+pub fn is_attached(hwnd: isize) -> bool {
+    unsafe {
+        let me = hwnd as HWND;
+        let p = GetParent(me);
+        !p.is_null() && IsWindow(p) != 0 && IsWindowVisible(me) != 0
+    }
+}
+
+/// Changes whenever the user picks another wallpaper (path + size + modified time).
+pub fn wallpaper_stamp() -> String {
+    match wallpaper_path() {
+        Some(p) => {
+            let m = std::fs::metadata(&p).ok();
+            let len = m.as_ref().map(|m| m.len()).unwrap_or(0);
+            let t = m.and_then(|m| m.modified().ok()).and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_secs()).unwrap_or(0);
+            format!("{p}|{len}|{t}")
+        }
+        None => String::new(),
+    }
+}
+
 /// Path of the current desktop wallpaper picture (falls back to Windows' cached copy).
 pub fn wallpaper_path() -> Option<String> {
     unsafe {

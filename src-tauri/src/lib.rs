@@ -398,6 +398,17 @@ fn desktop_wallpaper() -> Result<tauri::ipc::Response, String> {
     Err("not available".into())
 }
 
+/// Cheap check used by the wallpaper widget to notice a changed desktop wallpaper.
+#[tauri::command]
+fn wallpaper_stamp() -> String {
+    #[cfg(windows)]
+    {
+        return desk::wallpaper_stamp();
+    }
+    #[cfg(not(windows))]
+    String::new()
+}
+
 /// Names + sizes of the connected monitors, for the monitor picker.
 #[tauri::command]
 fn list_monitors(app: AppHandle) -> Vec<String> {
@@ -515,6 +526,36 @@ async fn open_widget(
                 }
             }
             if let Ok(mut g) = WALL_INFO.lock() { *g = info; }
+            if WALL_EMBEDDED.load(std::sync::atomic::Ordering::Relaxed) {
+                // keep it attached: if Explorer rebuilds the desktop layers, hook up again
+                let app2 = app.clone();
+                let label2 = label.clone();
+                std::thread::spawn(move || loop {
+                    std::thread::sleep(std::time::Duration::from_secs(4));
+                    let Some(win) = app2.get_webview_window(&label2) else { break };
+                    let Ok(h) = win.hwnd() else { break };
+                    let hw = h.0 as isize;
+                    let (tx, rx) = std::sync::mpsc::channel();
+                    let a2 = app2.clone();
+                    let lb = label2.clone();
+                    let _ = a2.run_on_main_thread(move || {
+                        if !desk::is_attached(hw) {
+                            let _ = tx.send(true);
+                        } else {
+                            let _ = tx.send(false);
+                        }
+                        let _ = lb;
+                    });
+                    if let Ok(true) = rx.recv_timeout(std::time::Duration::from_secs(2)) {
+                        let (tx2, rx2) = std::sync::mpsc::channel();
+                        let (a, b, c, d) = phys;
+                        let _ = app2.run_on_main_thread(move || { let _ = tx2.send(desk::attach(hw, a, b, c, d)); });
+                        if let Ok(Ok(i)) = rx2.recv_timeout(std::time::Duration::from_secs(3)) {
+                            if let Ok(mut g) = WALL_INFO.lock() { *g = format!("{i} (re-attached)"); }
+                        }
+                    }
+                });
+            }
         }
     }
     let handle = app.clone();
@@ -1009,6 +1050,7 @@ pub fn run() {
             open_url,
             widgets_open,
             wall_embedded,
+            wallpaper_stamp,
             save_text_file,
             wall_info,
             desktop_wallpaper,
