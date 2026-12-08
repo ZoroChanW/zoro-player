@@ -105,12 +105,46 @@ pub fn attach(hwnd: isize, x: i32, y: i32, w: i32, h: i32) -> Result<String, Str
     }
 }
 
-/// Is `hwnd` still a visible child of a live desktop window?
+/// Where our window should live right now: (parent, insert-after, parent_is_progman). No side effects.
+unsafe fn layer() -> Option<(HWND, HWND, bool)> {
+    let pm = wide("Progman");
+    let progman = FindWindowW(pm.as_ptr(), null());
+    if progman.is_null() {
+        return None;
+    }
+    let defview = child_of(progman, null_mut(), "SHELLDLL_DefView");
+    if !defview.is_null() {
+        return Some((progman, defview, true));
+    }
+    let mut ww: HWND = null_mut();
+    EnumWindows(Some(enum_cb), &mut ww as *mut HWND as LPARAM);
+    if ww.is_null() { None } else { Some((ww, HWND_TOP, false)) }
+}
+
+/// Is `hwnd` still a visible child of the CURRENT desktop layer, with the wallpaper layer below it?
+/// (Changing the wallpaper makes Explorer rebuild these windows; then we must hook up again.)
 pub fn is_attached(hwnd: isize) -> bool {
     unsafe {
         let me = hwnd as HWND;
         let p = GetParent(me);
-        !p.is_null() && IsWindow(p) != 0 && IsWindowVisible(me) != 0
+        if p.is_null() || IsWindow(p) == 0 || IsWindowVisible(me) == 0 {
+            return false;
+        }
+        let Some((parent, _, prog)) = layer() else { return false };
+        if parent != p {
+            return false;
+        }
+        if prog {
+            // any WorkerW above us in the z-order would hide us
+            let mut c = GetWindow(p, GW_CHILD);
+            while !c.is_null() && c != me {
+                if class_of(c) == "WorkerW" {
+                    return false;
+                }
+                c = GetWindow(c, GW_HWNDNEXT);
+            }
+        }
+        true
     }
 }
 

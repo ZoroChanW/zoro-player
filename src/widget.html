@@ -108,7 +108,7 @@
   .wall.cg .wl.c, .wall.cg .sl.cur { background: linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .wall.cr .wl.c, .wall.cr .sl.cur { background: linear-gradient(90deg, #ff5f6d, #ffc371, #7dff7a, #4de1ff, #b06bff, #ff5f6d); background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: wrain 9s linear infinite; }
   @keyframes wrain { to { background-position: 300% 0; } }
-  .wall.kar .wl.c, .wall.kar .sl.cur { background: linear-gradient(var(--kd), var(--lc) calc(var(--kp) * 1%), rgba(255,255,255,.3) calc(var(--kp) * 1%)); -webkit-background-clip: text; background-clip: text; color: transparent; animation: none; }
+  .wall .kw { background: linear-gradient(var(--kd), var(--lc) calc(var(--wp, 0) * 1%), rgba(255,255,255,.3) calc(var(--wp, 0) * 1%)); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .wall .wl.x { font-size: calc(var(--wfs) * var(--ctx)); color: rgba(255,255,255,var(--co)); filter: blur(var(--cb)) drop-shadow(0 2px calc(var(--sh) * .1px) rgba(0,0,0,calc(var(--sh) / 100))); }
   .wall .wl.d2 { opacity: .7; font-size: calc(var(--wfs) * var(--ctx) * .88); } .wall .wl.d3 { opacity: .45; font-size: calc(var(--wfs) * var(--ctx) * .78); }
   .wall.l1 .d2, .wall.l1 .d3, .wall.l2 .d3, .wall.single .x { display: none; }

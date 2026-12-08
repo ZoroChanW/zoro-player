@@ -119,6 +119,14 @@ for sub in ('drawable', 'layout', 'xml'):
     d.mkdir(parents=True, exist_ok=True)
     for f in pathlib.Path('android/res/' + sub).glob('*.xml'):
         shutil.copy(f, d / f.name)
+# launcher icon (legacy, round and adaptive foreground) + black adaptive background
+for sub in [d.name for d in pathlib.Path('android/res').glob('mipmap-*')]:
+    d = root / 'res' / sub
+    d.mkdir(parents=True, exist_ok=True)
+    for f in pathlib.Path('android/res/' + sub).glob('*.png'):
+        shutil.copy(f, d / f.name)
+(root / 'res' / 'values').mkdir(parents=True, exist_ok=True)
+shutil.copy('android/res/values/ic_launcher_background.xml', root / 'res' / 'values' / 'ic_launcher_background.xml')
 # dark status / navigation bar until the web UI sets the theme colour (day AND night themes)
 items = ''.join(f'        <item name="{n}">#0a0a0a</item>\n' for n in (
     'android:statusBarColor', 'android:navigationBarColor', 'android:windowBackground', 'android:colorBackground',

@@ -76,21 +76,44 @@ function showLyrics(force) {
     const m = $('[data-f="meta"]'), tt = m.dataset.title || '';
     const cur = none ? tt : (i >= 0 ? L(i) || '♪' : '');
     setAll('lyCur', cur);
+    kw = [];
+    if (opts.karaoke && lyr.length && opts.layout !== 'scroll') $$('[data-f="lyCur"]').forEach(el => karaokeBuild(el, cur));
     for (let d = 1; d <= 3; d++) {
       setAll(d === 1 ? 'lyPrev' : 'lyP' + d, none ? '' : (i - d >= 0 ? L(i - d) : ''));
       setAll(d === 1 ? 'lyNext' : d === 2 ? 'lyNext2' : 'lyNext3', none ? '' : L(i + d));
     }
     $('#wall').style.setProperty('--kd', RTL.test(cur) ? '270deg' : '90deg');
     if (opts.layout === 'scroll') scrollTo(i);
+    karaokeStep();
   }
   $$('[data-f="lyCur"]').forEach(el => { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); });
+}
+/* ── karaoke: the current line is split into words; each word fills from the left/right as the line is sung,
+   so a line that wraps onto two rows fills row by row (not both rows at once) ── */
+let kw = [];
+function karaokeBuild(el, text) {
+  el.textContent = ''; kw = [];
+  const parts = text.split(/(\s+)/), total = text.replace(/\s+/g, '').length || 1; let acc = 0;
+  parts.forEach(pt => {
+    if (!pt) return;
+    if (/^\s+$/.test(pt)) { el.append(pt); return; }
+    const sp = document.createElement('span'); sp.className = 'kw'; sp.textContent = pt;
+    const s0 = acc / total; acc += pt.length;
+    kw.push({ el: sp, s: s0, e: acc / total, v: -1 }); el.append(sp);
+  });
+}
+function karaokeStep() {
+  if (!kw.length || !opts.karaoke || lyIdx < 0 || !lyr[lyIdx]) return;
+  const t0 = lyr[lyIdx][0], t1 = lyr[lyIdx + 1] ? lyr[lyIdx + 1][0] : t0 + 5;
+  const f = Math.max(0, Math.min(1, (nowPos() - t0) / Math.max(.3, (t1 - t0) * .92)));
+  kw.forEach(w => { const v = f >= w.e ? 100 : f <= w.s ? 0 : Math.round((f - w.s) / (w.e - w.s) * 100); if (v !== w.v) { w.v = v; w.el.style.setProperty('--wp', v); } });
 }
 /* ── wallpaper widget ── */
 let sc = [], scBuilt = null;
 function buildScroll() {
   const box = $('#wscroll'); box.textContent = ''; sc = [];
   const frag = document.createDocumentFragment();
-  (lyr.length ? lyr : [[0, '']]).forEach(([, t]) => { const d = document.createElement('div'); d.className = 'sl'; d.textContent = t || '♪'; sc.push(d); frag.append(d); });
+  (lyr.length ? lyr : [[0, '']]).forEach(([, t]) => { const d = document.createElement('div'); d.className = 'sl'; d.dataset.t = t || '♪'; d.textContent = d.dataset.t; sc.push(d); frag.append(d); });
   box.append(frag); scBuilt = lyr;
 }
 function scrollTo(i) {
@@ -98,7 +121,8 @@ function scrollTo(i) {
   const co = (opts.ctxOpacity == null ? 50 : opts.ctxOpacity) / 100, cb = +opts.ctxBlur || 0;
   sc.forEach((el, k) => {
     const d = Math.abs(k - i);
-    el.classList.toggle('cur', d === 0);
+    const isCur = d === 0;
+    if (isCur !== el.classList.contains('cur') || (isCur && opts.karaoke && !el.querySelector('.kw'))) { el.classList.toggle('cur', isCur); if (isCur && opts.karaoke) karaokeBuild(el, el.dataset.t); else el.textContent = el.dataset.t; }
     el.style.opacity = d === 0 ? 1 : Math.max(.06, co * Math.pow(.72, d - 1));
     el.style.filter = d === 0 ? '' : `blur(${Math.min(d, 4) * cb / 2}px)`;
   });
@@ -109,7 +133,7 @@ function scrollTo(i) {
 }
 function applyWall() {
   const w = $('#wall'), r = document.documentElement.style, o = opts, v = (k, d) => (o[k] == null ? d : o[k]);
-  const colMode = v('colorMode', 'white'), kar = !!o.karaoke && lyr.length;
+  const colMode = v('colorMode', 'white'), kar = !!o.karaoke;
   const lc = { white: '#ffffff', accent: c1, custom: v('color', '#ffffff'), gradient: c1, rainbow: c1 }[colMode] || '#fff';
   r.setProperty('--wfs', v('fontSize', 54) + 'px');
   r.setProperty('--glow', String(v('glow', 60) / 100));
@@ -284,10 +308,7 @@ function wallFrame() {
   if (!playing) return;
   progress(); showLyrics();
   const p = nowPos();
-  if (opts.karaoke && lyIdx >= 0 && lyr[lyIdx]) {
-    const t0 = lyr[lyIdx][0], t1 = lyr[lyIdx + 1] ? lyr[lyIdx + 1][0] : t0 + 5;
-    document.documentElement.style.setProperty('--kp', String(Math.max(0, Math.min(100, (p - t0) / Math.max(.3, t1 - t0 - .2) * 100)).toFixed(1)));
-  }
+  karaokeStep();
   if (opts.progress && dur) $('#wprog').style.width = Math.min(100, p / dur * 100) + '%';
   if (opts.viz && opts.viz !== 'off' && (++wFrame & 1) === 0) {
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5), w = wv.clientWidth, h = wv.clientHeight;
