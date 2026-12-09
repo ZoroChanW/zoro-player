@@ -76,6 +76,7 @@ const DEF = {
   gradA: '#0a0a0a', gradB: '#262626', gradAngle: 160, solid: '#0a0a0a', vignette: 0,
   accentMode: 'custom', accent: '#e8e8e8',
   glass: 94, radius: 0, fontScale: 100,
+  m_ctl: 'icons', m_prog: 'line', m_now: 'classic', m_inv: true, m_lib: 'list', m_cols: 3,
   vizStyle: 'blocks', vizColor: 'accent', vizBars: 48, vizSens: 1,
   coverShape: 'square', coverSize: 300,
   wg_mini_auto: false, wg_mini_top: false, wg_mini_opacity: 96, wg_mini_scale: 1,
@@ -453,24 +454,71 @@ function getVisible() {
    measured height lets two spacers stand in for everything that is not rendered. */
 const LIST_BUF = 24;
 let listRowH = 0, listVis = [], listRa = 0, listRb = 0, listPaint = 0;
+const listCols = () => (document.documentElement.classList.contains('mobile') && S.m_lib !== 'list' ? (+S.m_cols || 3) : 1);
 function listRowHTML(i, n) {
   const t = st.lib[i];
   return `<div class="row${i === st.cur ? ' on' : ''}" data-i="${i}"><div class="idx"><span class="n">${String(n + 1).padStart(3, '0')}</span><span class="mk">&gt;</span></div><div class="meta"><div class="t">${esc(t.title)}</div><div class="a">${esc(t.artist || baseName(t.path))}</div></div><div class="d">${t.duration ? fmt(t.duration) : ''}</div></div>`;
 }
+function listCellHTML(i) {
+  const t = st.lib[i];
+  return `<div class="row cell${i === st.cur ? ' on' : ''}" data-i="${i}"><div class="cv" data-p="${esc(t.path)}"></div><div class="cap"><b>${esc(t.title)}</b><small>${esc(t.artist || baseName(t.path))}</small></div></div>`;
+}
+/* library thumbnails for the cover/grid view: small, cached, loaded only for what is on screen */
+const THUMBS = new Map(), thumbWant = new Set(), thumbQ = [];
+let thumbBusy = 0;
+function applyThumbs() {
+  const els = $$('#list .cv'); thumbWant.clear();
+  for (const el of els) {
+    const p = el.dataset.p;
+    if (THUMBS.has(p)) { const u = THUMBS.get(p); if (u && !el.style.backgroundImage) el.style.backgroundImage = `url("${u}")`; }
+    else { thumbWant.add(p); if (!thumbQ.includes(p)) thumbQ.push(p); }
+  }
+  pumpThumbs();
+}
+async function makeThumbUrl(path) {
+  const buf = await invoke('read_cover', { path });
+  if (!buf || !buf.byteLength) return '';
+  const bm = await createImageBitmap(new Blob([buf], { type: sniffImage(buf) }), { resizeWidth: 220, resizeHeight: 220, resizeQuality: 'medium' });
+  const c = document.createElement('canvas'); c.width = c.height = 220;
+  c.getContext('2d').drawImage(bm, 0, 0, 220, 220); bm.close && bm.close();
+  const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .72));
+  return b ? URL.createObjectURL(b) : '';
+}
+async function pumpThumbs() {
+  while (thumbBusy < 3 && thumbQ.length) {
+    const p = thumbQ.pop();
+    if (!thumbWant.has(p) || THUMBS.has(p)) continue;
+    thumbBusy++;
+    makeThumbUrl(p).catch(() => '').then(u => {
+      THUMBS.set(p, u);
+      if (THUMBS.size > 500) { const k = THUMBS.keys().next().value, o = THUMBS.get(k); if (o) URL.revokeObjectURL(o); THUMBS.delete(k); }
+      thumbBusy--; applyThumbs();
+    });
+  }
+}
 function paintWindow(force) {
-  const list = $('#list'), total = listVis.length;
+  const list = $('#list'), total = listVis.length, cols = listCols();
   if (!total) { if (list.innerHTML) list.innerHTML = ''; listRa = listRb = 0; return; }
-  const H = listRowH || 28, vh = list.clientHeight || 800;
-  const top = Math.min(list.scrollTop, Math.max(0, total * H - vh));   // the list may have just become shorter (filter): do not trust a stale scrollTop
+  const vt = Math.ceil(total / cols);                    // virtual rows (a grid row holds `cols` tracks)
+  const H = listRowH || (cols > 1 ? 150 : 28), vh = list.clientHeight || 800;
+  const top = Math.min(list.scrollTop, Math.max(0, vt * H - vh));   // the list may have just become shorter (filter): do not trust a stale scrollTop
   const vs = Math.floor(top / H), ve = Math.ceil((top + vh) / H);
-  if (!force && listRb > listRa && (listRa === 0 || vs >= listRa + 6) && (listRb >= total || ve <= listRb - 6)) return;
-  const a = Math.max(0, vs - LIST_BUF), b = Math.min(total, ve + LIST_BUF);
+  if (!force && listRb > listRa && (listRa === 0 || vs >= listRa + 6) && (listRb >= vt || ve <= listRb - 6)) return;
+  const buf = cols > 1 ? 6 : LIST_BUF;
+  const a = Math.max(0, vs - buf), b = Math.min(vt, ve + buf);
   let html = `<div class="sp" style="height:${a * H}px"></div>`;
-  for (let n = a; n < b; n++) html += listRowHTML(listVis[n], n);
-  html += `<div class="sp" style="height:${(total - b) * H}px"></div>`;
+  if (cols > 1) {
+    for (let r = a; r < b; r++) {
+      html += '<div class="grow">';
+      for (let n = r * cols; n < Math.min(total, (r + 1) * cols); n++) html += listCellHTML(listVis[n]);
+      html += '</div>';
+    }
+  } else for (let n = a; n < b; n++) html += listRowHTML(listVis[n], n);
+  html += `<div class="sp" style="height:${(vt - b) * H}px"></div>`;
   list.innerHTML = html; listRa = a; listRb = b;
+  if (cols > 1) applyThumbs();
   if (force) {                                    // keep the spacers honest: use the real row height
-    const r = list.querySelector('.row');
+    const r = list.querySelector(cols > 1 ? '.grow' : '.row');
     if (r) { const h = r.getBoundingClientRect().height; if (h > 8 && Math.abs(h - listRowH) > .4) { listRowH = h; paintWindow(true); } }
   }
 }
@@ -492,7 +540,7 @@ function updateActiveRow(scroll) {
   $$('#list .row.on').forEach(r => r.classList.remove('on'));
   let row = $(`#list .row[data-i="${st.cur}"]`);
   if (!row && scroll && listRowH) {          // current track is outside the rendered window: jump there
-    const n = listVis.indexOf(st.cur);
+    const n = Math.floor(listVis.indexOf(st.cur) / listCols());
     if (n >= 0) { list.scrollTop = Math.max(0, n * listRowH - list.clientHeight / 2 + listRowH / 2); paintWindow(true); row = $(`#list .row[data-i="${st.cur}"]`); scroll = false; }
   }
   if (row) { row.classList.add('on'); if (scroll) row.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
@@ -1100,14 +1148,15 @@ function setPlaying(p) {
 function setShuffle(v) {
   st.shuffle = v; store.set('shuffle', v);
   $('#btnShuffle').classList.toggle('on', v);
-  $('#btnShuffle').textContent = (v ? '[x]' : '[ ]') + ' shuf';
+  $('#btnShuffle .lbl').textContent = (v ? '[x]' : '[ ]') + ' shuf';
   rebuildOrder(st.cur); updateStatus();
 }
 function setRepeat(v) {
   st.repeat = v; store.set('repeat', v);
   document.body.dataset.repeat = v;
   $('#btnRepeat').classList.toggle('on', v !== 'off');
-  $('#btnRepeat').textContent = (v === 'off' ? '[ ] rep' : '[x] rep:' + v);
+  $('#btnRepeat .lbl').textContent = (v === 'off' ? '[ ] rep' : '[x] rep:' + v);
+  const ru = $('#btnRepeat use'); if (ru) ru.setAttribute('href', v === 'one' ? '#i-repeat-one' : '#i-repeat');
   updateStatus();
 }
 function setVolume(v) {
@@ -1217,6 +1266,52 @@ function drawWave() {
   vx.lineJoin = 'miter';
   vx.strokeStyle = S.vizColor === 'rainbow' ? `hsl(${hueShift},80%,60%)` : st.c1; vx.lineWidth = 2; path(); vx.stroke();
 }
+/* phone visualizers: lighter, rounder, no hard "terminal" blocks */
+const vcol = (i, n, t) => S.vizColor === 'rainbow' ? `hsl(${(i / n) * 300 + hueShift},80%,${50 + t * 12}%)` : mix(st.c1, .5 + .5 * t);
+function drawRounded() {
+  const n = Math.min(S.vizBars, 48), areaH = vizH(Math.min(vh * .3, 220)), base = vizBase(vh - 16), x0 = 18, step = (vw - 36) / n, bw = Math.max(4, step * .55);
+  vx.lineCap = 'round'; vx.lineWidth = bw;
+  for (let i = 0; i < n; i++) {
+    const v = Math.min(1, bars[Math.floor(i * S.vizBars / n)] || 0), h = Math.max(0, v * areaH - bw), x = x0 + i * step + step / 2;
+    vx.strokeStyle = vcol(i, n, v);
+    vx.beginPath(); vx.moveTo(x, base - bw / 2); vx.lineTo(x, base - bw / 2 - h); vx.stroke();
+  }
+}
+function drawDots() {
+  const n = Math.min(S.vizBars, 32), areaH = vizH(Math.min(vh * .3, 220)), base = vizBase(vh - 16), x0 = 18, step = (vw - 36) / n;
+  const r = Math.max(2, Math.min(step * .32, 6)), rows = Math.max(3, Math.floor(areaH / (r * 2.8)));
+  for (let i = 0; i < n; i++) {
+    const v = Math.min(1, bars[Math.floor(i * S.vizBars / n)] || 0), lit = Math.round(v * rows), x = x0 + i * step + step / 2;
+    for (let k = 0; k < lit; k++) {
+      vx.fillStyle = vcol(i, n, k / rows);
+      vx.beginPath(); vx.arc(x, base - r - k * r * 2.8, r, 0, 6.2832); vx.fill();
+    }
+  }
+}
+function drawArea() {
+  const n = Math.min(S.vizBars, 40), areaH = vizH(Math.min(vh * .3, 220)), base = vizBase(vh - 8), x0 = 6, step = (vw - 12) / (n - 1);
+  const ys = []; for (let i = 0; i < n; i++) ys.push(base - Math.min(1, bars[Math.floor(i * S.vizBars / n)] || 0) * areaH);
+  vx.beginPath(); vx.moveTo(x0, base);
+  vx.lineTo(x0, ys[0]);
+  for (let i = 1; i < n; i++) { const x = x0 + i * step, px = x0 + (i - 1) * step; vx.quadraticCurveTo(px, ys[i - 1], (px + x) / 2, (ys[i - 1] + ys[i]) / 2); }
+  vx.lineTo(x0 + (n - 1) * step, ys[n - 1]); vx.lineTo(x0 + (n - 1) * step, base); vx.closePath();
+  const g = vx.createLinearGradient(0, base - areaH, 0, base);
+  g.addColorStop(0, S.vizColor === 'rainbow' ? `hsl(${hueShift},80%,60%)` : st.c1); g.addColorStop(1, 'transparent');
+  vx.fillStyle = g; vx.fill();
+}
+function drawPulse() {
+  const cr = $('#cover').getBoundingClientRect(), vr = vc.getBoundingClientRect();
+  const cx = cr.left - vr.left + cr.width / 2, cy = cr.top - vr.top + cr.height / 2, R0 = cr.width * .55;
+  let low = 0; for (let i = 0; i < 6; i++) low += bars[i]; low /= 6;
+  vx.lineWidth = 2;
+  for (let k = 0; k < 4; k++) {
+    const t = (k + 1) / 4, v = Math.min(1, (bars[k * 6 + 2] || 0) * .8 + low * .4);
+    vx.strokeStyle = S.vizColor === 'rainbow' ? `hsl(${hueShift + k * 40},80%,60%)` : mix(st.c1, .35 + .65 * t);
+    vx.globalAlpha = .25 + .65 * (1 - t) + v * .1;
+    vx.beginPath(); vx.arc(cx, cy, R0 + k * 14 + v * 26, 0, 6.2832); vx.stroke();
+  }
+  vx.globalAlpha = 1;
+}
 function drawCircle() {
   const cr = $('#cover').getBoundingClientRect(), vr = vc.getBoundingClientRect();
   const cx = cr.left - vr.left + cr.width / 2, cy = cr.top - vr.top + cr.height / 2;
@@ -1243,13 +1338,17 @@ function loop() {
   sample(playing);
   if (playing && S.vizColor === 'rainbow') hueShift = (hueShift + .4) % 360;
   vx.clearRect(0, 0, vw, vh);
-  if (IS_MOBILE()) vc.style.opacity = S.vizStyle === 'circle' ? '' : '.9';
+  if (IS_MOBILE()) vc.style.opacity = (S.vizStyle === 'circle' || S.vizStyle === 'pulse') ? '' : '.9';
   switch (S.vizStyle) {
     case 'blocks': drawBlocks(); break;
     case 'bars': drawBars(); break;
     case 'mirror': drawMirror(); break;
     case 'wave': drawWave(); break;
     case 'circle': drawCircle(); break;
+    case 'rounded': drawRounded(); break;
+    case 'dots': drawDots(); break;
+    case 'area': drawArea(); break;
+    case 'pulse': drawPulse(); break;
     default: break;
   }
   const bs = (1 + beat * .05).toFixed(3);
@@ -1385,6 +1484,10 @@ function syncSettingsUI() {
   $$('[data-show-if]').forEach(el => { const [k, vals] = el.dataset.showIf.split('='); el.hidden = !vals.split('|').includes(String(S[k])); });
   renderThemeChips();
   $('#btnViz').textContent = '[viz:' + S.vizStyle + ']';
+  const rd = document.documentElement.dataset;
+  rd.mCtl = S.m_ctl; rd.mProg = S.m_prog; rd.mNow = S.m_now; rd.mLib = S.m_lib;
+  document.documentElement.style.setProperty('--m-cols', S.m_cols);
+  document.documentElement.classList.toggle('m-inv', !!S.m_inv);
 }
 function renderThemeChips() {
   $('#themeChips').innerHTML = THEME_GROUPS.map(([g, gl]) =>
@@ -1396,6 +1499,7 @@ function setSetting(k, v) {
   if (THEME_KEYS.includes(k)) S.theme = 'custom';
   saveSettings();
   applyTheme(); syncSettingsUI(); kick();
+  if (k === 'm_lib' || k === 'm_cols') { listRowH = 0; listRa = listRb = 0; renderList(); }
   if (k.startsWith('wg_')) widgetSettingChanged(k, v);
   if (['scheme', 'grayscale', 'theme'].includes(k)) queueWidgetPush();
   if (k === 'wTheme' || k === 'wOpacity') document.dispatchEvent(new CustomEvent('zp:setting', { detail: { k, v } }));
@@ -1493,7 +1597,7 @@ function bindUI() {
   volEl.addEventListener('wheel', e => { e.preventDefault(); setVolume(st.vol + (e.deltaY < 0 ? 4 : -4)); }, { passive: false });
   $('#speed').addEventListener('change', e => { audio.playbackRate = +e.target.value; updateStatus(); });
   $('#btnViz').onclick = () => {
-    const order = ['blocks', 'bars', 'mirror', 'wave', 'circle', 'off'];
+    const order = ['blocks', 'bars', 'mirror', 'wave', 'circle', ...(IS_MOBILE() ? ['rounded', 'dots', 'area', 'pulse'] : []), 'off'];
     setSetting('vizStyle', order[(order.indexOf(S.vizStyle) + 1) % order.length]);
   };
 

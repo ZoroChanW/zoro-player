@@ -78,6 +78,50 @@ $('#miniPlay').addEventListener('click', () => $('#btnPlay').click());
 $('#miniNext').addEventListener('click', () => $('#btnNext').click());
 $('#miniPrev').addEventListener('click', () => $('#btnPrev').click());
 
+/* ── look options: rating above the title, cover as full-screen background, wave seek bar ── */
+(() => {
+  const rate = $('#npRate'), title = $('#npTitle');
+  if (rate && title && title.parentNode) title.parentNode.insertBefore(rate, title);
+  const ci = $('#coverImg');
+  const setCov = () => { const s = ci && !ci.hidden && ci.getAttribute('src'); root.style.setProperty('--npcov', s ? `url("${s}")` : 'none'); };
+  if (ci) { new MutationObserver(setCov).observe(ci, { attributes: true, attributeFilter: ['src', 'hidden'] }); setCov(); }
+  // SoundCloud-style bar: a pseudo-waveform seeded by the track, drawn under the (transparent) range input
+  const seek = $('#seek'); if (!seek) return;
+  const wrap = document.createElement('div'); wrap.className = 'wv-wrap';
+  seek.parentNode.insertBefore(wrap, seek); wrap.appendChild(seek);
+  const cv = document.createElement('canvas'); cv.id = 'waveSeek'; wrap.insertBefore(cv, seek);
+  const g = cv.getContext('2d'); let seed = '', hs = null, lastP = -1, lastW = 0;
+  const heights = s => {
+    let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    const rnd = () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 1000) / 1000; };
+    const out = []; let env = .5;
+    for (let i = 0; i < 120; i++) { env = env * .7 + rnd() * .6; out.push(.18 + Math.min(1, env) * .82); }
+    return out;
+  };
+  const cs = n => getComputedStyle(root).getPropertyValue(n).trim() || '#999';
+  function drawWave(force) {
+    if (root.dataset.mProg !== 'wave' || root.dataset.view !== 'now') return;
+    const t = st.lib[st.cur], key = t ? t.path : ''; if (key !== seed || !hs) { seed = key; hs = heights(key); lastP = -1; }
+    const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, W = Math.round(r.width), Hh = Math.round(r.height);
+    if (!W) return;
+    const p = +seek.value / 1000;
+    if (!force && p === lastP && W === lastW) return;
+    lastP = p; lastW = W;
+    if (cv.width !== W * dpr || cv.height !== Hh * dpr) { cv.width = W * dpr; cv.height = Hh * dpr; }
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, Hh);
+    const n = Math.floor(W / 4), acc = cs('--accent'), dim = 'rgba(160,160,160,.45)';
+    for (let i = 0; i < n; i++) {
+      const hh = Math.max(3, hs[Math.floor(i / n * hs.length)] * Hh * .92), x = i * 4 + 1;
+      g.fillStyle = (i + .5) / n <= p ? acc : dim;
+      g.fillRect(x, (Hh - hh) / 2, 2.4, hh);
+    }
+  }
+  setInterval(() => drawWave(false), 250);
+  seek.addEventListener('input', () => drawWave(false));
+  document.addEventListener('zp:track', () => { lastP = -1; setTimeout(() => drawWave(true), 60); });
+  new MutationObserver(() => drawWave(true)).observe(root, { attributes: true, attributeFilter: ['data-m-prog', 'data-view'] });
+})();
+
 /* ── full-screen player ── */
 $('#npClose').addEventListener('click', () => { if (history.state && history.state.zp) history.back(); else setView('lib'); });
 $$('#npActions button').forEach(b => b.addEventListener('click', () => { const g = b.dataset.go; Z.openSheet(g === 'eq' ? 'eq' : g); }));
