@@ -72,7 +72,7 @@ function hashPalette(str) {
 /* ═════════════════════════ settings & themes ═════════════════════════ */
 const DEF = {
   theme: 'mono', scheme: 'mono',
-  bgMode: 'solid', bgBlur: 50, bgBright: 30, bgImage: '', grayscale: true,
+  bgMode: 'solid', bgBlur: 50, bgBright: 30, bgImage: '', bgVidType: '', grayscale: true,
   gradA: '#0a0a0a', gradB: '#262626', gradAngle: 160, solid: '#0a0a0a', vignette: 0,
   accentMode: 'custom', accent: '#e8e8e8',
   glass: 94, radius: 0, fontScale: 100,
@@ -148,11 +148,28 @@ function setBgLayer(url) {
 /* custom background image: kept in IndexedDB (a photo as data-URL does not fit in localStorage's ~5 MB, which also broke saving ALL settings) */
 const bgDB = {
   open() { return new Promise((res, rej) => { const r = indexedDB.open('zp-bg', 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
-  async put(blob) { const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction('f', 'readwrite'); t.objectStore('f').put(blob, 'bg'); t.oncomplete = () => res(); t.onerror = () => rej(t.error); }); },
-  async get() { const db = await this.open(); return new Promise((res, rej) => { const r = db.transaction('f').objectStore('f').get('bg'); r.onsuccess = () => res(r.result || null); r.onerror = () => rej(r.error); }); },
-  async del() { const db = await this.open(); return new Promise(res => { const t = db.transaction('f', 'readwrite'); t.objectStore('f').delete('bg'); t.oncomplete = () => res(); t.onerror = () => res(); }); },
+  async put(blob, key = 'bg') { const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction('f', 'readwrite'); t.objectStore('f').put(blob, key); t.oncomplete = () => res(); t.onerror = () => rej(t.error); }); },
+  async get(key = 'bg') { const db = await this.open(); return new Promise((res, rej) => { const r = db.transaction('f').objectStore('f').get(key); r.onsuccess = () => res(r.result || null); r.onerror = () => rej(r.error); }); },
+  async del(key = 'bg') { const db = await this.open(); return new Promise(res => { const t = db.transaction('f', 'readwrite'); t.objectStore('f').delete(key); t.oncomplete = () => res(); t.onerror = () => res(); }); },
 };
-let bgObj = null;
+let bgObj = null, vidObj = null;
+/* animated background (PC only): mp4 / webm play in a muted looping <video>; a GIF stays a plain <img> so it keeps animating */
+async function loadBgVideo() {
+  const v = $('#bgVid'), g = $('#bgGif'); if (!v || !g) return;
+  v.pause(); v.removeAttribute('src'); g.removeAttribute('src');
+  if (vidObj) { URL.revokeObjectURL(vidObj); vidObj = null; }
+  if (S.bgMode !== 'video' || document.documentElement.classList.contains('mobile')) return;
+  try {
+    const b = await bgDB.get('vid'); if (!b) return;
+    vidObj = URL.createObjectURL(b);
+    if (S.bgVidType === 'gif') { g.src = vidObj; g.classList.add('show'); v.classList.remove('show'); }
+    else { v.src = vidObj; v.classList.add('show'); g.classList.remove('show'); v.play().catch(() => {}); }
+  } catch (e) { console.error(e); }
+}
+document.addEventListener('visibilitychange', () => {
+  const v = $('#bgVid'); if (!v || !v.src) return;
+  if (document.hidden) v.pause(); else if (S.bgMode === 'video') v.play().catch(() => {});
+});
 async function loadBgImage() {
   try {
     if (S.bgImage && S.bgImage.startsWith('data:')) {            // migrate old inline images
@@ -165,7 +182,7 @@ async function loadBgImage() {
   bgKey = ''; applyBackground();
 }
 function applyBackground() {
-  document.body.dataset.bg = S.bgMode;
+  if (document.body.dataset.bg !== S.bgMode) { document.body.dataset.bg = S.bgMode; loadBgVideo(); }
   const grad = `linear-gradient(${S.gradAngle}deg, ${S.gradA}, ${S.gradB})`;
   let url = null, base = grad;
   if (S.bgMode === 'cover') url = st.coverUrl;
@@ -1526,6 +1543,20 @@ function bindSettings() {
     saveSettings(); applyTheme(); syncSettingsUI(); kick();
   });
   $('#pickBg').addEventListener('click', () => $('#bgFile').click());
+  $('#pickVid').addEventListener('click', () => $('#vidFile').click());
+  $('#clearVid').addEventListener('click', async () => { await bgDB.del('vid').catch(() => {}); S.bgVidType = ''; saveSettings(); loadBgVideo(); toast(T('پس‌زمینهٔ متحرک حذف شد')); });
+  $('#vidFile').addEventListener('change', async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    if (f.size > 400 * 1024 * 1024) { toast(T('این فایل خیلی بزرگه (حداکثر ۴۰۰ مگابایت)')); return; }
+    const gif = f.type === 'image/gif' || /\.gif$/i.test(f.name);
+    if (!gif && !/^video\//.test(f.type) && !/\.(mp4|webm|mkv|mov)$/i.test(f.name)) { toast(T('فقط mp4 ، webm یا GIF')); return; }
+    try {
+      await bgDB.put(f, 'vid');
+      S.bgVidType = gif ? 'gif' : 'video'; S.bgMode = 'video'; S.theme = 'custom';
+      if (S.bgBlur > 0) S.bgBlur = 0; if (S.bgBright < 40) S.bgBright = 60;   // a sharp, visible start; blurring video is also heavy
+      saveSettings(); applyTheme(); syncSettingsUI(); await loadBgVideo();
+    } catch (err) { toast(T('ذخیرهٔ فایل ممکن نشد') + ' — ' + ((err && err.message) || err)); }
+  });
   $('#clearBg').addEventListener('click', async () => { await bgDB.del().catch(() => {}); setSetting('bgImage', ''); loadBgImage(); });
   $('#bgFile').addEventListener('change', async e => {
     const f = e.target.files[0]; e.target.value = '';

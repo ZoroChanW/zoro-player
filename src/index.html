@@ -43,6 +43,8 @@
 <div id="bg" aria-hidden="true">
   <div class="bg-layer" id="bgA"></div>
   <div class="bg-layer" id="bgB"></div>
+  <video class="bg-layer" id="bgVid" muted loop playsinline></video>
+  <img class="bg-layer" id="bgGif" alt="">
   <div class="bg-aurora"><i></i></div>
   <div class="bg-shade"></div>
 </div>
@@ -186,15 +188,21 @@
               <button data-v="cover">کاور محو</button>
               <button data-v="aurora">شفق متحرک</button>
               <button data-v="image">تصویر دلخواه</button>
+              <button data-v="video" class="desk-only">ویدیو / GIF</button>
               <button data-v="gradient">گرادیان</button>
               <button data-v="solid">رنگ ساده</button>
             </div>
-            <label class="field" data-modes="cover image"><span>میزان محوشدن</span><input type="range" min="0" max="100" step="1" data-set="bgBlur"><output></output></label>
-            <label class="field" data-modes="cover image aurora"><span>روشنایی</span><input type="range" min="10" max="100" step="1" data-set="bgBright"><output></output></label>
+            <label class="field" data-modes="cover image video"><span>میزان محوشدن</span><input type="range" min="0" max="100" step="1" data-set="bgBlur"><output></output></label>
+            <label class="field" data-modes="cover image aurora video"><span>روشنایی</span><input type="range" min="10" max="100" step="1" data-set="bgBright"><output></output></label>
             <div class="field" data-modes="image">
               <span>تصویر پس‌زمینه</span>
               <div class="btn-row"><button class="btn" id="pickBg"><svg class="i"><use href="#i-image"/></svg>انتخاب تصویر…</button><button class="btn" id="clearBg">حذف</button></div>
               <input type="file" id="bgFile" accept="image/*" hidden>
+            </div>
+            <div class="field" data-modes="video">
+              <span>ویدیو یا GIF پس‌زمینه</span>
+              <div class="btn-row"><button class="btn" id="pickVid"><svg class="i"><use href="#i-image"/></svg>انتخاب فایل…</button><button class="btn" id="clearVid">حذف</button></div>
+              <input type="file" id="vidFile" accept="video/mp4,video/webm,image/gif,.mp4,.webm,.gif" hidden>
             </div>
             <div class="field" data-modes="gradient">
               <span>رنگ‌های گرادیان</span>

@@ -872,3 +872,9 @@ html.mobile[data-m-lib="grid"] .row.cell .cap b, html.mobile[data-m-lib="grid"] 
 html.mobile .row.cell.on { outline: 2px solid var(--accent); outline-offset: -2px; background: none; color: var(--fg); }
 html.mobile .row.cell.on .cap small { color: var(--fg3); opacity: 1; }
 html.mobile[data-m-lib="grid"] .row.cell.on .cap small { color: #fff; }
+
+/* animated background (PC) */
+#bgVid, #bgGif { width: 100%; height: 100%; object-fit: cover; display: none; }
+body[data-bg="video"] #bgVid.show, body[data-bg="video"] #bgGif.show { display: block; }
+body[data-bg="video"] #bgA, body[data-bg="video"] #bgB { opacity: 0 !important; }
+html.mobile .desk-only { display: none !important; }
