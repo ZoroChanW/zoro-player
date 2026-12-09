@@ -1,0 +1,3 @@
+IBM Plex Mono, Fira Code, Space Mono, Source Code Pro, Inter and Space Grotesk
+are licensed under the SIL Open Font License 1.1 (https://openfontlicense.org),
+distributed through @fontsource. Latin subsets, regular and bold.

@@ -47,25 +47,26 @@ function libLine() {
 const hasPerm = () => { try { return !N || !N.audioPermission || N.audioPermission(); } catch (_) { return true; } };
 const permLine = () => IS_ANDROID ? (hasPerm() ? `<span class="ob-ok">✓ ${T('اجازهٔ دسترسی به آهنگ‌ها داده شده')}</span>` : `<span class="ob-dim">${T('هنوز اجازهٔ دسترسی به آهنگ‌ها داده نشده')}</span>`) : '';
 const VIZ = ['blocks', 'bars', 'mirror', 'wave', 'circle', ...(IS_ANDROID ? ['rounded', 'dots', 'area', 'pulse'] : [])];
-const ic = n => `<svg class="i ic"><use href="#i-${n}"/></svg>`;
-/* live preview of the choices made in the "look" step (uses the app's own colours, so the chosen theme shows too) */
+/* Live preview: the real app, running in a small frame on sample music, mirrors every choice made here.
+   (preview.js gives it fake data, silent audio and an in-memory copy of the settings, so nothing real is touched.) */
+const PV = IS_ANDROID ? { w: 360, h: 640, max: 280 } : { w: 1000, h: 620, max: 1000 };
 function preview() {
-  const S = Z.S, hs = [.35, .6, .9, .5, .75, .4, .85, .55, .7, .3, .65, .8, .45, .6, .35, .5];
-  const bars = hs.map((h, i) => `<i style="height:${Math.round(h * 100)}%;animation-delay:${(i % 7) * .13}s"></i>`).join('');
-  const wave = Array.from({ length: 36 }, (_, i) => `<i style="height:${20 + Math.round(Math.abs(Math.sin(i * 1.7) * Math.cos(i * .6)) * 80)}%"></i>`).join('');
-  const lib = S.m_lib === 'list' || !IS_ANDROID
-    ? ['Midnight Tape', 'Resonance', 'Afterimage'].map((t, i) => `<div class="pv-row${i ? '' : ' on'}"><b>${t}</b><small>Lumen</small></div>`).join('')
-    : ['Midnight Tape', 'Resonance', 'Afterimage'].slice(0, +S.m_cols || 3).map(t => `<div class="pv-cell"><div class="pv-sq">&#9835;</div><b>${t}</b></div>`).join('');
-  const text = !IS_ANDROID || S.m_ctl === 'text';
-  const ctl = text ? '<span>[ ] shuf</span><span>|&lt;&lt;</span><span class="pl">[ || ]</span><span>&gt;&gt;|</span><span>[ ] rep</span>'
-    : ic('shuffle') + ic('prev') + `<span class="pl">${ic('pause')}</span>` + ic('next') + ic('repeat');
-  return `<div class="pv" data-ctl="${text ? 'text' : 'icons'}" data-prog="${IS_ANDROID ? S.m_prog : 'line'}" data-now="${IS_ANDROID ? S.m_now : 'classic'}" data-viz="${S.vizStyle}">
-    <div class="pv-now"><div class="pv-cov">&#9835;</div><div class="pv-meta"><b>Midnight Tape</b><small>Lumen</small></div>
-    <div class="pv-viz">${S.vizStyle === 'off' ? '' : S.vizStyle === 'wave' ? `<div class="pv-w">${wave}</div>` : bars}</div>
-    <div class="pv-prog"><div class="pv-line"><i></i></div><div class="pv-wv">${wave}</div></div>
-    <div class="pv-ctl">${ctl}</div></div>
-    <div class="pv-lib" data-lib="${IS_ANDROID ? S.m_lib : 'list'}">${lib}</div></div>`;
+  return `<div class="pvf">${IS_ANDROID ? `<div class="seg pvf-tabs"><button data-pv-view="now" class="on">${T('در حال پخش')}</button><button data-pv-view="lib">${T('لایبری')}</button></div>` : ''}
+    <div class="pvf-box" style="max-width:${PV.max}px;aspect-ratio:${PV.w}/${PV.h}"><iframe id="obFrame" src="index.html?pv=1" tabindex="-1" title="preview"></iframe></div></div>`;
 }
+let pvView = 'now';
+function pvFit() {
+  const f = $('#obFrame', root), box = f && f.parentElement; if (!box) return;
+  const k = box.clientWidth / PV.w;
+  f.style.cssText = `width:${PV.w}px;height:${PV.h}px;transform:scale(${k})`;
+}
+function pvSync() {
+  const f = $('#obFrame', root); if (!f || !f.contentWindow) return;
+  pvFit();
+  try { f.contentWindow.postMessage({ t: 'set', s: JSON.parse(JSON.stringify(Z.S)) }, '*'); f.contentWindow.postMessage({ t: 'view', v: IS_ANDROID ? pvView : 'now' }, '*'); } catch (_) {}
+}
+window.addEventListener('message', e => { if (e.data && e.data.t === 'pv-ready' && root) pvSync(); });
+window.addEventListener('resize', () => { if (root) pvFit(); });
 const seg = (key, opts) => `<div class="seg" data-ob-seg="${key}">${opts.map(([v, l]) => `<button data-v="${v}"${String(Z.S[key]) === String(v) ? ' class="on"' : ''}>${l}</button>`).join('')}</div>`;
 
 const view = {
@@ -89,6 +90,7 @@ const view = {
     <h3>نوار پیشرفت</h3>${seg('m_prog', [['line', 'ساده'], ['glow', 'خط نوری'], ['wave', 'موجی (ساندکلود)']])}
     <h3>صفحهٔ پخش</h3>${seg('m_now', [['classic', 'کلاسیک'], ['immersive', 'تمام‌صفحه']])}
     <h3>نمایش آهنگ‌ها در لایبری</h3>${seg('m_lib', [['list', 'لیست'], ['grid', 'مربعی (کاور)'], ['cards', 'کارتی']])}` : ''}
+    <h3>فونت</h3>${seg('fontFamily', [['jetbrains', 'JetBrains Mono'], ['plex', 'IBM Plex Mono'], ['fira', 'Fira Code'], ['space', 'Space Mono'], ['source', 'Source Code Pro'], ['inter', 'Inter'], ['grotesk', 'Space Grotesk']])}
     <h3>نمایشگر موسیقی</h3>
     <div class="seg" data-ob-seg="vizStyle">${VIZ.concat(['off']).map(v => `<button data-v="${v}"${Z.S.vizStyle === v ? ' class="on"' : ''}>${v}</button>`).join('')}</div>`,
   music: () => IS_ANDROID ? `
@@ -161,7 +163,7 @@ function bind(name) {
       setTimeout(() => {
         const g = $('#obThemes', root); if (g) g.innerHTML = themeGrid().replace(/data-theme=/g, 'data-ob-theme=');
         const gs = $('[data-ob-set="grayscale"]', root); if (gs) gs.checked = !!Z.S.grayscale;
-        const pv = $('#obPv', root); if (pv) pv.innerHTML = preview();
+        pvSync();
       }, 30);
     };
   }
@@ -182,13 +184,17 @@ function bind(name) {
     const fo = $('#obFolder', root); if (fo) fo.onclick = async () => { await Z.addFolder(); upd(); };
     const fi = $('#obFiles', root); if (fi) fi.onclick = async () => { await Z.addFiles(); upd(); };
   }
+  if (name === 'theme' || name === 'look') {
+    pvFit(); const f = $('#obFrame', root); if (f) f.onload = () => setTimeout(pvSync, 700);
+    $$('[data-pv-view]', root).forEach(b => b.onclick = () => { pvView = b.dataset.pvView; $$('[data-pv-view]', root).forEach(x => x.classList.toggle('on', x === b)); pvSync(); });
+  }
   if (name === 'look') {
     $$('[data-ob-seg]', root).forEach(g => g.onclick = e => {
       const b = e.target.closest('button[data-v]'); if (!b) return;
       const v = /^-?\d+(\.\d+)?$/.test(b.dataset.v) ? +b.dataset.v : b.dataset.v;
       Z.setSetting(g.dataset.obSeg, v);
       $$('button', g).forEach(x => x.classList.toggle('on', x === b));
-      const pv = $('#obPv', root); if (pv) pv.innerHTML = preview();
+      pvSync();
     });
   }
   if (name === 'prefs') {

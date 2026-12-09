@@ -141,9 +141,17 @@ struct Watcher(Mutex<Option<Debouncer<notify_debouncer_mini::notify::Recommended
 async fn scan_paths(app: AppHandle, paths: Vec<String>) -> Result<Vec<Track>, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let handle = app.clone();
-        app.state::<db::Db>().scan(&paths, move |done, total| {
-            let _ = handle.emit("zp-scan", serde_json::json!({ "done": done, "total": total }));
-        })
+        let h2 = app.clone();
+        app.state::<db::Db>().scan(
+            &paths,
+            move |done, total| {
+                let _ = handle.emit("zp-scan", serde_json::json!({ "done": done, "total": total }));
+            },
+            // tracks stream to the UI while the scan is still running
+            move |tracks| {
+                let _ = h2.emit("zp-scan-batch", tracks);
+            },
+        )
     })
         .await
         .map_err(|e| e.to_string())

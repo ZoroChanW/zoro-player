@@ -113,7 +113,7 @@ impl Db {
     }
 
     /// Walks the folders, re-reads only new / changed files, drops vanished ones.
-    pub fn scan(&self, paths: &[String], progress: impl Fn(usize, usize)) -> Vec<Track> {
+    pub fn scan(&self, paths: &[String], progress: impl Fn(usize, usize), batch_out: impl Fn(&[Track])) -> Vec<Track> {
         let files = collect_files(paths);
         let known = self.load_all();
         let mut result: Vec<Option<Track>> = vec![None; files.len()];
@@ -125,6 +125,11 @@ impl Db {
                 (Some(s), _) => stale.push((i, s)),
                 (None, _) => {}
             }
+        }
+        // what we already know is shown right away, before the slow part (reading new files) starts
+        let early: Vec<Track> = result.iter().flatten().cloned().collect();
+        for c in early.chunks(600) {
+            batch_out(c);
         }
         // new / changed files are read in batches: results are saved as we go (an interrupted first scan
         // keeps its progress) and the UI gets a counter
@@ -141,6 +146,8 @@ impl Db {
             }
             all_upserts += upserts.len();
             self.save(&upserts, &[]);
+            let shown: Vec<Track> = upserts.iter().map(|(_, t)| t.clone()).collect();
+            batch_out(&shown);
             done += batch.len();
             progress(done, total);
         }

@@ -228,6 +228,7 @@
             <label class="field"><span>شفافیت پنل‌ها</span><input type="range" min="0" max="100" step="1" data-set="glass"><output></output></label>
             <label class="field"><span>گردی گوشه‌ها</span><input type="range" min="0" max="36" step="1" data-set="radius"><output></output></label>
             <label class="field"><span>اندازهٔ نوشته‌ها</span><input type="range" min="85" max="125" step="1" data-set="fontScale"><output></output></label>
+            <div class="mrow"><span>فونت انگلیسی</span><div class="seg" data-set="fontFamily"><button data-v="jetbrains">JetBrains Mono</button><button data-v="plex">IBM Plex Mono</button><button data-v="fira">Fira Code</button><button data-v="space">Space Mono</button><button data-v="source">Source Code Pro</button><button data-v="inter">Inter</button><button data-v="grotesk">Space Grotesk</button></div></div>
           </section>
 
           <section data-tab="view" class="mob-only" id="mLook">
@@ -675,6 +676,7 @@
 <div id="toast" role="status"></div>
 
 <script>try{var ua=/Android|iPhone|iPad/i.test(navigator.userAgent),desk=!ua&&!!window.__TAURI_INTERNALS__;var m=ua||(!desk&&innerWidth<760);if(m){document.documentElement.classList.add("mobile");if(/Android/i.test(navigator.userAgent))document.documentElement.classList.add("android")}}catch(e){}</script>
+  <script>if(/[?&]pv=1/.test(location.search))document.write('<script src="preview.js"><\/script>')</script>
   <script src="i18n.js"></script>
 <script src="app.js"></script>
 <script src="stats.js"></script>

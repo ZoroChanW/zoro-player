@@ -135,6 +135,7 @@ const EN_RAW = {
   'نمای پخش‌کننده': 'Player look', 'هر چی انتخاب کنی همین پایین نشون داده می‌شه. بعداً از تنظیمات هم عوض می‌شه.': 'Whatever you pick is shown right below. You can change it later in Settings.',
  
   'نوشته‌ای': 'Text', 'تمام‌صفحه': 'Full screen',
+  'فونت انگلیسی': 'Latin font', 'فونت': 'Font',
   'ویژوالایزر': 'Visualizer', 'بلوکی': 'Blocks', 'میله‌ای': 'Bars', 'آینه‌ای': 'Mirror', 'موج': 'Wave', 'دایره‌ای': 'Circle', 'خاموش': 'Off', 'رنگین‌کمان': 'Rainbow',
   '۳۲ میله': '32 bars', '۴۸ میله': '48 bars', '۶۴ میله': '64 bars', '۹۶ میله': '96 bars', 'حساسیت': 'Sensitivity',
   'کاور': 'Cover', 'مربع': 'Square', 'صفحهٔ گرامافون': 'Vinyl', 'اندازه': 'Size',

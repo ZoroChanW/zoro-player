@@ -75,7 +75,7 @@ const DEF = {
   bgMode: 'solid', bgBlur: 50, bgBright: 30, bgImage: '', bgVidType: '', grayscale: true,
   gradA: '#0a0a0a', gradB: '#262626', gradAngle: 160, solid: '#0a0a0a', vignette: 0,
   accentMode: 'custom', accent: '#e8e8e8',
-  glass: 94, radius: 0, fontScale: 100,
+  glass: 94, radius: 0, fontScale: 100, fontFamily: 'jetbrains',
   m_ctl: 'icons', m_prog: 'line', m_now: 'classic', m_inv: true, m_gest: true, m_lib: 'list', m_cols: 3,
   vizStyle: 'blocks', vizColor: 'accent', vizBars: 48, vizSens: 1,
   coverShape: 'square', coverSize: 300,
@@ -98,11 +98,16 @@ const THEMES = {
   monocolor: { g: 'cover', label: 'Mono + کاور رنگی', sw: ['#e8e8e8', '#7a4a3a'], v: { scheme: 'mono', bgMode: 'cover', bgBlur: 50, bgBright: 30, accentMode: 'custom', accent: '#e8e8e8', glass: 78, radius: 0, vignette: 30, grayscale: false } },
   cover:     { g: 'cover', label: 'رنگ‌های کاور', sw: ['#ff7a45', '#2a1410'], v: { scheme: 'cover', bgMode: 'cover', bgBlur: 45, bgBright: 34, accentMode: 'auto', glass: 80, radius: 0, vignette: 30, grayscale: false } },
   coversolid:{ g: 'cover', label: 'رنگ کاور (ساده)', sw: ['#c084fc', '#1a1024'], v: { scheme: 'cover', bgMode: 'aurora', bgBlur: 50, bgBright: 40, accentMode: 'auto', glass: 90, radius: 0, vignette: 0, grayscale: false } },
-  amber:     { g: 'colour', label: 'Amber', sw: ['#ffb000', '#0b0800'], v: { scheme: 'amber', bgMode: 'solid', solid: '#0b0800', accentMode: 'custom', accent: '#ffb000', glass: 96, radius: 0, vignette: 0, grayscale: false } },
-  phosphor:  { g: 'colour', label: 'Phosphor', sw: ['#33ff66', '#020a04'], v: { scheme: 'phosphor', bgMode: 'solid', solid: '#020a04', accentMode: 'custom', accent: '#33ff66', glass: 96, radius: 0, vignette: 0, grayscale: false } },
+  amber:     { g: 'colour', label: 'Amber', sw: ['#e0b060', '#0d0a05'], v: { scheme: 'amber', bgMode: 'solid', solid: '#0d0a05', accentMode: 'custom', accent: '#e0b060', glass: 96, radius: 0, vignette: 0, grayscale: false } },
+  phosphor:  { g: 'colour', label: 'Phosphor', sw: ['#7fd69a', '#050b07'], v: { scheme: 'phosphor', bgMode: 'solid', solid: '#050b07', accentMode: 'custom', accent: '#7fd69a', glass: 96, radius: 0, vignette: 0, grayscale: false } },
 };
-for (const [k, label, col] of [['ocean', 'Ocean', '#4aa3ff'], ['rose', 'Rose', '#ff6b9d'], ['forest', 'Forest', '#5fd07a'], ['violet', 'Violet', '#a78bfa'], ['sunset', 'Sunset', '#ff8a4c']])
+for (const [k, label, col] of [['ocean', 'Ocean', '#6aa8e0'], ['rose', 'Rose', '#d98aa6'], ['forest', 'Forest', '#7bbf8a'], ['violet', 'Violet', '#a99be0'], ['sunset', 'Sunset', '#df9a6e'], ['red', 'Red', '#d46a6a']])
   THEMES[k] = { g: 'colour', label, sw: [col, tintBg(col)], v: { scheme: 'tint', bgMode: 'solid', solid: tintBg(col), accentMode: 'custom', accent: col, glass: 92, radius: 0, vignette: 0, grayscale: false } };
+const FONTS = {
+  jetbrains: ["'JetBrains Mono'", 'JetBrains Mono'], plex: ["'IBM Plex Mono'", 'IBM Plex Mono'], fira: ["'Fira Code'", 'Fira Code'],
+  space: ["'Space Mono'", 'Space Mono'], source: ["'Source Code Pro'", 'Source Code Pro'],
+  inter: ["'Inter'", 'Inter'], grotesk: ["'Space Grotesk'", 'Space Grotesk'],
+};
 const THEME_GROUPS = [['minimal', 'ساده'], ['cover', 'از روی کاور'], ['colour', 'رنگی']];
 let S = Object.assign({}, DEF, store.get('settings', {}));
 { // the single desktop widget of older versions became the "mini" widget
@@ -230,6 +235,7 @@ function applyTheme() {
   const c2 = S.accentMode === 'auto' ? st.pal.c2 : shiftHue(S.accent, 48);
   st.c1 = c1; st.c2 = c2;
   root.setProperty('--accent', c1);
+  root.setProperty('--mono', `${(FONTS[S.fontFamily] || FONTS.jetbrains)[0]}, 'Vazirmatn', 'Cascadia Mono', Consolas, monospace`);
   root.setProperty('--accent2', c2);
   root.setProperty('--accent3', shiftHue(c1, -70));
   root.setProperty('--accent-rgb', hex2rgb(c1).join(','));
@@ -597,9 +603,23 @@ function renderFolders() {
 }
 
 let scanning = false;
-function setScanning(v) { scanning = v; $('#scanning').hidden = !v; $('#empty').hidden = st.lib.length > 0 || v; }
+function setScanning(v) { scanning = v; $('#scanning').classList.toggle('live', v && st.lib.length > 0); $('#scanning').hidden = !v; $('#empty').hidden = st.lib.length > 0 || v; }
 let scanBusy = false, scanAgain = false, scanDone = Promise.resolve();
 listen('zp-scan', e => { const el = $('#scanning'); if (el && !el.hidden && e.payload) el.dataset.p = ' ' + fa(e.payload.done) + ' / ' + fa(e.payload.total); });
+/* tracks stream in while a scan runs (big Android libraries take a while): show them as they are found */
+let scanLive = false, liveBuf = [], liveT = 0;
+function flushLive() {
+  liveT = 0;
+  const add = liveBuf.splice(0).filter(t => t && t.path && !excluded.has(t.path) && !st.idx.has(t.path));
+  if (!add.length) return;
+  swapLib(st.lib.concat(add)); afterLibChange();
+  $('#empty').hidden = true;
+}
+listen('zp-scan-batch', e => {
+  if (!scanLive || !Array.isArray(e.payload)) return;
+  liveBuf.push(...e.payload);
+  if (!liveT) liveT = setTimeout(flushLive, 450);        // coalesce: one list update per ~half second, not per batch
+});
 const opened = [];                                  // files opened from Explorer / "Open with" (this session only)
 const allPaths = () => [...folders, ...files, ...opened];
 async function rescan(opt = {}) {
@@ -610,6 +630,7 @@ async function rescan(opt = {}) {
   scanBusy = true;
   let finish; scanDone = new Promise(r => { finish = r; });
   if (!opt.quiet) setScanning(true);
+  scanLive = !opt.quiet || !st.lib.length;
   try {
     const before = new Set(st.lib.map(t => t.path));
     const tracks = (await invoke('scan_paths', { paths })).filter(t => !excluded.has(t.path));
@@ -631,6 +652,7 @@ async function rescan(opt = {}) {
   } catch (e) {
     console.error(e); toast(T('خطا در اسکن آهنگ‌ها: {e}', { e }));
   } finally {
+    scanLive = false; clearTimeout(liveT); liveT = 0; liveBuf = [];
     scanBusy = false; if (!opt.quiet) setScanning(false); finish();
     if (scanAgain) { scanAgain = false; rescan({ quiet: true }); }
   }
@@ -1044,29 +1066,31 @@ function sniffImage(buf) {
   return 'image/jpeg';
 }
 function extractPalette(img) {
-  const c = document.createElement('canvas'); c.width = c.height = 32;
+  /* hue histogram over the *coloured* pixels only: a white/grey background (or a slightly tinted white) must never decide the accent */
+  const N = 48, c = document.createElement('canvas'); c.width = c.height = N;
   const g = c.getContext('2d', { willReadFrequently: true });
-  g.drawImage(img, 0, 0, 32, 32);
-  const d = g.getImageData(0, 0, 32, 32).data;
-  const buckets = new Map();
+  g.drawImage(img, 0, 0, N, N);
+  const d = g.getImageData(0, 0, N, N).data, BINS = 24;
+  const w = new Array(BINS).fill(0), sr = new Array(BINS).fill(0), sg = new Array(BINS).fill(0), sb = new Array(BINS).fill(0);
+  let chroma = 0, lum = 0, n = 0;
   for (let i = 0; i < d.length; i += 4) {
-    const r = d[i], gg = d[i + 1], b = d[i + 2];
-    const mx = Math.max(r, gg, b), mn = Math.min(r, gg, b);
-    const sat = mx === 0 ? 0 : (mx - mn) / mx, val = mx / 255;
-    if (val < .2) continue;
-    const w = .12 + sat * sat * 2.2 + val * .3;
-    const key = ((r >> 5) << 6) | ((gg >> 5) << 3) | (b >> 5);
-    const e = buckets.get(key) || { w: 0, r: 0, g: 0, b: 0 };
-    e.w += w; e.r += r * w; e.g += gg * w; e.b += b * w;
-    buckets.set(key, e);
+    if (d[i + 3] < 128) continue;
+    const r = d[i], gg = d[i + 1], b = d[i + 2], [h, s, l] = rgb2hsl(r, gg, b);
+    n++; lum += l;
+    if (s < .22 || l < .14 || l > .9) continue;
+    const wt = s * (1 - Math.abs(2 * l - 1) * .6), k = Math.min(BINS - 1, Math.floor(h * BINS));
+    w[k] += wt; sr[k] += r * wt; sg[k] += gg * wt; sb[k] += b * wt; chroma += wt;
   }
-  const arr = [...buckets.values()].sort((a, b) => b.w - a.w).map(e => [e.r / e.w, e.g / e.w, e.b / e.w]);
-  if (!arr.length) return null;
-  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-  const first = arr[0];
-  const second = arr.find(c2 => dist(c2, first) > 80);
-  const c1 = vivid(first);
-  return { c1, c2: second ? vivid(second) : shiftHue(c1, 45) };
+  if (!n) return null;
+  if (chroma / n < .025) {                       // (almost) greyscale cover: stay neutral instead of inventing a colour
+    const l = clamp(lum / n, .62, .82);
+    return { c1: rgb2hex(...hsl2rgb(0, 0, l)), c2: rgb2hex(...hsl2rgb(0, 0, clamp(l - .2, .35, .7))) };
+  }
+  const at = i => (i + BINS) % BINS, score = w.map((x, i) => x + .5 * (w[at(i - 1)] + w[at(i + 1)]));
+  const top = skip => { let bi = -1; for (let i = 0; i < BINS; i++) { if (skip && Math.min((i - skip.i + BINS) % BINS, (skip.i - i + BINS) % BINS) < 3) continue; if (bi < 0 || score[i] > score[bi]) bi = i; } return bi; };
+  const colour = i => { let R = 0, G = 0, B = 0, W = 0; for (const j of [at(i - 1), i, at(i + 1)]) { R += sr[j]; G += sg[j]; B += sb[j]; W += w[j]; } return W ? [R / W, G / W, B / W] : [128, 128, 128]; };
+  const b1 = top(), c1 = vivid(colour(b1)), b2 = top({ i: b1 });
+  return { c1, c2: b2 >= 0 && score[b2] > score[b1] * .25 ? vivid(colour(b2)) : shiftHue(c1, 45) };
 }
 function makeThumb(img) {
   const c = document.createElement('canvas'); c.width = c.height = 256;
