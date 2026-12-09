@@ -69,6 +69,7 @@ const stats = {
     const topArtists = [...artists.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
     return { plays, secs, played, favs, rated, total: st.lib.length, topTracks: tracks.slice(0, 10), topArtists };
   },
+  flushNow() { flush(); },
   reset() { data = {}; flush(); changed(); },
 };
 
@@ -148,7 +149,7 @@ function evaluate(def) {
     const ok = !conds.length || (def.match === 'any' ? conds.some(c => test(i, c, now)) : conds.every(c => test(i, c, now)));
     if (ok) idx.push(i);
   }
-  const L = st.lib, loc = (a, b) => String(a).localeCompare(String(b), 'fa'), key = def.sort || 'title';
+  const L = st.lib, loc = (a, b) => COLL.compare(String(a), String(b)), key = def.sort || 'title';
   if (key === 'random') { for (let k = idx.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [idx[k], idx[j]] = [idx[j], idx[k]]; } }
   else if (stats.sortKeys.includes(key)) idx.sort((a, b) => (stats.value(b, key) - stats.value(a, key)) || loc(L[a].title, L[b].title));
   else idx.sort((a, b) => loc(L[a][key] || '￿', L[b][key] || '￿') || loc(L[a].title, L[b].title));

@@ -181,6 +181,7 @@ object NativePlayer {
             p.setOnCompletionListener { next(c, true) }
             p.setOnErrorListener { _, w, e ->
                 Diag.log("native: error $w/$e")
+                preparing = false
                 if (++errors < 4) next(c, true) else { MediaState.playing = false; refresh() }
                 true
             }

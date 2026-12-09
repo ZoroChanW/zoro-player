@@ -153,7 +153,8 @@ impl Db {
             .filter(|k| !found.contains(*k))
             .filter(|k| {
                 let kp = Path::new(k);
-                roots.iter().any(|r| if r.is_file() { r == kp } else { kp.starts_with(r) })
+                // never treat an unplugged / unreadable folder as "all its tracks were deleted"
+                roots.iter().any(|r| kp == r.as_path() || (r.is_dir() && std::fs::read_dir(r).is_ok() && kp.starts_with(r)))
             })
             .cloned()
             .collect();

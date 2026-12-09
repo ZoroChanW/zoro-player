@@ -619,7 +619,7 @@ function renderPlPane() {
   allLists().forEach(p => {
     const { idx, missing } = plIdx(p.id), on_ = st.plFilter && st.plFilter.id === p.id;
     const icon = p.sys ? p.icon : p.smart ? '&#9881;' : '&equiv;';
-    html += `<div class="folder-item${on_ ? ' on' : ''}${p.sys ? ' sys' : ''}" data-pl="${p.id}"><div class="fi${p.cover ? ' img' : ''}"${p.cover ? ` style="background-image:url('${p.cover}')"` : ''}>${p.cover ? '' : icon}</div><div class="fm"><div class="fn" data-no-i18n>${esc(plName(p))}</div><div class="fp">${fmtLong(totalDur(idx))}${missing ? ' · ' + esc(T('{n} در دسترس نیست', { n: missing })) : ''}</div></div><div class="fc">${esc(Z.nTracks(idx.length))}</div></div>`;
+    html += `<div class="folder-item${on_ ? ' on' : ''}${p.sys ? ' sys' : ''}" data-pl="${esc(p.id)}"><div class="fi${p.cover ? ' img' : ''}"${p.cover ? ` style="background-image:url('${p.cover}')"` : ''}>${p.cover ? '' : icon}</div><div class="fm"><div class="fn" data-no-i18n>${esc(plName(p))}</div><div class="fp">${fmtLong(totalDur(idx))}${missing ? ' · ' + esc(T('{n} در دسترس نیست', { n: missing })) : ''}</div></div><div class="fc">${esc(Z.nTracks(idx.length))}</div></div>`;
   });
   $('#plList').innerHTML = html;
   $('#plHint').hidden = true;
@@ -690,9 +690,9 @@ function rowHTML(i, n) {
 }
 function plCardHTML(p) {
   const { idx, missing } = plIdx(p.id), cov = idx.slice(0, 4);
-  if (p.cover) return `<div class="lc pc" data-pl="${p.id}"><div class="lc-cover"><div class="lz has" style="background-image:url('${p.cover}')"></div></div><div class="lc-t">${esc(plName(p))}</div><div class="lc-a">${esc(Z.nTracks(idx.length))} • ${fmtLong(totalDur(idx))}${missing ? ' • ' + esc(T('{n} در دسترس نیست', { n: missing })) : ''}</div></div>`;
+  if (p.cover) return `<div class="lc pc" data-pl="${esc(p.id)}"><div class="lc-cover"><div class="lz has" style="background-image:url('${p.cover}')"></div></div><div class="lc-t">${esc(plName(p))}</div><div class="lc-a">${esc(Z.nTracks(idx.length))} • ${fmtLong(totalDur(idx))}${missing ? ' • ' + esc(T('{n} در دسترس نیست', { n: missing })) : ''}</div></div>`;
   const mosaic = cov.length >= 4 ? cov.map(i => `<div class="lz" data-i="${i}"></div>`).join('') : cov.length ? `<div class="lz one" data-i="${cov[0]}"></div>` : '<b class="lc-ph">' + (p.sys ? p.icon : p.smart ? '&#9881;' : '&equiv;') + '</b>';
-  return `<div class="lc pc" data-pl="${p.id}"><div class="lc-cover mosaic${cov.length >= 4 ? ' four' : ''}">${mosaic}</div><div class="lc-t">${esc(plName(p))}</div><div class="lc-a">${esc(Z.nTracks(idx.length))} • ${fmtLong(totalDur(idx))}${missing ? ' • ' + esc(T('{n} در دسترس نیست', { n: missing })) : ''}</div></div>`;
+  return `<div class="lc pc" data-pl="${esc(p.id)}"><div class="lc-cover mosaic${cov.length >= 4 ? ' four' : ''}">${mosaic}</div><div class="lc-t">${esc(plName(p))}</div><div class="lc-a">${esc(Z.nTracks(idx.length))} • ${fmtLong(totalDur(idx))}${missing ? ' • ' + esc(T('{n} در دسترس نیست', { n: missing })) : ''}</div></div>`;
 }
 
 function setCtx(sc, list, mode, opts) {

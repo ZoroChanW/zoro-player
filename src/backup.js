@@ -48,12 +48,18 @@ const raw = k => { try { const v = localStorage.getItem('zp.' + k); return v == 
 const stamp = () => new Date().toISOString().slice(0, 10);
 
 async function backup(kind) {
-  if (window.ZP.flushAll) window.ZP.flushAll();
+  if (Z.stats && Z.stats.flushNow) Z.stats.flushNow();   // include plays counted in the last half second
   const data = {};
   GROUPS[kind].forEach(k => { const v = raw(k); if (v !== undefined) data[k] = v; });
   const doc = { app: 'zoro-player', kind, version: 1, platform: ANDROID ? 'android' : 'desktop', created: new Date().toISOString(), data };
   await saveText(`zoro-player-${kind}-${stamp()}.json`, JSON.stringify(doc), 'application/json');
 }
+/* a backup file is user-supplied data: only accept the shapes the app itself writes */
+const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+const goodPl = p => isObj(p) && typeof p.id === 'string' && /^[\w-]{1,64}$/.test(p.id) && typeof p.name === 'string'
+  && (p.paths === undefined || (Array.isArray(p.paths) && p.paths.every(x => typeof x === 'string')))
+  && (p.cover === undefined || (typeof p.cover === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(p.cover)));
+const goodSetting = (k, v) => v !== null && v !== undefined && (k === 'settings' || k === 'stats' ? isObj(v) : true);
 const reloadSoon = () => { window.__zpNoFlush = true; setTimeout(() => location.reload(), 900); };
 async function restore(kind) {
   const f = await pickText('.json,application/json'); if (!f) return;
@@ -63,18 +69,18 @@ async function restore(kind) {
   }
   const put = (k, v) => { try { localStorage.setItem('zp.' + k, JSON.stringify(v)); } catch (_) {} };
   if (kind === 'settings') {
-    GROUPS.settings.forEach(k => { if (doc.data[k] !== undefined) put(k, doc.data[k]); });
+    GROUPS.settings.forEach(k => { if (goodSetting(k, doc.data[k])) put(k, doc.data[k]); });
     toast(T('تنظیمات بازیابی شد؛ برنامه دوباره بارگذاری می‌شه…'));
   } else {
-    const pl = Array.isArray(doc.data.playlists) ? doc.data.playlists : [];
-    const cur = raw('playlists'), have = Array.isArray(cur) ? cur : [];
+    const pl = Array.isArray(doc.data.playlists) ? doc.data.playlists.filter(goodPl) : [];
+    const cur = raw('playlists'), have = Array.isArray(cur) ? cur.filter(p => isObj(p) && p.id) : [];
     const map = new Map(have.map(p => [p.id, p]));
-    pl.forEach(p => { if (p && p.id) map.set(p.id, p); });
+    pl.forEach(p => map.set(p.id, p));
     put('playlists', [...map.values()]);
-    if (doc.data.stats && typeof doc.data.stats === 'object') {
+    if (isObj(doc.data.stats)) {
       const s0 = raw('stats') || {};
       const merged = { ...s0 };
-      Object.entries(doc.data.stats).forEach(([k, v]) => { const a = merged[k]; merged[k] = a ? { ...a, ...v, p: Math.max(a.p || 0, v.p || 0), l: Math.max(a.l || 0, v.l || 0) } : v; });
+      Object.entries(doc.data.stats).forEach(([k, v]) => { if (!isObj(v)) return; const a = merged[k]; merged[k] = a ? { ...a, ...v, p: Math.max(a.p || 0, v.p || 0), l: Math.max(a.l || 0, v.l || 0) } : v; });
       put('stats', merged);
     }
     toast(T('پلی‌لیست‌ها بازیابی شد ({n})', { n: pl.length }));
@@ -98,22 +104,25 @@ function sleepPaint() {
   else el.textContent = T('خاموش');
   const chip = $('#btnSleep'); if (chip) chip.classList.toggle('on', !!(sleepAt || sleepEnd));
 }
+let fadeIv = 0;
 function sleepStop() {
   fading = true;
-  const a = Z.audio, startVol = a ? a.volume : 1;
   let n = 0;
-  const iv = setInterval(() => {
+  clearInterval(fadeIv);
+  fadeIv = setInterval(() => {
     n++;
-    try { if (a) a.volume = Math.max(0, startVol * (1 - n / 16)); } catch (_) {}
+    Z.setFade(Math.max(0, 1 - n / 16));
     if (n >= 16) {
-      clearInterval(iv);
-      try { if (a && !a.paused) a.pause(); if (a) a.volume = startVol; } catch (_) {}
+      clearInterval(fadeIv);
+      try { if (Z.audio && !Z.audio.paused) Z.audio.pause(); } catch (_) {}
+      Z.setFade(1);
       fading = false; sleepSet(0);
       toast(T('تایمر خواب: پخش متوقف شد'));
     }
   }, 500);
 }
 function sleepSet(v) {
+  if (fading && v !== 0) { clearInterval(fadeIv); fading = false; Z.setFade(1); }   // user changed the timer mid-fade
   clearInterval(sleepT); sleepAt = 0; sleepEnd = false;
   if (v === 'end') sleepEnd = true;
   else if (+v > 0) sleepAt = { m: +v, t: Date.now() + v * 60000 };
@@ -124,7 +133,7 @@ function sleepSet(v) {
   }, 5000);
   sleepPaint();
 }
-Z.sleep = { set: sleepSet, get active() { return !!(sleepAt || sleepEnd); } };
+Z.sleep = { set: sleepSet, get endPending() { return sleepEnd; }, get active() { return !!(sleepAt || sleepEnd); } };
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-sleep]'); if (b) { const v = b.dataset.sleep; sleepSet(v === 'end' ? 'end' : +v); if (v !== '0') toast(T('تایمر خواب فعال شد')); } });
 /* "after this track": called by handleEnded; true = playback must stop here */
 const consumeEnd = () => { if (!sleepEnd) return false; sleepSet(0); try { Z.audio.pause(); } catch (_) {} toast(T('تایمر خواب: پخش متوقف شد')); return true; };

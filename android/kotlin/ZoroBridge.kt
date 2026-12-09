@@ -53,7 +53,7 @@ class ZoroBridge(private val ctx: Context) {
         val svc = MediaState.service
         if (svc != null) {
             svc.refresh()
-        } else if (playing || title.isNotEmpty()) {
+        } else if (playing) {
             try {
                 val i = Intent(ctx, MediaService::class.java)
                 if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i) else ctx.startService(i)

@@ -25,9 +25,10 @@ const inFolder = (path, folder) => normPath(path).startsWith(normPath(folder) + 
 const dbToGain = db => Math.pow(10, db / 20);
 const cssVar = n => getComputedStyle(document.body).getPropertyValue(n).trim();
 
+const COLL = new Intl.Collator('fa');   // one shared collator (localeCompare(.., 'fa') builds a new one per call)
 const store = {
   get(k, d) { try { const v = localStorage.getItem('zp.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { localStorage.setItem('zp.' + k, JSON.stringify(v)); return true; } catch (e) { console.warn('store', e); return false; } },
+  set(k, v) { if (window.__zpNoFlush) return false; try { localStorage.setItem('zp.' + k, JSON.stringify(v)); return true; } catch (e) { console.warn('store', e); return false; } },
 };
 
 let toastTimer = 0;
@@ -328,9 +329,10 @@ function applyEQ() {
     limiter.threshold.value = 0; limiter.knee.value = 0; limiter.ratio.value = 1;
   }
 }
+let fadeMul = 1;                                   // sleep-timer fade-out multiplier (does not touch the saved volume)
 function applyVolume() {
   if (!ctx) return;
-  master.gain.setTargetAtTime(st.muted ? 0 : Math.pow(st.vol / 100, 2), ctx.currentTime, 0.02);
+  master.gain.setTargetAtTime(st.muted ? 0 : Math.pow(st.vol / 100, 2) * fadeMul, ctx.currentTime, 0.02);
   document.body.classList.toggle('muted', st.muted || st.vol === 0);
   $('#btnMute').textContent = (st.muted || st.vol === 0) ? 'mute' : 'vol';
   updateStatus();
@@ -426,7 +428,7 @@ function drawEQCurve() {
 
 /* ═════════════════════════ library ═════════════════════════ */
 function sortIdx(idx, key) {
-  const L = st.lib, loc = (a, b) => a.localeCompare(b, 'fa'), last = '\uffff';
+  const L = st.lib, loc = (a, b) => COLL.compare(a, b), last = '\uffff';
   const cmp = {
     title: (a, b) => loc(L[a].title, L[b].title),
     artist: (a, b) => loc(L[a].artist || last, L[b].artist || last) || loc(L[a].title, L[b].title),
@@ -458,7 +460,8 @@ function listRowHTML(i, n) {
 function paintWindow(force) {
   const list = $('#list'), total = listVis.length;
   if (!total) { if (list.innerHTML) list.innerHTML = ''; listRa = listRb = 0; return; }
-  const H = listRowH || 28, top = list.scrollTop, vh = list.clientHeight || 800;
+  const H = listRowH || 28, vh = list.clientHeight || 800;
+  const top = Math.min(list.scrollTop, Math.max(0, total * H - vh));   // the list may have just become shorter (filter): do not trust a stale scrollTop
   const vs = Math.floor(top / H), ve = Math.ceil((top + vh) / H);
   if (!force && listRb > listRa && (listRa === 0 || vs >= listRa + 6) && (listRb >= total || ve <= listRb - 6)) return;
   const a = Math.max(0, vs - LIST_BUF), b = Math.min(total, ve + LIST_BUF);
@@ -511,7 +514,7 @@ function subFoldersOf(root) {
     const name = segs[rs];
     m.set(name, (m.get(name) || 0) + 1);
   }
-  return [...m].sort((a, b) => a[0].localeCompare(b[0], 'fa')).map(([name, n]) => ({ name, n, path: base + sep + name }));
+  return [...m].sort((a, b) => COLL.compare(a[0], b[0])).map(([name, n]) => ({ name, n, path: base + sep + name }));
 }
 function renderFolders() {
   const box = $('#folderList');
@@ -740,7 +743,7 @@ async function playIndex(i, o = {}) {
     if (!o.decoded && e && e.name === 'NotSupportedError') { o.decoded = true; document.body.classList.remove('loading'); return playIndex(i, o); }   // WebView refused it: decode in Rust
     if (String(e).includes('FFMPEG_MISSING')) { toast(T('برای پخش این فرمت (WMA / APE / WavPack…) فایل ffmpeg.exe لازمه؛ کنار برنامه بذارش.')); st.failStreak = 9; return; }
     toast(T('پخش این آهنگ ممکن نشد: {name}', { name: baseName(t.path) }));
-    if (autoplay && ++st.failStreak < 5) { const n = nextIndex(true); if (n >= 0 && n !== i) setTimeout(() => playIndex(n), 500); }
+    if (autoplay && ++st.failStreak < 5) { const n = nextIndex(true); if (n >= 0 && n !== i) setTimeout(() => { if (token === st.loadToken) playIndex(n); }, 500); }
   } finally {
     if (token === st.loadToken) document.body.classList.remove('loading');
   }
@@ -859,6 +862,7 @@ function xfTick() {
   const xs0 = +S.xfade || 0;
   if (!S.gapless && xs0 <= 0) { if (pre.idx >= 0) clearPre(); return; }
   const dur = curDur(); if (!(dur > 0)) return;
+  if (window.ZP && ZP.sleep && ZP.sleep.endPending) { if (pre.idx >= 0) clearPre(); return; }   // sleep timer "end of track": no gapless hand-over, let it end
   if (audio.currentTime > 1.5) preloadNext();
   if (!pre.ready || pre.idx !== peekNext()) return;
   const xs = Math.min(xs0, dur / 3), rem = (dur - audio.currentTime) / (audio.playbackRate || 1);
@@ -1307,7 +1311,12 @@ async function openWidget(kind) {
   } catch (e) { console.error(e); toast(T('باز کردن ویجت ممکن نشد: {e}', { e })); }
   updateWidgetBtn();
 }
-const wgClosing = new Set(), wgReopen = [];
+const wgClosing = new Set(), wgReopen = [], wgWait = {};
+/* close the wallpaper widget, wait until its window is really gone (close is asynchronous), then open it again */
+function reopenWall() {
+  const gone = new Promise(res => { wgWait.wall = res; setTimeout(res, 2500); });
+  closeWidget('wall').then(() => gone).then(() => { wgWait.wall = null; openWidget('wall'); });
+}
 async function closeWidget(kind) { wgClosing.add(kind); setTimeout(() => wgClosing.delete(kind), 2000); try { await invoke('close_widget', { kind }); } catch (e) { console.error(e); } st.widgets.delete(kind); updateWidgetBtn(); }
 const toggleWidget = kind => (st.widgets.has(kind) ? closeWidget(kind) : openWidget(kind));
 const WALL_PRESETS = {
@@ -1324,7 +1333,7 @@ function applyWallPreset(name) {
   saveSettings(); syncSettingsUI(); queueWidgetPush();
 }
 function widgetSettingChanged(k, v) {
-  if ((k === 'wg_wall_monitor' || k === 'wg_wall_embed') && st.widgets.has('wall')) { closeWidget('wall').then(() => openWidget('wall')); return; }
+  if ((k === 'wg_wall_monitor' || k === 'wg_wall_embed') && st.widgets.has('wall')) { reopenWall(); return; }
   const m = /^wg_([a-z]+)_([A-Za-z]+)$/.exec(k); if (!m) return;
   const [, kind, opt] = m;
   if (opt === 'top') invoke('set_widget_pin', { kind, onTop: !!v }).catch(() => {});
@@ -1635,6 +1644,7 @@ function bindUI() {
   listen('zp-wall-status', e => { st.wallEmbedded = !!(e.payload && e.payload.embedded); const el = $('#wallStatus'); if (el) { el.textContent = T(st.wallEmbedded ? 'روی لایهٔ دسکتاپ (پشت آیکون‌ها) قرار گرفت ✓' : 'نتونست روی لایهٔ دسکتاپ بشینه؛ به‌صورت شفاف و زیر پنجره‌ها نمایش داده می‌شه (پس‌زمینه‌ها فقط وقتی کار می‌کنن که روی دسکتاپ بنشینه)'); invoke('wall_info').then(i => { el.textContent += ' [' + i + ']'; }).catch(() => {}); el.hidden = false; } });
   listen('zp-widget-closed', e => {
     st.widgets.delete(e.payload); updateWidgetBtn();
+    if (wgWait[e.payload]) wgWait[e.payload]();
     /* the wallpaper widget disappeared on its own (Explorer restarted and took the desktop layer with it): bring it back */
     if (e.payload === 'wall' && !wgClosing.has('wall')) {
       const now = Date.now(); while (wgReopen.length && now - wgReopen[0] > 60000) wgReopen.shift();
@@ -1706,6 +1716,7 @@ async function init() {
 }
 const nTracks = n => T('{n} آهنگ', { n: fa(n) });
 window.ZP = {
+  setFade(v) { fadeMul = v; applyVolume(); },
   st, store, toast, esc, fa, fmt, baseName, normPath, inFolder, invoke, listen, $, $$, clamp, appWindow,
   get S() { return S; }, get folders() { return folders; }, get files() { return files; }, get excluded() { return excluded; },
   releaseFile, getVisible, sortIdx, playFrom, playIndex, queueInsert, togglePlay, removeFromLibrary, restoreExcluded,

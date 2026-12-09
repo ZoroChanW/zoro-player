@@ -390,10 +390,10 @@ fn desktop_wallpaper() -> Result<tauri::ipc::Response, String> {
     #[cfg(windows)]
     {
         let p = desk::wallpaper_path().ok_or("no wallpaper")?;
-        let b = std::fs::read(&p).map_err(|e| e.to_string())?;
-        if b.len() > 40 * 1024 * 1024 {
+        if std::fs::metadata(&p).map(|m| m.len()).unwrap_or(0) > 40 * 1024 * 1024 {
             return Err("wallpaper too large".into());
         }
+        let b = std::fs::read(&p).map_err(|e| e.to_string())?;
         return Ok(tauri::ipc::Response::new(b));
     }
     #[cfg(not(windows))]
@@ -533,7 +533,9 @@ async fn open_widget(
                 let app2 = app.clone();
                 let label2 = label.clone();
                 let wgen = WALL_GEN.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
-                std::thread::spawn(move || loop {
+                std::thread::spawn(move || {
+                  let mut fails = 0u32;
+                  loop {
                     std::thread::sleep(std::time::Duration::from_secs(4));
                     if WALL_GEN.load(std::sync::atomic::Ordering::Relaxed) != wgen { break; }
                     let Some(win) = app2.get_webview_window(&label2) else { break };
@@ -554,10 +556,23 @@ async fn open_widget(
                         let (tx2, rx2) = std::sync::mpsc::channel();
                         let (a, b, c, d) = phys;
                         let _ = app2.run_on_main_thread(move || { let _ = tx2.send(desk::attach(hw, a, b, c, d)); });
-                        if let Ok(Ok(i)) = rx2.recv_timeout(std::time::Duration::from_secs(3)) {
-                            if let Ok(mut g) = WALL_INFO.lock() { *g = format!("{i} (re-attached)"); }
+                        match rx2.recv_timeout(std::time::Duration::from_secs(3)) {
+                            Ok(Ok(i)) => {
+                                fails = 0;
+                                if let Ok(mut g) = WALL_INFO.lock() { *g = format!("{i} (re-attached)"); }
+                            }
+                            _ => {
+                                fails += 1;
+                                if fails >= 4 {
+                                    // Explorer will not take it back: stop fighting (the window stays a normal bottom window)
+                                    WALL_EMBEDDED.store(false, std::sync::atomic::Ordering::Relaxed);
+                                    if let Ok(mut g) = WALL_INFO.lock() { *g = "re-attach failed repeatedly; stopped".into(); }
+                                    break;
+                                }
+                            }
                         }
                     }
+                  }
                 });
             }
         }
@@ -566,6 +581,9 @@ async fn open_widget(
     let k = kind.clone();
     win.on_window_event(move |ev| {
         if let WindowEvent::Destroyed = ev {
+            if k == "wall" {
+                WALL_EMBEDDED.store(false, std::sync::atomic::Ordering::Relaxed);
+            }
             let _ = handle.emit("zp-widget-closed", k.clone());
         }
     });
@@ -826,7 +844,13 @@ async fn install_update(app: AppHandle, state: tauri::State<'_, PendingUpdate>) 
         },
     )
     .await
-    .map_err(|e| e.to_string())?;
+    .map_err(|e| {
+        // keep the update so a retry does not need a new check
+        if let Ok(mut g) = state.0.lock() {
+            *g = Some(up.clone());
+        }
+        e.to_string()
+    })?;
     // On Windows the installer takes over and restarts the app by itself.
     #[cfg(not(windows))]
     app.restart();

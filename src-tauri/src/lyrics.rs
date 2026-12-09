@@ -60,6 +60,9 @@ fn from_text(source: &str, text: String) -> Option<Lyrics> {
 fn local_file(path: &Path) -> Option<Lyrics> {
     for ext in ["lrc", "LRC", "txt"] {
         let p = path.with_extension(ext);
+        if std::fs::metadata(&p).map(|m| m.len() > 2_000_000).unwrap_or(false) {
+            continue;
+        }
         if let Ok(b) = std::fs::read(&p) {
             if b.len() < 2_000_000 {
                 if let Some(l) = from_text("file", decode_text(&b)) {

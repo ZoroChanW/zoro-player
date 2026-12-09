@@ -521,7 +521,8 @@ pub fn edit_track(path: &Path, e: &TagEdit) -> Result<EditResult, String> {
             name.push_str(&ext.to_string_lossy());
         }
         let target = path.with_file_name(&name);
-        let same_file = target.to_string_lossy().to_lowercase() == path.to_string_lossy().to_lowercase();
+        // only Windows (and macOS) file systems ignore case; on Android / Linux "Song.mp3" and "song.mp3" are different files
+        let same_file = if cfg!(windows) { target.to_string_lossy().to_lowercase() == path.to_string_lossy().to_lowercase() } else { target == path };
         if target.exists() && !same_file {
             warning = Some(format!("فایلی با نام «{name}» از قبل وجود دارد؛ نام فایل تغییر نکرد"));
         } else if let Err(er) = std::fs::rename(path, &target) {

@@ -18,7 +18,9 @@ let lyr = [];                                   // [[t, text]]
 let lyIdx = -2, lyPath = '', lastThumb = '';
 
 const fmt = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-const setAll = (f, v) => $$('[data-f="' + f + '"]').forEach(el => { el.textContent = v; });
+const fieldCache = {};
+const fields = f => fieldCache[f] || (fieldCache[f] = $$('[data-f="' + f + '"]'));
+const setAll = (f, v) => fields(f).forEach(el => { if (el.textContent !== v) el.textContent = v; });   // write only on change (called every frame)
 const rgb = h => { const n = parseInt((h || '#e8e8e8').slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
 const nowPos = () => (playing ? Math.min(dur || 1e9, pos + (performance.now() - posAt) / 1000) : pos);
 
@@ -47,11 +49,13 @@ function apply(s) {
   if (KIND === 'wall') { if (s.thumb !== lastThumb) { lastThumb = s.thumb || ''; const cv2 = $('#wcov'); cv2.style.backgroundImage = lastThumb ? `url("${lastThumb}")` : ''; } }
   const pin = $('#pin'); if (pin) pin.classList.toggle('on', onTop);
   applyOpts();
-  progress(); lyIdx = -2; showLyrics();
+  progress();
+  if (KIND !== 'wall' || s.title !== lastTitleW) { lastTitleW = s.title; lyIdx = -2; }
+  showLyrics();
 }
 function progress() {
   const p = nowPos();
-  $$('[data-f="bar"]').forEach(b => { b.style.width = (dur ? Math.min(100, p / dur * 100) : 0) + '%'; });
+  fields('bar').forEach(b => { const w = (dur ? Math.min(100, p / dur * 100) : 0).toFixed(1) + '%'; if (b._w !== w) { b._w = w; b.style.width = w; } });
   setAll('tc', fmt(p)); setAll('td', fmt(dur));
 }
 
@@ -75,6 +79,7 @@ function showLyrics(force) {
   } else {
     const m = $('[data-f="meta"]'), tt = m.dataset.title || '';
     const cur = none ? tt : (i >= 0 ? L(i) || '♪' : '');
+    fields('lyCur').forEach(el => { if (el.firstElementChild) el.textContent = ''; });   // drop karaoke word spans before rewriting
     setAll('lyCur', cur);
     kw = [];
     if (opts.karaoke && lyr.length && opts.layout !== 'scroll') $$('[data-f="lyCur"]').forEach(el => karaokeBuild(el, cur));
@@ -131,7 +136,11 @@ function scrollTo(i) {
   const anchor = innerHeight * ({ top: .3, center: .5, bottom: .7 }[opts.vpos] || .5);
   box.style.transform = `translateY(${Math.round(anchor - (cur.offsetTop + cur.offsetHeight / 2))}px)`;
 }
-function applyWall() {
+let wallSig = '', lastTitleW;
+function applyWall(force) {
+  const sig = JSON.stringify([opts, c1, c2, playing, embedded, lastThumb]);   // zp-state arrives on every play/pause/seek: rebuild only when something visible changed
+  if (!force && sig === wallSig) return;
+  wallSig = sig;
   const w = $('#wall'), r = document.documentElement.style, o = opts, v = (k, d) => (o[k] == null ? d : o[k]);
   const colMode = v('colorMode', 'white'), kar = !!o.karaoke;
   const lc = { white: '#ffffff', accent: c1, custom: v('color', '#ffffff'), gradient: c1, rainbow: c1 }[colMode] || '#fff';
@@ -349,7 +358,7 @@ if (KIND === 'wall') {
       if (n) stamp = n;
     } catch (_) {}
   }, 15000);
-  addEventListener('resize', () => { scBuilt = null; lyIdx = -2; showLyrics(true); });
+  addEventListener('resize', () => { applyWall(true); });
 }
 emit('zp-widget-ready', { kind: KIND });
 })();
