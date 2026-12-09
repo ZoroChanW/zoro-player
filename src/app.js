@@ -615,7 +615,10 @@ function flushLive() {
   swapLib(st.lib.concat(add)); afterLibChange();
   $('#empty').hidden = true;
 }
+listen('zp-scan-log', e => { try { if (window.ZoroNative && ZoroNative.diagLog) ZoroNative.diagLog(String(e.payload)); } catch (_) {} });
+let lastScanEvt = 0;
 listen('zp-scan-batch', e => {
+  lastScanEvt = Date.now();
   if (!scanLive || !Array.isArray(e.payload)) return;
   liveBuf.push(...e.payload);
   if (!liveT) liveT = setTimeout(flushLive, 450);        // coalesce: one list update per ~half second, not per batch
@@ -630,12 +633,14 @@ async function rescan(opt = {}) {
   scanBusy = true;
   let finish; scanDone = new Promise(r => { finish = r; });
   if (!opt.quiet) setScanning(true);
-  scanLive = !opt.quiet || !st.lib.length;
+  scanLive = !opt.quiet || !st.lib.length || store.get('scanOk', true) === false;   // a scan that never finished: show its progress again
+  store.set('scanOk', false); lastScanEvt = Date.now();
   try {
     const before = new Set(st.lib.map(t => t.path));
     const tracks = (await invoke('scan_paths', { paths })).filter(t => !excluded.has(t.path));
     const added = tracks.filter(t => !before.has(t.path)).length;
     const gone = before.size - (tracks.length - added);
+    store.set('scanOk', true);
     const sig = l => l.map(t => `${t.path}|${t.title}|${t.artist}|${t.album}|${Math.round(t.duration)}`).join('\n');
     const dlog = m => { try { if (window.ZoroNative && ZoroNative.diagLog) ZoroNative.diagLog('rescan: ' + m); } catch (_) {} };
     if (opt.quiet && sig(tracks) === sig(st.lib)) { /* nothing changed */ }
@@ -657,6 +662,11 @@ async function rescan(opt = {}) {
     if (scanAgain) { scanAgain = false; rescan({ quiet: true }); }
   }
 }
+// back from the background: if a scan seems stuck (no sign of life for a while), start it again; what was read is already cached
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || !scanBusy || Date.now() - lastScanEvt < 30000) return;
+  scanBusy = false; scanAgain = false; rescan({ quiet: true });
+});
 let watchKey = null;
 function syncWatch() {
   const list = S.watch ? [...folders] : [];

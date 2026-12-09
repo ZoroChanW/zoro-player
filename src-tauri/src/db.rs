@@ -113,9 +113,12 @@ impl Db {
     }
 
     /// Walks the folders, re-reads only new / changed files, drops vanished ones.
-    pub fn scan(&self, paths: &[String], progress: impl Fn(usize, usize), batch_out: impl Fn(&[Track])) -> Vec<Track> {
+    pub fn scan(&self, paths: &[String], progress: impl Fn(usize, usize), batch_out: impl Fn(&[Track]), log: impl Fn(String)) -> Vec<Track> {
+        let t0 = std::time::Instant::now();
         let files = collect_files(paths);
+        let t_walk = t0.elapsed().as_millis();
         let known = self.load_all();
+        let t_db = t0.elapsed().as_millis() - t_walk;
         let mut result: Vec<Option<Track>> = vec![None; files.len()];
         let mut stale: Vec<(usize, Stamp)> = Vec::new();
         for (i, f) in files.iter().enumerate() {
@@ -134,9 +137,18 @@ impl Db {
         // new / changed files are read in batches: results are saved as we go (an interrupted first scan
         // keeps its progress) and the UI gets a counter
         let total = stale.len();
+        log(format!("scan: walk {t_walk} ms, db {t_db} ms, {} files, {} cached, {total} to read", files.len(), files.len() - total));
         let mut done = 0usize;
         let mut all_upserts = 0usize;
-        for batch in stale.chunks(if cfg!(target_os = "android") { 320 } else { 160 }) {
+        // the first batches are tiny so the first tracks show up within a moment; later ones are big (fewer DB writes)
+        let big = if cfg!(target_os = "android") { 320 } else { 160 };
+        let mut sizes = [16usize, 32, 64, 128].into_iter();
+        let mut at = 0usize;
+        while at < total {
+            let n = sizes.next().unwrap_or(big).min(big).min(total - at);
+            let batch = &stale[at..at + n];
+            at += n;
+            let tb = std::time::Instant::now();
             let batch_files: Vec<PathBuf> = batch.iter().map(|(i, _)| files[*i].clone()).collect();
             let fresh = read_many(&batch_files);
             let mut upserts: Vec<(Stamp, Track)> = Vec::with_capacity(fresh.len());
@@ -150,6 +162,7 @@ impl Db {
             batch_out(&shown);
             done += batch.len();
             progress(done, total);
+            log(format!("scan: batch of {} read in {} ms ({done}/{total}, {} ms since start)", batch.len(), tb.elapsed().as_millis(), t0.elapsed().as_millis()));
         }
 
         // rows that no longer exist: under a scanned folder but not found, or an explicit file that is gone

@@ -142,6 +142,7 @@ async fn scan_paths(app: AppHandle, paths: Vec<String>) -> Result<Vec<Track>, St
     tauri::async_runtime::spawn_blocking(move || {
         let handle = app.clone();
         let h2 = app.clone();
+        let h3 = app.clone();
         app.state::<db::Db>().scan(
             &paths,
             move |done, total| {
@@ -150,6 +151,9 @@ async fn scan_paths(app: AppHandle, paths: Vec<String>) -> Result<Vec<Track>, St
             // tracks stream to the UI while the scan is still running
             move |tracks| {
                 let _ = h2.emit("zp-scan-batch", tracks);
+            },
+            move |msg| {
+                let _ = h3.emit("zp-scan-log", msg);
             },
         )
     })
