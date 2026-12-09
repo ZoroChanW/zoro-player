@@ -76,7 +76,8 @@ fn decode_symphonia(path: &Path) -> Result<Vec<u8>, String> {
     let mut decoder = symphonia::default::get_codecs()
         .make(&track.codec_params, &DecoderOptions::default())
         .map_err(|e| e.to_string())?;
-    let mut pcm: Vec<u8> = Vec::new();
+    // header placeholder up front, so the PCM never has to be copied into a second buffer
+    let mut pcm: Vec<u8> = vec![0u8; 44];
     let (mut channels, mut rate) = (0u16, 0u32);
     let mut buf: Option<SampleBuffer<i16>> = None;
     loop {
@@ -107,12 +108,16 @@ fn decode_symphonia(path: &Path) -> Result<Vec<u8>, String> {
             Err(e) => return Err(e.to_string()),
         }
     }
-    if pcm.is_empty() || channels == 0 {
+    if pcm.len() <= 44 || channels == 0 {
         return Err("empty audio".into());
     }
-    let mut out = wav_header(pcm.len() as u32, channels, rate);
-    out.extend_from_slice(&pcm);
-    Ok(out)
+    let data = pcm.len() - 44;
+    if data > (u32::MAX - 36) as usize {
+        return Err("audio too long for WAV".into());
+    }
+    let h = wav_header(data as u32, channels, rate);
+    pcm[..44].copy_from_slice(&h);
+    Ok(pcm)
 }
 
 fn ffmpeg_path() -> PathBuf {
