@@ -131,6 +131,10 @@ const EN_RAW = {
   'ویدیو / GIF': 'Video / GIF', 'ویدیو یا GIF پس‌زمینه': 'Video or GIF background', 'انتخاب فایل…': 'Choose file…',
   'پس‌زمینهٔ متحرک حذف شد': 'Animated background removed', 'این فایل خیلی بزرگه (حداکثر ۴۰۰ مگابایت)': 'This file is too large (max 400 MB)',
   'فقط mp4 ، webm یا GIF': 'Only mp4, webm or GIF', 'ذخیرهٔ فایل ممکن نشد': 'Could not save the file',
+  'حرکت‌های انگشتی: کشیدن چپ/راست = بعدی/قبلی، دو بار ضربه روی کاور = پخش/توقف، کشیدن مینی‌پلیر به بالا = باز شدن پخش': 'Gestures: swipe left/right = next/previous, double-tap the cover = play/pause, swipe the mini player up = open the player',
+  'نمای پخش‌کننده': 'Player look', 'هر چی انتخاب کنی همین پایین نشون داده می‌شه. بعداً از تنظیمات هم عوض می‌شه.': 'Whatever you pick is shown right below. You can change it later in Settings.',
+ 
+  'نوشته‌ای': 'Text', 'تمام‌صفحه': 'Full screen',
   'ویژوالایزر': 'Visualizer', 'بلوکی': 'Blocks', 'میله‌ای': 'Bars', 'آینه‌ای': 'Mirror', 'موج': 'Wave', 'دایره‌ای': 'Circle', 'خاموش': 'Off', 'رنگین‌کمان': 'Rainbow',
   '۳۲ میله': '32 bars', '۴۸ میله': '48 bars', '۶۴ میله': '64 bars', '۹۶ میله': '96 bars', 'حساسیت': 'Sensitivity',
   'کاور': 'Cover', 'مربع': 'Square', 'صفحهٔ گرامافون': 'Vinyl', 'اندازه': 'Size',

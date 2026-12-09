@@ -125,10 +125,31 @@ $('#miniPrev').addEventListener('click', () => $('#btnPrev').click());
 /* ── full-screen player ── */
 $('#npClose').addEventListener('click', () => { if (history.state && history.state.zp) history.back(); else setView('lib'); });
 $$('#npActions button').forEach(b => b.addEventListener('click', () => { const g = b.dataset.go; Z.openSheet(g === 'eq' ? 'eq' : g); }));
-// swipe down on the cover area closes the player
+// finger gestures (setting m_gest): swipe down closes the player, swipe left/right = next/previous, double-tap the cover = play/pause
 (() => {
-  const s = $('#stage'); let y0 = null;
-  s.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; }, { passive: true });
-  s.addEventListener('touchend', e => { if (y0 != null && e.changedTouches[0].clientY - y0 > 110) $('#npClose').click(); y0 = null; }, { passive: true });
+  const s = $('#stage'), mini = $('#mini'); let t0 = null, lastTap = 0;
+  const gest = () => Z.S.m_gest !== false;
+  const bad = e => e.target.closest && e.target.closest('input, select, textarea, .sheet, #playbar, #npActions, .np-rate');
+  const start = e => { t0 = (e.touches.length === 1 && !bad(e)) ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() } : null; };
+  s.addEventListener('touchstart', start, { passive: true });
+  s.addEventListener('touchend', e => {
+    if (!t0) return; const dx = e.changedTouches[0].clientX - t0.x, dy = e.changedTouches[0].clientY - t0.y, t = t0; t0 = null;
+    if (dy > 110 && Math.abs(dx) < 90) { $('#npClose').click(); return; }
+    if (!gest()) return;
+    if (Math.abs(dx) > 70 && Math.abs(dy) < 60 && Date.now() - t.t < 600) { $(dx < 0 ? '#btnNext' : '#btnPrev').click(); return; }
+    if (Math.abs(dx) < 12 && Math.abs(dy) < 12 && e.target.closest && e.target.closest('#cover, .cover-beat')) {
+      const n = Date.now(); if (n - lastTap < 320) { $('#btnPlay').click(); lastTap = 0; } else lastTap = n;
+    }
+  }, { passive: true });
+  mini.addEventListener('touchstart', start, { passive: true });
+  mini.addEventListener('touchend', e => {
+    if (!t0 || !gest()) { t0 = null; return; }
+    const dx = e.changedTouches[0].clientX - t0.x, dy = e.changedTouches[0].clientY - t0.y; t0 = null;
+    if (dy < -50 && Math.abs(dx) < 60) goNow();
+    else if (Math.abs(dx) > 70 && Math.abs(dy) < 50) $(dx < 0 ? '#miniNext' : '#miniPrev').click();
+  }, { passive: true });
+  // the app must never zoom: block two-finger pinch
+  document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  ['gesturestart', 'gesturechange'].forEach(n => document.addEventListener(n, e => e.preventDefault()));
 })();
 })();

@@ -5,6 +5,7 @@
 'use strict';
 const Z = window.ZP;
 const { st, store, $ } = Z;
+const COLL = new Intl.Collator('fa');
 const T = window.T;
 const DAY = 864e5;
 

@@ -22,7 +22,7 @@ if (nativeFresh !== null) {
 } else setupDone();
 
 let step = 0, root = null;
-const STEPS = ['welcome', 'theme', 'music', 'prefs', 'done'];
+const STEPS = ['welcome', 'theme', 'look', 'music', 'prefs', 'done'];
 
 /* ── small builders ── */
 const toggle = (key, label, hint) =>
@@ -46,7 +46,27 @@ function libLine() {
 
 const hasPerm = () => { try { return !N || !N.audioPermission || N.audioPermission(); } catch (_) { return true; } };
 const permLine = () => IS_ANDROID ? (hasPerm() ? `<span class="ob-ok">✓ ${T('اجازهٔ دسترسی به آهنگ‌ها داده شده')}</span>` : `<span class="ob-dim">${T('هنوز اجازهٔ دسترسی به آهنگ‌ها داده نشده')}</span>`) : '';
-const VIZ = ['blocks', 'bars', 'mirror', 'wave', 'circle'];
+const VIZ = ['blocks', 'bars', 'mirror', 'wave', 'circle', ...(IS_ANDROID ? ['rounded', 'dots', 'area', 'pulse'] : [])];
+const ic = n => `<svg class="i ic"><use href="#i-${n}"/></svg>`;
+/* live preview of the choices made in the "look" step (uses the app's own colours, so the chosen theme shows too) */
+function preview() {
+  const S = Z.S, hs = [.35, .6, .9, .5, .75, .4, .85, .55, .7, .3, .65, .8, .45, .6, .35, .5];
+  const bars = hs.map((h, i) => `<i style="height:${Math.round(h * 100)}%;animation-delay:${(i % 7) * .13}s"></i>`).join('');
+  const wave = Array.from({ length: 36 }, (_, i) => `<i style="height:${20 + Math.round(Math.abs(Math.sin(i * 1.7) * Math.cos(i * .6)) * 80)}%"></i>`).join('');
+  const lib = S.m_lib === 'list' || !IS_ANDROID
+    ? ['Midnight Tape', 'Resonance', 'Afterimage'].map((t, i) => `<div class="pv-row${i ? '' : ' on'}"><b>${t}</b><small>Lumen</small></div>`).join('')
+    : ['Midnight Tape', 'Resonance', 'Afterimage'].slice(0, +S.m_cols || 3).map(t => `<div class="pv-cell"><div class="pv-sq">&#9835;</div><b>${t}</b></div>`).join('');
+  const text = !IS_ANDROID || S.m_ctl === 'text';
+  const ctl = text ? '<span>[ ] shuf</span><span>|&lt;&lt;</span><span class="pl">[ || ]</span><span>&gt;&gt;|</span><span>[ ] rep</span>'
+    : ic('shuffle') + ic('prev') + `<span class="pl">${ic('pause')}</span>` + ic('next') + ic('repeat');
+  return `<div class="pv" data-ctl="${text ? 'text' : 'icons'}" data-prog="${IS_ANDROID ? S.m_prog : 'line'}" data-now="${IS_ANDROID ? S.m_now : 'classic'}" data-viz="${S.vizStyle}">
+    <div class="pv-now"><div class="pv-cov">&#9835;</div><div class="pv-meta"><b>Midnight Tape</b><small>Lumen</small></div>
+    <div class="pv-viz">${S.vizStyle === 'off' ? '' : S.vizStyle === 'wave' ? `<div class="pv-w">${wave}</div>` : bars}</div>
+    <div class="pv-prog"><div class="pv-line"><i></i></div><div class="pv-wv">${wave}</div></div>
+    <div class="pv-ctl">${ctl}</div></div>
+    <div class="pv-lib" data-lib="${IS_ANDROID ? S.m_lib : 'list'}">${lib}</div></div>`;
+}
+const seg = (key, opts) => `<div class="seg" data-ob-seg="${key}">${opts.map(([v, l]) => `<button data-v="${v}"${String(Z.S[key]) === String(v) ? ' class="on"' : ''}>${l}</button>`).join('')}</div>`;
 
 const view = {
   welcome: () => `
@@ -58,8 +78,19 @@ const view = {
   theme: () => `
     <h2>ظاهر برنامه</h2>
     <p class="ob-lead">یه پوسته انتخاب کن؛ همین الان روی کل برنامه اعمال می‌شه.</p>
+    <div id="obPv">${preview()}</div>
     <div class="ob-themes" id="obThemes">${themeGrid()}</div>
     ${toggle('grayscale', 'کاور و پس‌زمینه سیاه‌وسفید', 'خاموش کنی، کاورها رنگی نشون داده می‌شن')}`,
+  look: () => `
+    <h2>نمای پخش‌کننده</h2>
+    <p class="ob-lead">هر چی انتخاب کنی همین پایین نشون داده می‌شه. بعداً از تنظیمات هم عوض می‌شه.</p>
+    <div id="obPv">${preview()}</div>
+    ${IS_ANDROID ? `<h3>دکمه‌های پخش</h3>${seg('m_ctl', [['icons', 'فقط آیکون'], ['text', 'نوشته‌ای']])}
+    <h3>نوار پیشرفت</h3>${seg('m_prog', [['line', 'ساده'], ['glow', 'خط نوری'], ['wave', 'موجی (ساندکلود)']])}
+    <h3>صفحهٔ پخش</h3>${seg('m_now', [['classic', 'کلاسیک'], ['immersive', 'تمام‌صفحه']])}
+    <h3>نمایش آهنگ‌ها در لایبری</h3>${seg('m_lib', [['list', 'لیست'], ['grid', 'مربعی (کاور)'], ['cards', 'کارتی']])}` : ''}
+    <h3>نمایشگر موسیقی</h3>
+    <div class="seg" data-ob-seg="vizStyle">${VIZ.concat(['off']).map(v => `<button data-v="${v}"${Z.S.vizStyle === v ? ' class="on"' : ''}>${v}</button>`).join('')}</div>`,
   music: () => IS_ANDROID ? `
     <h2>آهنگ‌های گوشی</h2>
     <p class="ob-lead">برای پیدا کردن آهنگ‌ها، برنامه به فایل‌های صوتی گوشی (و برای کنترل پخش از نوتیفیکیشن، به اجازهٔ اعلان‌ها) نیاز داره. روی دکمه بزن و تو پنجرهٔ سیستم «اجازه» رو انتخاب کن؛ بعد پوشه‌های موسیقی گوشی (Music، Download و…) اسکن می‌شن.</p>
@@ -80,8 +111,6 @@ const view = {
     ${toggle('lyricsBg', 'پس‌زمینهٔ تار پشت متن آهنگ')}
     ${toggle('autoUpdate', 'بررسی خودکار به‌روزرسانی')}
     ${IS_ANDROID ? '' : toggle('trayClose', 'دکمهٔ بستن، برنامه رو به نوار وظیفه می‌بره')}
-    <h3>نمایشگر موسیقی</h3>
-    <div class="seg ob-viz">${VIZ.map(v => `<button data-ob-viz="${v}"${Z.S.vizStyle === v ? ' class="on"' : ''}>${v}</button>`).join('')}</div>
     ${IS_ANDROID ? '<p class="ob-dim ob-note">برای پخش بی‌وقفه تو پس‌زمینه، تو تنظیمات گوشی بهینه‌سازی باتری رو برای Zoro Player خاموش کن.</p>' : ''}`,
   done: () => `
     <div class="ob-logo">$ ready<span class="ob-cur">_</span></div>
@@ -132,6 +161,7 @@ function bind(name) {
       setTimeout(() => {
         const g = $('#obThemes', root); if (g) g.innerHTML = themeGrid().replace(/data-theme=/g, 'data-ob-theme=');
         const gs = $('[data-ob-set="grayscale"]', root); if (gs) gs.checked = !!Z.S.grayscale;
+        const pv = $('#obPv', root); if (pv) pv.innerHTML = preview();
       }, 30);
     };
   }
@@ -152,9 +182,17 @@ function bind(name) {
     const fo = $('#obFolder', root); if (fo) fo.onclick = async () => { await Z.addFolder(); upd(); };
     const fi = $('#obFiles', root); if (fi) fi.onclick = async () => { await Z.addFiles(); upd(); };
   }
+  if (name === 'look') {
+    $$('[data-ob-seg]', root).forEach(g => g.onclick = e => {
+      const b = e.target.closest('button[data-v]'); if (!b) return;
+      const v = /^-?\d+(\.\d+)?$/.test(b.dataset.v) ? +b.dataset.v : b.dataset.v;
+      Z.setSetting(g.dataset.obSeg, v);
+      $$('button', g).forEach(x => x.classList.toggle('on', x === b));
+      const pv = $('#obPv', root); if (pv) pv.innerHTML = preview();
+    });
+  }
   if (name === 'prefs') {
     $$('[data-ob-set]', root).forEach(c => c.onchange = () => Z.setSetting(c.dataset.obSet, c.checked));
-    $$('[data-ob-viz]', root).forEach(b => b.onclick = () => { Z.setSetting('vizStyle', b.dataset.obViz); $$('[data-ob-viz]', root).forEach(x => x.classList.toggle('on', x === b)); });
   }
   if (name === 'theme') $$('[data-ob-set]', root).forEach(c => c.onchange = () => { Z.setSetting(c.dataset.obSet, c.checked); setTimeout(() => { const g = $('#obThemes', root); if (g) g.innerHTML = themeGrid().replace(/data-theme=/g, 'data-ob-theme='); }, 30); });
 }

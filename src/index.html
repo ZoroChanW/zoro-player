@@ -2,7 +2,7 @@
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Zoro Player</title>
   <link rel="stylesheet" href="schemes.css">
   <link rel="stylesheet" href="style.css">
@@ -232,12 +232,13 @@
 
           <section data-tab="view" class="mob-only" id="mLook">
             <h3>ظاهر موبایل</h3>
-            <div class="field"><span>دکمه‌های پخش</span><div class="seg" data-set="m_ctl"><button data-v="icons">فقط آیکون</button><button data-v="text">متن</button></div></div>
-            <div class="field"><span>نوار پیشرفت</span><div class="seg" data-set="m_prog"><button data-v="line">ساده</button><button data-v="glow">خط نوری</button><button data-v="wave">موجی (ساندکلود)</button></div></div>
-            <div class="field"><span>صفحهٔ پخش</span><div class="seg" data-set="m_now"><button data-v="classic">کلاسیک</button><button data-v="immersive">تمام‌صفحه (بدون پس‌زمینهٔ منو)</button></div></div>
+            <div class="mrow"><span>دکمه‌های پخش</span><div class="seg" data-set="m_ctl"><button data-v="icons">فقط آیکون</button><button data-v="text">نوشته‌ای</button></div></div>
+            <div class="mrow"><span>نوار پیشرفت</span><div class="seg" data-set="m_prog"><button data-v="line">ساده</button><button data-v="glow">خط نوری</button><button data-v="wave">موجی (ساندکلود)</button></div></div>
+            <div class="mrow"><span>صفحهٔ پخش</span><div class="seg" data-set="m_now"><button data-v="classic">کلاسیک</button><button data-v="immersive">تمام‌صفحه (بدون پس‌زمینهٔ منو)</button></div></div>
             <label class="switch"><input type="checkbox" data-set="m_inv"><i></i><span>معکوس شدن رنگ نوشته‌ها هر جا ویژوالایزر بهشون می‌خوره</span></label>
-            <div class="field"><span>نمایش آهنگ‌ها در لایبری</span><div class="seg" data-set="m_lib"><button data-v="list">لیست</button><button data-v="grid">مربعی (کاور)</button><button data-v="cards">کارتی</button></div></div>
-            <div class="field" data-show-if="m_lib=grid|cards"><span>تعداد ستون</span><div class="seg" data-set="m_cols"><button data-v="2">۲</button><button data-v="3">۳</button><button data-v="4">۴</button></div></div>
+            <div class="mrow"><span>نمایش آهنگ‌ها در لایبری</span><div class="seg" data-set="m_lib"><button data-v="list">لیست</button><button data-v="grid">مربعی (کاور)</button><button data-v="cards">کارتی</button></div></div>
+            <div class="mrow" data-show-if="m_lib=grid|cards"><span>تعداد ستون</span><div class="seg" data-set="m_cols"><button data-v="2">۲</button><button data-v="3">۳</button><button data-v="4">۴</button></div></div>
+                      <label class="switch"><input type="checkbox" data-set="m_gest"><i></i><span>حرکت‌های انگشتی: کشیدن چپ/راست = بعدی/قبلی، دو بار ضربه روی کاور = پخش/توقف، کشیدن مینی‌پلیر به بالا = باز شدن پخش</span></label>
           </section>
 
           <section data-tab="view">
@@ -388,7 +389,7 @@
 
           <section data-tab="play">
             <h3>تایمر خواب</h3>
-            <div class="field"><span>پخش رو خودکار متوقف کن</span><div class="seg"><button data-sleep="0">خاموش</button><button data-sleep="15">۱۵ دقیقه</button><button data-sleep="30">۳۰ دقیقه</button><button data-sleep="45">۴۵</button><button data-sleep="60">۶۰</button><button data-sleep="90">۹۰</button><button data-sleep="end">آخر آهنگ</button></div></div>
+            <div class="mrow"><span>پخش رو خودکار متوقف کن</span><div class="seg"><button data-sleep="0">خاموش</button><button data-sleep="15">۱۵ دقیقه</button><button data-sleep="30">۳۰ دقیقه</button><button data-sleep="45">۴۵</button><button data-sleep="60">۶۰</button><button data-sleep="90">۹۰</button><button data-sleep="end">آخر آهنگ</button></div></div>
             <p class="hint" id="sleepStatus"></p>
           </section>
 

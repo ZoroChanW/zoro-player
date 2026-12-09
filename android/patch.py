@@ -93,6 +93,7 @@ class MainActivity : TauriActivity() {{
 
   override fun onWebViewCreate(webView: WebView) {{
     web = webView
+    webView.settings.setSupportZoom(false); webView.settings.builtInZoomControls = false; webView.settings.displayZoomControls = false
     webView.settings.mediaPlaybackRequiresUserGesture = false   // lock-screen / notification "play" has no touch gesture
     if (Build.VERSION.SDK_INT >= 26) webView.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
     Diag.log("web view created")
