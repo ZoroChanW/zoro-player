@@ -912,3 +912,53 @@ body.playing .row.cell.on .cv .eq b { animation: zpeq .9s ease-in-out infinite a
 .cv .eq b:nth-child(2) { animation-delay: -.3s; } .cv .eq b:nth-child(3) { animation-delay: -.6s; } .cv .eq b:nth-child(4) { animation-delay: -.15s; }
 @keyframes zpeq { 0% { transform: scaleY(.25); } 50% { transform: scaleY(1); } 100% { transform: scaleY(.5); } }
 @media (prefers-reduced-motion: reduce) { body.playing .row.cell.on .cv .eq b { animation: none; transform: scaleY(.7); } }
+
+/* ── tracks header, playlists cards and queue covers (mobile-first) ── */
+.mob-tool, .search-ic { display: none; }
+.search-x { display: none; }
+html.mobile .lib-tools { align-items: stretch; flex-wrap: nowrap; }
+html.mobile #sort { display: none; }
+html.mobile .search { border-radius: 22px; padding: 0 6px 0 14px; background: color-mix(in srgb, var(--fg) 6%, transparent); border-color: transparent; }
+html.mobile .search::before { display: none; }
+html.mobile .search:focus-within { border-color: var(--accent); }
+html.mobile .search-ic { display: block; width: 18px; height: 18px; color: var(--fg3); flex: none; }
+html.mobile .search-x { display: grid; place-items: center; width: 32px; height: 32px; margin: 0; color: var(--fg2); font-size: 1.3rem; flex: none; }
+html.mobile .search-x[hidden] { display: none; }
+html.mobile .mob-tool { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; min-width: 44px; padding: 0 12px; border-radius: 22px; border-color: transparent; background: color-mix(in srgb, var(--fg) 6%, transparent); font-size: .82rem; flex: none; }
+html.mobile .mob-tool .i { width: 18px; height: 18px; }
+html.mobile #sortBtn #sortLbl { max-width: 5.5em; overflow: hidden; text-overflow: ellipsis; }
+html.mobile #viewBtn { padding: 0; }
+html.mobile .mob-tool.on { color: var(--accent); }
+html.mobile .mob-tool:hover { background: color-mix(in srgb, var(--fg) 6%, transparent); color: var(--fg); }
+html.mobile .mob-tool.on:hover { color: var(--accent); }
+
+.pcard { min-width: 0; cursor: pointer; }
+.pcv { position: relative; aspect-ratio: 1; display: grid; grid-template: 1fr 1fr / 1fr 1fr; gap: 2px; overflow: hidden; border: 1px solid var(--line); background: color-mix(in srgb, var(--fg) 6%, transparent); }
+.pcv i { background: center / cover no-repeat color-mix(in srgb, var(--fg) 8%, transparent); filter: grayscale(var(--gray)); }
+.pcv.n1 i { grid-area: 1 / 1 / 3 / 3; }
+.pcv.one { background-size: cover; background-position: center; filter: grayscale(var(--gray)); }
+.pcv em { position: absolute; inset-inline-end: 6px; bottom: 4px; font-style: normal; color: var(--accent); font-size: 1.1rem; text-shadow: 0 1px 4px rgba(0,0,0,.7); }
+.pcv.none { place-items: center; }
+.pcv.none em { position: static; font-size: 2rem; }
+.pcard .pn { margin-top: 6px; font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pcard .pm { font-size: .72rem; color: var(--fg3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pcard.on .pcv { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.pcard.on .pn { color: var(--accent); }
+#plList[data-mode=cards] { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px 12px; align-content: start; padding: 4px 12px 16px; }
+#plList[data-mode=compact] .folder-item { padding: 4px 10px; gap: 10px; }
+#plList[data-mode=compact] .fp { display: none; }
+#plList[data-mode=compact] { gap: 2px; }
+
+.qr-c { width: 40px; height: 40px; flex: none; background: center / cover no-repeat color-mix(in srgb, var(--fg) 8%, transparent); border: 1px solid var(--line); filter: grayscale(var(--gray)); }
+.qr.cur .qr-c { border-color: var(--bg); }
+.qb-ic { display: none; }
+html.mobile .qr { padding: 6px 10px; gap: 10px; }
+html.mobile .qr-n { width: 1.8em; }
+html.mobile .q-body { padding: 4px 8px calc(12px + var(--bot, 0px)); }
+html.mobile .sheet-head h2 { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; line-height: 1.5; }
+html.mobile .sheet-head h2 small { font-weight: 400; color: var(--fg3); }
+html.mobile #qShuffle, html.mobile #qClear { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; flex: none; }
+html.mobile #qShuffle .qb-ic, html.mobile #qClear .qb-ic { display: block; width: 20px; height: 20px; }
+html.mobile #qShuffle .qb-t, html.mobile #qClear .qb-t { display: none; }
+html.mobile .qr-b { opacity: 1; }
+html.mobile .qr-b button { width: 30px; height: 36px; }

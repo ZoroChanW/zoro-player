@@ -76,7 +76,7 @@ const DEF = {
   gradA: '#0a0a0a', gradB: '#262626', gradAngle: 160, solid: '#0a0a0a', vignette: 0,
   accentMode: 'custom', accent: '#e8e8e8',
   glass: 94, radius: 0, fontScale: 100, fontFamily: 'jetbrains',
-  m_ctl: 'icons', m_prog: 'line', m_now: 'classic', m_inv: true, m_gest: true, m_lib: 'list', m_cols: 3,
+  m_ctl: 'icons', m_prog: 'line', m_now: 'classic', m_inv: true, m_gest: true, m_lib: 'list', m_cols: 3, m_pl: 'cards',
   vizStyle: 'blocks', vizColor: 'accent', vizBars: 48, vizSens: 1,
   coverShape: 'square', coverSize: 300,
   wg_mini_auto: false, wg_mini_top: false, wg_mini_opacity: 96, wg_mini_scale: 1,
@@ -501,6 +501,14 @@ function applyThumbs() {
 async function makeThumbUrl(path) {
   const buf = await invoke('read_thumb', { path });            // small JPEG made (and cached on disk) by the backend
   return buf && buf.byteLength ? URL.createObjectURL(new Blob([buf], { type: 'image/jpeg' })) : '';
+}
+/* thumbnail for any path (playlist collages, queue rows): cached in THUMBS, resolves '' when there is no cover */
+const thumbPend = new Map();
+function thumbGet(path) {
+  if (THUMBS.has(path)) return Promise.resolve(THUMBS.get(path));
+  if (thumbPend.has(path)) return thumbPend.get(path);
+  const pr = makeThumbUrl(path).catch(() => '').then(u => { THUMBS.set(path, u); thumbPend.delete(path); return u; });
+  thumbPend.set(path, pr); return pr;
 }
 async function pumpThumbs() {
   while (thumbBusy < 6 && thumbQ.length) {
@@ -1531,7 +1539,7 @@ function syncSettingsUI() {
   renderThemeChips();
   $('#btnViz').textContent = '[viz:' + S.vizStyle + ']';
   const rd = document.documentElement.dataset;
-  rd.mCtl = S.m_ctl; rd.mProg = S.m_prog; rd.mNow = S.m_now; rd.mLib = S.m_lib;
+  rd.mCtl = S.m_ctl; rd.mProg = S.m_prog; rd.mNow = S.m_now; rd.mLib = S.m_lib; rd.mPl = S.m_pl;
   document.documentElement.style.setProperty('--m-cols', S.m_cols);
   document.documentElement.classList.toggle('m-inv', !!S.m_inv);
 }
@@ -1546,6 +1554,7 @@ function setSetting(k, v) {
   saveSettings();
   applyTheme(); syncSettingsUI(); kick();
   if (k === 'm_lib' || k === 'm_cols') { listRowH = 0; listRa = listRb = 0; renderList(); }
+  if (k === 'm_pl') document.dispatchEvent(new CustomEvent('zp:filter'));
   if (k.startsWith('wg_')) widgetSettingChanged(k, v);
   if (['scheme', 'grayscale', 'theme'].includes(k)) queueWidgetPush();
   if (k === 'wTheme' || k === 'wOpacity') document.dispatchEvent(new CustomEvent('zp:setting', { detail: { k, v } }));
@@ -1883,7 +1892,7 @@ window.ZP = {
   setFade(v) { fadeMul = v; applyVolume(); },
   st, store, toast, esc, fa, fmt, baseName, normPath, inFolder, invoke, listen, $, $$, clamp, appWindow,
   get S() { return S; }, get folders() { return folders; }, get files() { return files; }, get excluded() { return excluded; },
-  releaseFile, getVisible, sortIdx, playFrom, playIndex, queueInsert, togglePlay, removeFromLibrary, restoreExcluded,
+  releaseFile, thumbGet, getVisible, sortIdx, playFrom, playIndex, queueInsert, togglePlay, removeFromLibrary, restoreExcluded,
   get audio() { return audio; }, get rgGains() { return players.map(p => p.rg ? +p.rg.gain.value.toFixed(3) : null); }, nTracks, updateTrack, reloadCover, renderList, renderFolders, rescan, openSheet, closeSheets, setSetting, addDeviceMusic, addFolder, addFiles,
 };
 

@@ -84,7 +84,9 @@
 
       <div class="lib-pane" id="paneTracks" data-pane="tracks">
         <div class="lib-tools">
-          <label class="search"><input id="search" placeholder="جستجوی آهنگ، هنرمند، آلبوم…" autocomplete="off" spellcheck="false"></label>
+          <label class="search"><svg class="i search-ic"><use href="#i-search"/></svg><input id="search" placeholder="جستجوی آهنگ، هنرمند، آلبوم…" autocomplete="off" spellcheck="false"><button type="button" class="search-x" id="searchClr" title="پاک‌کردن" hidden>&times;</button></label>
+          <button type="button" class="tbtn mob-tool" id="sortBtn" title="مرتب‌سازی"><svg class="i"><use href="#i-eq"/></svg><span id="sortLbl"></span></button>
+          <button type="button" class="tbtn mob-tool" id="viewBtn" title="نمای لیست"><svg class="i"><use href="#i-music"/></svg></button>
           <select id="sort" title="مرتب‌سازی">
             <option value="path">ترتیب پوشه</option>
             <option value="title">عنوان</option>
@@ -238,6 +240,7 @@
             <div class="mrow"><span>صفحهٔ پخش</span><div class="seg" data-set="m_now"><button data-v="classic">کلاسیک</button><button data-v="immersive">تمام‌صفحه (بدون پس‌زمینهٔ منو)</button></div></div>
             <label class="switch"><input type="checkbox" data-set="m_inv"><i></i><span>معکوس شدن رنگ نوشته‌ها هر جا ویژوالایزر بهشون می‌خوره</span></label>
             <div class="mrow"><span>نمایش آهنگ‌ها در لایبری</span><div class="seg" data-set="m_lib"><button data-v="list">لیست</button><button data-v="grid">مربعی (کاور)</button><button data-v="cards">کارتی</button></div></div>
+            <div class="mrow"><span>چیدمان پلی‌لیست‌ها</span><div class="seg" data-set="m_pl"><button data-v="list">لیست</button><button data-v="cards">کارت (کلاژ کاور)</button><button data-v="compact">فشرده</button></div></div>
             <div class="mrow" data-show-if="m_lib=grid|cards"><span>تعداد ستون</span><div class="seg" data-set="m_cols"><button data-v="2">۲</button><button data-v="3">۳</button><button data-v="4">۴</button></div></div>
                       <label class="switch"><input type="checkbox" data-set="m_gest"><i></i><span>حرکت‌های انگشتی: کشیدن چپ/راست = بعدی/قبلی، دو بار ضربه روی کاور = پخش/توقف، کشیدن مینی‌پلیر به بالا = باز شدن پخش</span></label>
           </section>
@@ -454,8 +457,8 @@
     <section id="queueSheet" class="sheet">
       <div class="sheet-head">
         <h2>صف پخش <small id="qCount"></small></h2>
-        <button class="tbtn" id="qShuffle">بُر زدن بعدی‌ها</button>
-        <button class="tbtn danger" id="qClear">پاک‌کردن بعدی‌ها</button>
+        <button class="tbtn" id="qShuffle" title="بُر زدن بعدی‌ها"><svg class="i qb-ic"><use href="#i-shuffle"/></svg><span class="qb-t">بُر زدن بعدی‌ها</span></button>
+        <button class="tbtn danger" id="qClear" title="پاک‌کردن بعدی‌ها"><svg class="i qb-ic"><use href="#i-trash"/></svg><span class="qb-t">پاک‌کردن بعدی‌ها</span></button>
         <button class="icon-btn" data-close title="بستن">&times;</button>
       </div>
       <div class="sheet-body q-body"><div data-no-i18n id="qList" class="q-list"></div></div>

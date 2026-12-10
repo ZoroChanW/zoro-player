@@ -126,7 +126,7 @@ const EN_RAW = {
   'شیشه و گوشه‌ها': 'Glass & corners', 'شفافیت پنل‌ها': 'Panel opacity', 'گردی گوشه‌ها': 'Corner radius', 'اندازهٔ نوشته‌ها': 'Text size',
   'ظاهر موبایل': 'Phone look', 'دکمه‌های پخش': 'Playback buttons', 'فقط آیکون': 'Icons only', 'نوار پیشرفت': 'Progress bar', 'خط نوری': 'Glow line',
   'موجی (ساندکلود)': 'Waveform (SoundCloud)', 'صفحهٔ پخش': 'Player screen', 'تمام‌صفحه (بدون پس‌زمینهٔ منو)': 'Full screen (no menu background)',
-  'معکوس شدن رنگ نوشته‌ها هر جا ویژوالایزر بهشون می‌خوره': 'Invert text colour wherever the visualizer touches it', 'نمایش آهنگ‌ها در لایبری': 'Library track view',
+  'معکوس شدن رنگ نوشته‌ها هر جا ویژوالایزر بهشون می‌خوره': 'Invert text colour wherever the visualizer touches it', 'نمایش آهنگ‌ها در لایبری': 'Library track view', 'چیدمان پلی‌لیست‌ها': 'Playlist layout', 'کارت (کلاژ کاور)': 'Cards (cover collage)', 'فشرده': 'Compact', 'پاک‌کردن': 'Clear', 'نمای لیست': 'List view', 
   'مربعی (کاور)': 'Squares (cover)', 'کارتی': 'Cards', 'تعداد ستون': 'Columns', 'گرد': 'Rounded', 'نقطه‌ای': 'Dots', 'سطحی': 'Area', 'ضربانی': 'Pulse',
   'ویدیو / GIF': 'Video / GIF', 'ویدیو یا GIF پس‌زمینه': 'Video or GIF background', 'انتخاب فایل…': 'Choose file…',
   'پس‌زمینهٔ متحرک حذف شد': 'Animated background removed', 'این فایل خیلی بزرگه (حداکثر ۴۰۰ مگابایت)': 'This file is too large (max 400 MB)',

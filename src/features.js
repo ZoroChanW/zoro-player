@@ -614,14 +614,39 @@ function plMenu(id) {
 }
 
 /* ═════════════════════════ left panel: playlists tab, folders menu, restore ═════════════════════════ */
+function plCovers(p, idx) {
+  if (p.cover) return [];
+  const out = [];
+  for (const i of idx) { const t = st.lib[i]; if (t && !out.includes(t.path)) out.push(t.path); if (out.length >= 4) break; }
+  return out;
+}
+function fillThumbs(root, sel) {
+  $$(sel, root).forEach(el => {
+    const p = el.dataset.p; if (!p || el.dataset.ld) return; el.dataset.ld = '1';
+    Z.thumbGet(p).then(u => { if (u && el.isConnected) el.style.backgroundImage = `url("${u}")`; });
+  });
+}
 function renderPlPane() {
+  const mode = document.documentElement.classList.contains('mobile') ? (Z.S.m_pl || 'cards') : 'list';
+  const box = $('#plList'); box.dataset.mode = mode;
   let html = '';
   allLists().forEach(p => {
     const { idx, missing } = plIdx(p.id), on_ = st.plFilter && st.plFilter.id === p.id;
     const icon = p.sys ? p.icon : p.smart ? '&#9881;' : '&equiv;';
-    html += `<div class="folder-item${on_ ? ' on' : ''}${p.sys ? ' sys' : ''}" data-pl="${esc(p.id)}"><div class="fi${p.cover ? ' img' : ''}"${p.cover ? ` style="background-image:url('${p.cover}')"` : ''}>${p.cover ? '' : icon}</div><div class="fm"><div class="fn" data-no-i18n>${esc(plName(p))}</div><div class="fp">${fmtLong(totalDur(idx))}${missing ? ' · ' + esc(T('{n} در دسترس نیست', { n: missing })) : ''}</div></div><div class="fc">${esc(Z.nTracks(idx.length))}</div></div>`;
+    const cls = `${on_ ? ' on' : ''}${p.sys ? ' sys' : ''}`;
+    const meta = `${fmtLong(totalDur(idx))}${missing ? ' · ' + esc(T('{n} در دسترس نیست', { n: missing })) : ''}`;
+    if (mode === 'cards') {
+      const cv = plCovers(p, idx);
+      const art = p.cover ? `<div class="pcv one" style="background-image:url('${p.cover}')"></div>`
+        : cv.length ? `<div class="pcv n${cv.length > 1 ? 4 : 1}">${cv.map(x => `<i data-p="${esc(x)}"></i>`).join('')}<em>${icon}</em></div>`
+        : `<div class="pcv none"><em>${icon}</em></div>`;
+      html += `<div class="pcard${cls}" data-pl="${esc(p.id)}">${art}<div class="pn" data-no-i18n>${esc(plName(p))}</div><div class="pm">${esc(Z.nTracks(idx.length))} · ${meta}</div></div>`;
+    } else {
+      html += `<div class="folder-item${cls}" data-pl="${esc(p.id)}"><div class="fi${p.cover ? ' img' : ''}"${p.cover ? ` style="background-image:url('${p.cover}')"` : ''}>${p.cover ? '' : icon}</div><div class="fm"><div class="fn" data-no-i18n>${esc(plName(p))}</div><div class="fp">${meta}</div></div><div class="fc">${esc(Z.nTracks(idx.length))}</div></div>`;
+    }
   });
-  $('#plList').innerHTML = html;
+  box.innerHTML = html;
+  if (mode === 'cards') fillThumbs(box, '.pcv i');
   $('#plHint').hidden = true;
   $('#cntPl').textContent = playlists.length || '';
 }
@@ -630,6 +655,21 @@ function updateRestore() {
   b.hidden = !n;
   if (n) b.textContent = T('بازگرداندن آهنگ‌های حذف‌شده ({n})', { n });
 }
+/* Tracks header (mobile): sort menu button, view toggle, search clear */
+(() => {
+  const sel = $('#sort'), btn = $('#sortBtn'), lbl = $('#sortLbl'), vb = $('#viewBtn'), inp = $('#search'), clr = $('#searchClr');
+  const cur = () => sel.options[sel.selectedIndex];
+  const upd = () => { lbl.textContent = T(cur().textContent); vb.classList.toggle('on', Z.S.m_lib !== 'list'); clr.hidden = !inp.value; };
+  on(btn, 'click', () => {
+    const r = btn.getBoundingClientRect();
+    showMenu(r.left, r.bottom + 4, [...sel.options].map(o => ({ label: (o.value === sel.value ? '● ' : '○ ') + T(o.textContent), act: () => { sel.value = o.value; sel.dispatchEvent(new Event('change')); upd(); } })));
+  });
+  on(vb, 'click', () => { const o = ['list', 'grid', 'cards']; Z.setSetting('m_lib', o[(o.indexOf(Z.S.m_lib) + 1) % 3]); upd(); });
+  on(inp, 'input', upd);
+  on(clr, 'click', () => { inp.value = ''; inp.dispatchEvent(new Event('input')); inp.focus(); });
+  on(document, 'zp:lang', upd); on(document, 'zp:setting', upd);
+  upd();
+})();
 on($('#btnNewPl'), 'click', () => newPlaylistDialog());
 on($('#btnNewSmart'), 'click', () => smartDialog(null));
 on($('#plList'), 'click', e => {
@@ -880,7 +920,7 @@ function curPos() { return st.cur >= 0 ? st.order.indexOf(st.cur) : -1; }
 function qRow(k, kind) {
   const i = st.order[k], t = st.lib[i]; if (!t) return '';
   const cur = kind === 'cur';
-  return `<div class="qr ${kind}" data-k="${k}"${cur ? '' : ' draggable="true"'}><span class="qr-n">${cur ? '&gt;' : String(k + 1).padStart(3, '0')}</span><div class="qr-m"><div class="qr-t">${esc(t.title)}</div><div class="qr-a">${esc(t.artist || baseName(t.path))}</div></div><span class="qr-d">${t.duration ? fmt(t.duration) : ''}</span>${cur ? '' : `<span class="qr-b"><button data-qa="up" title="${esc(T('انتقال به بالا'))}">&#9650;</button><button data-qa="down" title="${esc(T('انتقال به پایین'))}">&#9660;</button><button data-qa="rm" title="${esc(T('حذف'))}">&times;</button></span>`}</div>`;
+  return `<div class="qr ${kind}" data-k="${k}"${cur ? '' : ' draggable="true"'}><span class="qr-n">${cur ? '&gt;' : String(k + 1).padStart(3, '0')}</span><div class="qr-c" data-p="${esc(t.path)}"></div><div class="qr-m"><div class="qr-t">${esc(t.title)}</div><div class="qr-a">${esc(t.artist || baseName(t.path))}</div></div><span class="qr-d">${t.duration ? fmt(t.duration) : ''}</span>${cur ? '' : `<span class="qr-b"><button data-qa="up" title="${esc(T('انتقال به بالا'))}">&#9650;</button><button data-qa="down" title="${esc(T('انتقال به پایین'))}">&#9660;</button><button data-qa="rm" title="${esc(T('حذف'))}">&times;</button></span>`}</div>`;
 }
 function renderQueue() {
   const box = $('#qList'), pos = curPos(), n = st.order.length;
@@ -900,6 +940,7 @@ function renderQueue() {
   for (let k = pos + 1; k < end; k++) html += qRow(k, 'next');
   if (end < n) html += `<div class="q-sep">${esc(T('+ {n} آهنگ دیگه…', { n: Z.fa(n - end) }))}</div>`;
   const y = box.scrollTop; box.innerHTML = html; box.scrollTop = y;
+  fillThumbs(box, '.qr-c');
   if (!y) { const c = $('.qr.cur', box); if (c) c.scrollIntoView({ block: 'center' }); }
 }
 function qMove(from, to) {
