@@ -655,7 +655,7 @@ html.mobile #botnav button.on::before { content: ''; position: absolute; top: 0;
 html.mobile #botnav button { position: relative; }
 
 /* mini player */
-html.mobile #mini:not([hidden]) { display: flex !important; align-items: center; position: fixed; left: 0; right: 0; bottom: calc(var(--nav-h) + var(--bot)); z-index: 55; height: var(--mini-h); padding: 0 6px; gap: 2px; background: var(--bg); border-top: 1px solid var(--line); }
+html.mobile #mini:not([hidden]) { display: flex !important; align-items: center; position: fixed; left: 0; right: 0; bottom: calc(var(--nav-h) + var(--bot)); z-index: 55; height: var(--mini-h); padding: 0 6px; gap: 2px; background: var(--bg); }
 .mini-prog { position: absolute; top: 0; left: 0; right: 0; height: 2px; background: color-mix(in srgb, var(--fg) 12%, transparent); }
 .mini-prog i { display: block; height: 100%; width: 0; background: var(--accent); }
 .mini-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; text-align: start; padding: 4px 6px; }
@@ -962,3 +962,6 @@ html.mobile #qShuffle .qb-ic, html.mobile #qClear .qb-ic { display: block; width
 html.mobile #qShuffle .qb-t, html.mobile #qClear .qb-t { display: none; }
 html.mobile .qr-b { opacity: 1; }
 html.mobile .qr-b button { width: 30px; height: 36px; }
+html.mobile .filter-chip { padding: 0 0 0 10px; min-height: 48px; }
+html.mobile .filter-chip button { width: 56px; align-self: stretch; display: grid; place-items: center; font-size: 1.7rem; line-height: 1; border-inline-start: 1px dashed var(--fg3); }
+html.mobile .filter-chip button:active { background: color-mix(in srgb, #e5484d 25%, transparent); color: #e5484d; }
