@@ -267,6 +267,59 @@ async fn read_cover(path: String) -> Result<Response, String> {
     Ok(Response::new(bytes))
 }
 
+/// Small cover (≈220 px JPEG) for the library grid. Decoded + resized natively and cached on disk, so the second
+/// look is instant and far less data crosses into the WebView. Empty = no cover.
+#[tauri::command]
+async fn read_thumb(app: AppHandle, path: String) -> Result<Response, String> {
+    use tauri::Manager;
+    let cache = app.path().app_cache_dir().ok().map(|d| d.join("thumbs"));
+    let bytes = tauri::async_runtime::spawn_blocking(move || {
+        catch_unwind(AssertUnwindSafe(|| make_thumb(&PathBuf::from(&path), cache.as_deref()))).unwrap_or_default()
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    Ok(Response::new(bytes))
+}
+
+fn make_thumb(p: &Path, cache: Option<&Path>) -> Vec<u8> {
+    // cache key: path + size + mtime (editing a tag / cover changes the file, so the key changes too)
+    let meta = std::fs::metadata(p).ok();
+    let stamp = meta
+        .as_ref()
+        .map(|m| {
+            let t = m.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_secs()).unwrap_or(0);
+            format!("{}|{}", m.len(), t)
+        })
+        .unwrap_or_default();
+    let mut h: u64 = 0xcbf29ce484222325;
+    for b in p.to_string_lossy().bytes().chain(stamp.bytes()) {
+        h ^= b as u64;
+        h = h.wrapping_mul(0x100000001b3);
+    }
+    let file = cache.map(|d| d.join(format!("{h:016x}.jpg")));
+    if let Some(f) = &file {
+        if let Ok(b) = std::fs::read(f) {
+            return b; // (an empty file = "this track has no cover")
+        }
+    }
+    let out = (|| {
+        let raw = library::find_cover(p)?;
+        let img = image::load_from_memory(&raw).ok()?;
+        let small = img.thumbnail(240, 240).to_rgb8();
+        let mut buf = Vec::new();
+        image::codecs::jpeg::JpegEncoder::new_with_quality(&mut buf, 74).encode_image(&small).ok()?;
+        Some(buf)
+    })()
+    .unwrap_or_default();
+    if let Some(f) = &file {
+        if let Some(d) = f.parent() {
+            let _ = std::fs::create_dir_all(d);
+        }
+        let _ = std::fs::write(f, &out);
+    }
+    out
+}
+
 /// Detailed information for the "info" and "edit" dialogs.
 #[tauri::command]
 async fn track_info(path: String) -> Result<TrackInfo, String> {
@@ -1080,6 +1133,7 @@ pub fn run() {
             prepare_stream,
             decode_audio,
             read_cover,
+            read_thumb,
             track_info,
             edit_track,
             reveal_in_explorer,
@@ -1118,7 +1172,27 @@ pub fn run() {
 
 #[cfg(test)]
 mod version_tests {
-    use super::version_newer;
+    #[test]
+    fn thumb_is_small_and_cached() {
+        let dir = std::env::temp_dir().join(format!("zp-thumb-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let mut img = image::RgbImage::new(1200, 900);
+        for (x, y, p) in img.enumerate_pixels_mut() {
+            *p = image::Rgb([(x % 256) as u8, (y % 256) as u8, 90]);
+        }
+        img.save(dir.join("cover.jpg")).unwrap();
+        std::fs::write(dir.join("a.mp3"), b"not really audio").unwrap();
+        let cache = dir.join("cache");
+        let first = make_thumb(&dir.join("a.mp3"), Some(&cache));
+        let dec = image::load_from_memory(&first).expect("valid jpeg");
+        assert!(dec.width() <= 240 && dec.height() <= 240 && first.len() < 60_000);
+        assert_eq!(make_thumb(&dir.join("a.mp3"), Some(&cache)), first); // second call is served from the cache
+        assert!(make_thumb(&dir.join("nodir").join("missing.mp3"), Some(&cache)).is_empty());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    use super::{make_thumb, version_newer};
     #[test]
     fn compares_versions() {
         assert!(version_newer("1.8.0", "1.7.2"));

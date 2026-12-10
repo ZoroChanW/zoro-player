@@ -902,3 +902,13 @@ html.mobile, html.mobile body { touch-action: pan-x pan-y; }
 .pvf-box iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: 0 0; pointer-events: none; }
 
 .scanning.live { inset-inline: auto 10px; max-width: calc(100% - 20px); padding: 4px 10px; pointer-events: none; opacity: .92; }
+
+/* "now playing" equalizer on the current cover tile */
+.cv { position: relative; }
+.cv .eq { display: none; position: absolute; left: 6px; top: 6px; height: 20px; padding: 4px 5px; gap: 3px; align-items: flex-end; background: color-mix(in srgb, var(--bg) 72%, transparent); border: 1px solid var(--accent); }
+.cv .eq b { width: 3px; height: 100%; background: var(--accent); transform-origin: bottom; transform: scaleY(.35); }
+.row.cell.on .cv .eq { display: flex; }
+body.playing .row.cell.on .cv .eq b { animation: zpeq .9s ease-in-out infinite alternate; }
+.cv .eq b:nth-child(2) { animation-delay: -.3s; } .cv .eq b:nth-child(3) { animation-delay: -.6s; } .cv .eq b:nth-child(4) { animation-delay: -.15s; }
+@keyframes zpeq { 0% { transform: scaleY(.25); } 50% { transform: scaleY(1); } 100% { transform: scaleY(.5); } }
+@media (prefers-reduced-motion: reduce) { body.playing .row.cell.on .cv .eq b { animation: none; transform: scaleY(.7); } }

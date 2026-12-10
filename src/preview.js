@@ -26,7 +26,7 @@
         if (cmd === 'cached_library' || cmd === 'scan_paths') return lib();
         if (cmd === 'read_audio') return wav();
         if (cmd === 'prepare_stream') return true;
-        if (cmd === 'read_cover') return await cover(a.path);
+        if (cmd === 'read_cover' || cmd === 'read_thumb') return await cover(a.path);
         if (cmd === 'app_version') return '1.11.0';
         if (cmd === 'get_lyrics') return { source: 'lrclib', synced: true, instrumental: false, text: '[00:00.50]Sample line one\n[00:20.00]Sample line two\n[00:40.00]Sample line three' };
         if (cmd === 'get_replaygain') return { track_gain: 0, album_gain: null, track_peak: 0.9, album_peak: null };
@@ -37,6 +37,9 @@
     event: { listen: async (n, f) => { (handlers[n] = handlers[n] || []).push(f); return () => {}; }, emit: async () => {}, emitTo: async () => {} },
     window: { getCurrentWindow: () => ({ minimize() {}, toggleMaximize() {}, close() {}, onMoved() {} }) },
   };
+  /* the frame must not talk to the native side (media notification, permission dialogs, setup state) */
+  try { delete window.ZoroNative; } catch (_) {}
+  try { Object.defineProperty(window, 'ZoroNative', { value: undefined, configurable: true, writable: true }); } catch (_) {}
   /* never touch the real data: the preview runs on an in-memory copy of the settings */
   const real = (() => { try { return parent.localStorage; } catch (_) { return null; } })();
   const mem = new Map();

@@ -12,7 +12,8 @@ const N = window.ZoroNative;
 const setupDone = () => { try { if (N && N.setSetupDone) N.setSetupDone(); } catch (_) {} };
 let auto = false;
 const nativeFresh = (N && N.isFreshSetup) ? (() => { try { return !!N.isFreshSetup(); } catch (_) { return null; } })() : null;
-if (nativeFresh !== null) {
+if (/[?&]pv=1/.test(location.search)) { /* the wizard's own preview frame: never run a wizard (or touch native setup state) in there */ }
+else if (nativeFresh !== null) {
   /* Android: the native side knows whether this is a brand-new install (immune to restored backups / old web data) */
   if (nativeFresh) { auto = true; window.__zpOnboarding = true; }
   else { store.set('onboarded', true); setupDone(); }

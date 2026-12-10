@@ -484,7 +484,7 @@ function listRowHTML(i, n) {
 }
 function listCellHTML(i) {
   const t = st.lib[i];
-  return `<div class="row cell${i === st.cur ? ' on' : ''}" data-i="${i}"><div class="cv" data-p="${esc(t.path)}"></div><div class="cap"><b>${esc(t.title)}</b><small>${esc(t.artist || baseName(t.path))}</small></div></div>`;
+  return `<div class="row cell${i === st.cur ? ' on' : ''}" data-i="${i}"><div class="cv" data-p="${esc(t.path)}"><i class="eq"><b></b><b></b><b></b><b></b></i></div><div class="cap"><b>${esc(t.title)}</b><small>${esc(t.artist || baseName(t.path))}</small></div></div>`;
 }
 /* library thumbnails for the cover/grid view: small, cached, loaded only for what is on screen */
 const THUMBS = new Map(), thumbWant = new Set(), thumbQ = [];
@@ -494,27 +494,22 @@ function applyThumbs() {
   for (const el of els) {
     const p = el.dataset.p;
     if (THUMBS.has(p)) { const u = THUMBS.get(p); if (u && !el.style.backgroundImage) el.style.backgroundImage = `url("${u}")`; }
-    else { thumbWant.add(p); if (!thumbQ.includes(p)) thumbQ.push(p); }
+    else { thumbWant.add(p); const k = thumbQ.indexOf(p); if (k >= 0) thumbQ.splice(k, 1); thumbQ.unshift(p); }
   }
   pumpThumbs();
 }
 async function makeThumbUrl(path) {
-  const buf = await invoke('read_cover', { path });
-  if (!buf || !buf.byteLength) return '';
-  const bm = await createImageBitmap(new Blob([buf], { type: sniffImage(buf) }), { resizeWidth: 220, resizeHeight: 220, resizeQuality: 'medium' });
-  const c = document.createElement('canvas'); c.width = c.height = 220;
-  c.getContext('2d').drawImage(bm, 0, 0, 220, 220); bm.close && bm.close();
-  const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .72));
-  return b ? URL.createObjectURL(b) : '';
+  const buf = await invoke('read_thumb', { path });            // small JPEG made (and cached on disk) by the backend
+  return buf && buf.byteLength ? URL.createObjectURL(new Blob([buf], { type: 'image/jpeg' })) : '';
 }
 async function pumpThumbs() {
-  while (thumbBusy < 3 && thumbQ.length) {
+  while (thumbBusy < 6 && thumbQ.length) {
     const p = thumbQ.pop();
     if (!thumbWant.has(p) || THUMBS.has(p)) continue;
     thumbBusy++;
     makeThumbUrl(p).catch(() => '').then(u => {
       THUMBS.set(p, u);
-      if (THUMBS.size > 500) { const k = THUMBS.keys().next().value, o = THUMBS.get(k); if (o) URL.revokeObjectURL(o); THUMBS.delete(k); }
+      if (THUMBS.size > 600) { const k = THUMBS.keys().next().value, o = THUMBS.get(k); if (o) URL.revokeObjectURL(o); THUMBS.delete(k); }
       thumbBusy--; applyThumbs();
     });
   }
