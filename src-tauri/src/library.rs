@@ -142,7 +142,15 @@ pub fn collect_files(paths: &[String]) -> Vec<PathBuf> {
     for raw in paths {
         let p = PathBuf::from(raw);
         if p.is_dir() {
-            for entry in WalkDir::new(&p).follow_links(true).into_iter().filter_map(|e| e.ok()) {
+            // skip hidden folders (.thumbnails, .trash …) and Android's per-app data dirs: huge, never music, and very slow on phone storage
+            let walker = WalkDir::new(&p).follow_links(true).into_iter().filter_entry(|e| {
+                if e.depth() == 0 || !e.file_type().is_dir() {
+                    return true;
+                }
+                let n = e.file_name().to_string_lossy();
+                !(n.starts_with('.') || (e.depth() == 1 && n == "Android"))
+            });
+            for entry in walker.filter_map(|e| e.ok()) {
                 if entry.file_type().is_file() && is_audio(entry.path()) {
                     let pb = entry.into_path();
                     if seen.insert(pb.clone()) {

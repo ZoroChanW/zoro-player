@@ -173,6 +173,11 @@ async fn cached_library(app: AppHandle, paths: Vec<String>) -> Result<Vec<Track>
 /// An empty list stops watching.
 #[tauri::command]
 fn watch_folders(app: AppHandle, paths: Vec<String>) -> Result<(), String> {
+    // phone storage: a recursive inotify watch over thousands of folders is costly and other apps' churn kept triggering endless rescans;
+    // the library refreshes when the app is opened instead
+    if cfg!(target_os = "android") {
+        return Ok(());
+    }
     let state = app.state::<Watcher>();
     let mut slot = state.0.lock().map_err(|e| e.to_string())?;
     *slot = None;
@@ -183,7 +188,7 @@ fn watch_folders(app: AppHandle, paths: Vec<String>) -> Result<(), String> {
     let handle = app.clone();
     let mut deb = new_debouncer(Duration::from_millis(1500), move |res: DebounceEventResult| {
         if let Ok(events) = res {
-            let relevant = events.iter().any(|e| is_audio(&e.path) || e.path.extension().is_none());
+            let relevant = events.iter().any(|e| is_audio(&e.path) || (e.path.extension().is_none() && e.path.is_dir()));
             if relevant {
                 let _ = handle.emit("zp-fs-changed", ());
             }

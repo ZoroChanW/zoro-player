@@ -667,7 +667,7 @@ async function rescan(opt = {}) {
 }
 // back from the background: if a scan seems stuck (no sign of life for a while), start it again; what was read is already cached
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden || !scanBusy || Date.now() - lastScanEvt < 30000) return;
+  if (document.hidden || !scanBusy || Date.now() - lastScanEvt < 90000) return;
   scanBusy = false; scanAgain = false; rescan({ quiet: true });
 });
 let watchKey = null;
