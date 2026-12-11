@@ -40,7 +40,7 @@ class ZoroBridge(private val ctx: Context) {
         MediaState.posMs = posMs
         MediaState.durMs = durMs
         MediaState.posAt = System.currentTimeMillis()
-        if (!MediaState.nativeMode) QueueStore.savePos(ctx, MediaState.qIndex, posMs)
+        if (!MediaState.nativeMode && MediaState.queue.isNotEmpty()) QueueStore.savePos(ctx, MediaState.qIndex, posMs)
         if (coverB64.isNotEmpty()) {
             try {
                 val b = Base64.decode(coverB64, Base64.DEFAULT)
@@ -125,6 +125,10 @@ class ZoroBridge(private val ctx: Context) {
     @JavascriptInterface
     fun nativeState(): String = NativePlayer.stateJson()
 
+    /** where the saved queue stopped (also advanced by the native player): {"path","pos","nat"} or "" */
+    @JavascriptInterface
+    fun savedState(): String = QueueStore.savedJson(ctx)
+
     @JavascriptInterface
     fun nativeRelease() { NativePlayer.release() }
 
@@ -177,6 +181,28 @@ class ZoroBridge(private val ctx: Context) {
                 a.window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(c))
                 a.window.decorView.setBackgroundColor(c)
                 a.window.navigationBarColor = c
+                if (Build.VERSION.SDK_INT >= 30) {
+                    val m = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+                    a.window.insetsController?.setSystemBarsAppearance(if (lightIcons) 0 else m, m)
+                } else {
+                    @Suppress("DEPRECATION")
+                    a.window.decorView.systemUiVisibility = if (lightIcons) 0 else (android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR)
+                }
+            } catch (_: Exception) {}
+        }
+    }
+
+    /** Status bar = [top] (the app's wallpaper colour at the top edge), navigation bar = [nav]. */
+    @JavascriptInterface
+    fun setSystemBars2(top: String, nav: String, lightIcons: Boolean) {
+        val a = ctx as? android.app.Activity ?: return
+        a.runOnUiThread {
+            try {
+                val t = android.graphics.Color.parseColor(top); val n = android.graphics.Color.parseColor(nav)
+                a.window.statusBarColor = t
+                a.window.navigationBarColor = n
+                val g = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(t, t, n, n))
+                a.window.setBackgroundDrawable(g)
                 if (Build.VERSION.SDK_INT >= 30) {
                     val m = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
                     a.window.insetsController?.setSystemBarsAppearance(if (lightIcons) 0 else m, m)

@@ -132,13 +132,14 @@ if (N.nativeState) {
     tries++;
     let ns = ''; try { ns = N.nativeState(); } catch {}
     if (!ns) { if (tries > 8) clearInterval(iv); return; }
-    if (!st.lib || !st.lib.length || tries < 5) { if (tries > 90) clearInterval(iv); return; }
+    if (!st.lib || !st.lib.length) { if (tries > 120) clearInterval(iv); return; }
     clearInterval(iv);
     try {
       const o = JSON.parse(ns), i = st.lib.findIndex(t => t.path === o.path);
       if (i >= 0) await Z.playIndex(i, { autoplay: !!o.playing, startAt: (o.pos || 0) / 1000, rebuild: true });
     } catch (e) { dlog('handover failed: ' + e); }
     try { N.nativeRelease(); } catch {}
+    lastQSig = ''; syncQueue();
     dlog('handover from native player done');
   }, 500);
 }
@@ -163,18 +164,46 @@ if ($('#coverImg')) new MutationObserver(() => { sentCover = false; soon(); }).o
 $('#coverImg') && $('#coverImg').addEventListener('load', () => { sentCover = false; soon(); });
 })();
 
-/* status / navigation bar colour = the app's background */
+/* status bar = the wallpaper colour at the top edge (so the app feels full-screen), navigation bar = --bg */
 let lastBar = '';
+const topCache = new Map();
+function wallTop(url) {
+  if (topCache.has(url)) return topCache.get(url);
+  topCache.set(url, null);
+  const im = new Image();
+  im.onload = () => {
+    try {
+      const c = document.createElement('canvas'); c.width = 16; c.height = 4;
+      const x = c.getContext('2d');
+      x.drawImage(im, 0, 0, im.naturalWidth, Math.max(1, im.naturalHeight * 0.1), 0, 0, 16, 4);
+      const d = x.getImageData(0, 0, 16, 4).data; let r = 0, g = 0, b = 0, n = d.length / 4;
+      for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
+      topCache.set(url, [r / n, g / n, b / n]); bars();
+    } catch { /* tainted: keep --bg */ }
+  };
+  im.src = url;
+  return null;
+}
+function rgbOf(css) { const m = (css || '').match(/\d+(\.\d+)?/g); return m ? m.slice(0, 3).map(Number) : null; }
+const hexOf = c => '#' + c.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
 function bars() {
   try {
-    const probe = document.createElement('i'); probe.style.cssText = 'position:fixed;width:0;height:0;background:var(--bg)'; document.body.appendChild(probe);
-    const cs = getComputedStyle(probe).backgroundColor.match(/\d+(\.\d+)?/g); probe.remove();
-    if (!cs) return;
-    const [r, g, b] = cs.map(Number);
-    const hex = '#' + [r, g, b].map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
-    const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-    const key = hex + (lum < 0.5);
-    if (key !== lastBar) { lastBar = key; N.setSystemBars(hex, lum < 0.5); }
+    const probe = document.createElement('i'); probe.style.cssText = 'position:fixed;width:0;height:0;background:var(--bg);color:var(--accent)'; document.body.appendChild(probe);
+    const cs = getComputedStyle(probe); const bg = rgbOf(cs.backgroundColor), ac = rgbOf(cs.color); probe.remove();
+    if (!bg) return;
+    let top = bg;
+    const mode = document.body.dataset.bg, root = getComputedStyle(document.documentElement);
+    const bright = parseFloat(root.getPropertyValue('--bgbright')) || 1;
+    if (mode === 'aurora' && ac) top = bg.map((v, i) => v * .7 + ac[i] * .3 * bright);
+    else {
+      const layer = [$('#bgA'), $('#bgB')].find(l => l && l.classList.contains('show'));
+      const m = layer && /url\(["']?([^"')]+)["']?\)/.exec(layer.style.backgroundImage || getComputedStyle(layer).backgroundImage);
+      if (m) { const c = wallTop(m[1]); if (c) top = c.map(v => v * bright); }
+    }
+    const lum = (0.299 * top[0] + 0.587 * top[1] + 0.114 * top[2]) / 255;
+    const key = hexOf(top) + hexOf(bg) + (lum < 0.5);
+    if (key === lastBar) return; lastBar = key;
+    if (N.setSystemBars2) N.setSystemBars2(hexOf(top), hexOf(bg), lum < 0.5); else N.setSystemBars(hexOf(bg), lum < 0.5);
   } catch { /* ignore */ }
 }
 bars(); setInterval(bars, 1500);

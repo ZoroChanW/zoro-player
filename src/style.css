@@ -643,7 +643,7 @@ html.mobile .search input { min-height: 44px; font-size: 1rem; }
 html.mobile #sort { min-height: 44px; }
 html.mobile .row { min-height: 52px; align-items: center; padding: 6px 14px; gap: 12px; font-size: .98rem; }
 html.mobile .row .idx { width: 2em; }
-html.mobile .lib-pane { padding-bottom: 8px; }
+html.mobile .lib-pane { padding-bottom: 0; }
 html.mobile .folder-actions .btn, html.mobile .btn { min-height: 44px; }
 
 /* bottom navigation */

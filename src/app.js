@@ -1835,11 +1835,11 @@ function bindUI() {
   // remember position
   setInterval(() => {
     const t = st.lib[st.cur];
-    if (t && audio.src) store.set('last', { path: t.path, t: audio.currentTime || 0 });
+    if (t && audio.src) store.set('last', { path: t.path, t: audio.currentTime || 0, at: Date.now() });
   }, 3000);
   window.addEventListener('beforeunload', () => {
     const t = st.lib[st.cur];
-    if (t) store.set('last', { path: t.path, t: audio.currentTime || 0 });
+    if (t) store.set('last', { path: t.path, t: audio.currentTime || 0, at: Date.now() });
   });
 }
 
@@ -1871,9 +1871,17 @@ async function init() {
   await rescan({ quiet: st.lib.length > 0, notify: st.lib.length > 0 });
 
   const last = store.get('last', null);
-  if (S.resume && last && st.lib.length) {
-    const i = st.lib.findIndex(t => t.path === last.path);
-    if (i >= 0) await playIndex(i, { autoplay: false, startAt: last.t || 0, rebuild: true });
+  let nativeLive = false;
+  try { nativeLive = !!(window.ZoroNative && ZoroNative.nativeState && ZoroNative.nativeState()); } catch { /* ignore */ }
+  if (S.resume && st.lib.length && !nativeLive) {
+    // the native player (app closed → widget / notification) may have moved on since the web UI last saved its position
+    let o = last ? { path: last.path, t: last.t || 0 } : null;
+    try {
+      const sv = window.ZoroNative && ZoroNative.savedState ? JSON.parse(ZoroNative.savedState() || 'null') : null;
+      if (sv && sv.path && sv.nat && (!last || sv.nat > (last.at || 0))) o = { path: sv.path, t: (sv.pos || 0) / 1000 };
+    } catch { /* ignore */ }
+    const i = o ? st.lib.findIndex(t => t.path === o.path) : -1;
+    if (i >= 0) await playIndex(i, { autoplay: false, startAt: o.t, rebuild: true });
   }
   if (IS_ANDROID) {
     // first run / permission just granted: keep trying for a while until audio becomes readable

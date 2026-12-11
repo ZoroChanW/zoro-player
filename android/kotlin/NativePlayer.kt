@@ -30,7 +30,19 @@ object QueueStore {
     fun save(c: Context, json: String, index: Int, repeat: String) {
         prefs(c).edit().putString("items", json).putInt("index", index).putString("repeat", repeat).apply()
     }
-    fun savePos(c: Context, index: Int, posMs: Long) { prefs(c).edit().putInt("index", index).putLong("pos", posMs).apply() }
+    fun savePos(c: Context, index: Int, posMs: Long, native: Boolean = false) {
+        val e = prefs(c).edit().putInt("index", index).putLong("pos", posMs)
+        if (native) e.putLong("nat", System.currentTimeMillis())
+        e.apply()
+    }
+
+    /** {"path","pos","nat"} of the saved queue position, for the web UI to resume from after a restart ("" if none) */
+    fun savedJson(c: Context): String {
+        val p = prefs(c)
+        val items = parse(p.getString("items", "") ?: "")
+        val it = items.getOrNull(p.getInt("index", 0)) ?: return ""
+        return JSONObject().put("path", it.path).put("pos", p.getLong("pos", 0)).put("nat", p.getLong("nat", 0)).toString()
+    }
 
     /** loads the saved queue into [MediaState] (cold start with no web UI). false if there is none */
     fun load(c: Context): Boolean {
@@ -94,6 +106,7 @@ object NativePlayer {
     private var wantPlay = false
     private var ctx: Context? = null
     private var lyIdx = -2
+    private var saveTick = 0
     private val handler = Handler(Looper.getMainLooper())
     private val ticker = object : Runnable {
         override fun run() {
@@ -107,6 +120,7 @@ object NativePlayer {
     private fun tick(c: Context) {
         val pos = position()
         MediaState.posMs = pos
+        if (!preparing && ++saveTick % 4 == 0) QueueStore.savePos(c, MediaState.qIndex, pos, true)
         val playing = if (preparing) wantPlay else try { mp?.isPlaying ?: false } catch (_: Exception) { false }
         if (playing != MediaState.playing) { MediaState.playing = playing; MediaState.service?.refresh() }
         WidgetUi.progress(c, pos, MediaState.durMs, playing)
@@ -146,7 +160,7 @@ object NativePlayer {
         MediaState.fav = false
         MediaState.posMs = posMs
         MediaState.playing = play
-        QueueStore.savePos(c, index, posMs)
+        QueueStore.savePos(c, index, posMs, true)
         var art: ByteArray? = null
         try {
             val r = MediaMetadataRetriever()
@@ -232,7 +246,7 @@ object NativePlayer {
                 try { if (p == null) open(c, MediaState.qIndex, MediaState.posMs, true) else if (!preparing) p.start() } catch (_: Exception) {}
                 refresh()
             }
-            cmd == "pause" -> { wantPlay = false; try { if (!preparing) p?.pause() } catch (_: Exception) {}; QueueStore.savePos(c, MediaState.qIndex, position()); refresh() }
+            cmd == "pause" -> { wantPlay = false; try { if (!preparing) p?.pause() } catch (_: Exception) {}; QueueStore.savePos(c, MediaState.qIndex, position(), true); refresh() }
             cmd == "toggle" -> handle(c, if (MediaState.playing) "pause" else "play")
             cmd == "next" -> next(c, false)
             cmd == "prev" -> prev(c)
