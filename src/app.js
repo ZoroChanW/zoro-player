@@ -695,6 +695,13 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden || !scanBusy || Date.now() - lastScanEvt < 90000) return;
   scanBusy = false; scanAgain = false; rescan({ quiet: true });
 });
+// Android has no folder watcher: when the app comes back to the front, look for new / removed files (a MediaStore re-scan costs a few ms)
+let lastFgScan = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || !IS_ANDROID || scanBusy || !st.lib.length || Date.now() - lastFgScan < 8000) return;
+  lastFgScan = Date.now();
+  rescan({ quiet: true, notify: true });
+});
 let watchKey = null;
 function syncWatch() {
   const list = S.watch ? [...folders] : [];
