@@ -185,3 +185,37 @@ impl Db {
         result.into_iter().flatten().collect()
     }
 }
+
+#[cfg(test)]
+mod big_tests {
+    use super::*;
+    /// `cargo test --lib big_library -- --ignored --nocapture`: how the scan copes with 20 000 files (cached re-scan, JSON size)
+    #[test]
+    #[ignore]
+    fn big_library() {
+        let dir = std::env::temp_dir().join(format!("zp-big-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        for a in 0..200 {
+            let d = dir.join(format!("Album{a}"));
+            std::fs::create_dir_all(&d).unwrap();
+            for t in 0..100 {
+                std::fs::write(d.join(format!("Track {t}.mp3")), b"x").unwrap();
+            }
+        }
+        let db = Db::memory().unwrap();
+        let p = vec![dir.to_string_lossy().to_string()];
+        let t = std::time::Instant::now();
+        let first = db.scan(&p, |_, _| {}, |_| {}, |_| {});
+        println!("first scan: {} tracks in {} ms", first.len(), t.elapsed().as_millis());
+        let t = std::time::Instant::now();
+        let second = db.scan(&p, |_, _| {}, |_| {}, |_| {});
+        println!("cached re-scan: {} tracks in {} ms", second.len(), t.elapsed().as_millis());
+        let t = std::time::Instant::now();
+        let c = db.cached(&p);
+        println!("cached(): {} tracks in {} ms", c.len(), t.elapsed().as_millis());
+        let t = std::time::Instant::now();
+        let js = serde_json::to_string(&second).unwrap();
+        println!("json: {} KB in {} ms", js.len() / 1024, t.elapsed().as_millis());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
