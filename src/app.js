@@ -836,6 +836,7 @@ async function playIndex(i, o = {}) {
   st.cur = i; st.pos = st.order.indexOf(i);
   resetFade(); clearPre();
   const token = ++st.loadToken;
+  if (st.metaFn) { audio.removeEventListener('loadedmetadata', st.metaFn); st.metaFn = null; }   // a pending resume-seek must not hit the next track
   const t = st.lib[i];
   setNowPlaying(t);
   updateActiveRow(true);
@@ -857,7 +858,10 @@ async function playIndex(i, o = {}) {
     audio.src = url;
     if (old) URL.revokeObjectURL(old);
     audio.playbackRate = +$('#speed').value || 1;
-    if (startAt > 0) audio.addEventListener('loadedmetadata', () => { audio.currentTime = startAt; }, { once: true });
+    if (startAt > 0) {
+      const fn = () => { st.metaFn = null; if (token === st.loadToken) audio.currentTime = startAt; };
+      st.metaFn = fn; audio.addEventListener('loadedmetadata', fn, { once: true });
+    }
     updateSeek(true);
     if (autoplay) { await ensureCtx(); await audio.play(); }
     st.failStreak = 0;
