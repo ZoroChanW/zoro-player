@@ -155,7 +155,7 @@ class MediaService : Service() {
         try { b.linkToDeath(d, 0) } catch (e: Exception) { Diag.log("service: linkToDeath failed: $e") }
         MediaState.dispatch = { cmd ->
             val p = Parcel.obtain()
-            try { p.writeString(cmd); b.transact(Ipc.DISPATCH, p, null, IBinder.FLAG_ONEWAY) } catch (e: RemoteException) { Diag.log("service: dispatch failed: $e") } finally { p.recycle() }
+            try { p.writeString(cmd); b.transact(PIpc.DISPATCH, p, null, IBinder.FLAG_ONEWAY) } catch (e: RemoteException) { Diag.log("service: dispatch failed: $e") } finally { p.recycle() }
         }
         Diag.log("service: app attached")
     }
@@ -171,7 +171,7 @@ class MediaService : Service() {
         MediaState.title = t; MediaState.artist = a; MediaState.playing = pl
         MediaState.posMs = pos; MediaState.durMs = dur; MediaState.fav = fav; MediaState.posAt = System.currentTimeMillis()
         when (cover) {
-            1 -> MediaState.cover = try { android.graphics.BitmapFactory.decodeFile(Ipc.coverFile(this).path) } catch (_: Exception) { null }
+            1 -> MediaState.cover = try { android.graphics.BitmapFactory.decodeFile(PIpc.coverFile(this).path) } catch (_: Exception) { null }
             2 -> MediaState.cover = null
         }
         refresh()

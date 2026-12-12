@@ -110,7 +110,7 @@ class ZoroBridge(private val ctx: Context) {
         if (MediaState.queue.isNotEmpty() && !PlayerLink.nativeActive(ctx)) QueueStore.savePos(ctx, MediaState.qIndex, posMs)
         var coverBytes: ByteArray? = null
         if (coverB64.isNotEmpty()) { try { coverBytes = Base64.decode(coverB64, Base64.DEFAULT) } catch (_: Exception) {} }
-        if (coverBytes != null) { try { Ipc.coverFile(ctx).writeBytes(coverBytes) } catch (_: Exception) {} }
+        if (coverBytes != null) { try { PIpc.coverFile(ctx).writeBytes(coverBytes) } catch (_: Exception) {} }
         WidgetUi.save(ctx, title, artist, playing, fav, posMs, durMs, coverBytes)
         // notification / media session / native fallback live in the player process
         PlayerLink.update(ctx, title, artist, playing, posMs, durMs, fav, if (coverBytes != null) 1 else 0)

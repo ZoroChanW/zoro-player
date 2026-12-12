@@ -16,7 +16,7 @@ import java.util.concurrent.TimeUnit
  * The playback service (notification, media session, native player) lives in its own process (":player") so that it can
  * survive when the system kills the app process after the app was swiped away. These are the calls between the two.
  */
-object Ipc {
+object PIpc {
     // app -> player
     const val REGISTER = 1   // binder of the app's side (for commands from the notification / widgets)
     const val DETACH = 2
@@ -44,7 +44,7 @@ object PlayerLink {
     /** commands from the notification / lock screen / widgets, to the web UI */
     private val client = object : Binder() {
         override fun onTransact(code: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean {
-            if (code == Ipc.DISPATCH) {
+            if (code == PIpc.DISPATCH) {
                 val cmd = data.readString() ?: return true
                 Diag.log("cmd $cmd (from player process)")
                 MediaState.dispatch?.invoke(cmd)
@@ -58,7 +58,7 @@ object PlayerLink {
         override fun onServiceConnected(n: ComponentName?, b: IBinder?) {
             binder = b
             Diag.log("link: connected to the player process")
-            xact(Ipc.REGISTER, false) { it.writeStrongBinder(client) }
+            xact(PIpc.REGISTER, false) { it.writeStrongBinder(client) }
             val all = synchronized(latest) { latest.entries.map { it.key to it.value } }
             for ((code, w) in all) xact(code, false, w)
             latch.countDown()
@@ -90,7 +90,7 @@ object PlayerLink {
 
     fun unbind() {
         if (!bound) return
-        xact(Ipc.DETACH, false, null)
+        xact(PIpc.DETACH, false, null)
         try { app?.unbindService(conn) } catch (_: Exception) {}
         bound = false; binder = null
     }
@@ -100,10 +100,10 @@ object PlayerLink {
         xact(code, false, w)
     }
 
-    /** [coverMode]: 0 unchanged, 1 new cover (in [Ipc.coverFile]), 2 no cover */
+    /** [coverMode]: 0 unchanged, 1 new cover (in [PIpc.coverFile]), 2 no cover */
     fun update(c: Context, title: String, artist: String, playing: Boolean, posMs: Long, durMs: Long, fav: Boolean, coverMode: Int) {
         app = c.applicationContext
-        send(Ipc.UPDATE) { p ->
+        send(PIpc.UPDATE) { p ->
             p.writeString(title); p.writeString(artist); p.writeInt(if (playing) 1 else 0)
             p.writeLong(posMs); p.writeLong(durMs); p.writeInt(if (fav) 1 else 0); p.writeInt(coverMode)
         }
@@ -116,9 +116,9 @@ object PlayerLink {
         }
     }
 
-    fun pos(posMs: Long) = send(Ipc.POS) { it.writeLong(posMs) }
-    fun queue(index: Int, repeat: String) = send(Ipc.QUEUE) { it.writeInt(index); it.writeString(repeat) }
-    fun takeOver() { xact(Ipc.TAKEOVER, false, null) }
+    fun pos(posMs: Long) = send(PIpc.POS) { it.writeLong(posMs) }
+    fun queue(index: Int, repeat: String) = send(PIpc.QUEUE) { it.writeInt(index); it.writeString(repeat) }
+    fun takeOver() { xact(PIpc.TAKEOVER, false, null) }
 
     private fun callSync(code: Int): Boolean {
         if (binder == null) { try { latch.await(1500, TimeUnit.MILLISECONDS) } catch (_: Exception) {} }
@@ -127,12 +127,12 @@ object PlayerLink {
 
     /** the web UI takes playback back from the native player */
     fun release() {
-        callSync(Ipc.RELEASE)
+        callSync(PIpc.RELEASE)
         try { app?.let { File(it.filesDir, "native.json").delete() } } catch (_: Exception) {}
     }
 
     fun stop() {
-        callSync(Ipc.STOP)
+        callSync(PIpc.STOP)
         fgReq = false
         try { app?.let { it.stopService(Intent(it, MediaService::class.java)) } } catch (_: Exception) {}
     }
@@ -155,18 +155,18 @@ object PlayerLink {
 class PlayerBinder(private val svc: MediaService) : Binder() {
     override fun onTransact(code: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean {
         when (code) {
-            Ipc.REGISTER -> { val b = data.readStrongBinder(); svc.post { svc.attachUi(b) } }
-            Ipc.DETACH -> svc.post { svc.detachUi() }
-            Ipc.UPDATE -> {
+            PIpc.REGISTER -> { val b = data.readStrongBinder(); svc.post { svc.attachUi(b) } }
+            PIpc.DETACH -> svc.post { svc.detachUi() }
+            PIpc.UPDATE -> {
                 val t = data.readString() ?: ""; val a = data.readString() ?: ""; val pl = data.readInt() == 1
                 val pos = data.readLong(); val dur = data.readLong(); val fav = data.readInt() == 1; val cm = data.readInt()
                 svc.post { svc.onUpdate(t, a, pl, pos, dur, fav, cm) }
             }
-            Ipc.QUEUE -> { val i = data.readInt(); val r = data.readString() ?: "off"; svc.post { svc.onQueue(i, r) } }
-            Ipc.POS -> { val p = data.readLong(); svc.post { svc.onPos(p) } }
-            Ipc.RELEASE -> svc.sync { if (MediaState.nativeMode) Diag.log("native: released to the web UI"); NativePlayer.release() }
-            Ipc.STOP -> svc.sync { svc.stopAll() }
-            Ipc.TAKEOVER -> svc.post { svc.detachUi(); NativePlayer.takeOver(svc) }
+            PIpc.QUEUE -> { val i = data.readInt(); val r = data.readString() ?: "off"; svc.post { svc.onQueue(i, r) } }
+            PIpc.POS -> { val p = data.readLong(); svc.post { svc.onPos(p) } }
+            PIpc.RELEASE -> svc.sync { if (MediaState.nativeMode) Diag.log("native: released to the web UI"); NativePlayer.release() }
+            PIpc.STOP -> svc.sync { svc.stopAll() }
+            PIpc.TAKEOVER -> svc.post { svc.detachUi(); NativePlayer.takeOver(svc) }
             else -> return super.onTransact(code, data, reply, flags)
         }
         reply?.writeNoException()
