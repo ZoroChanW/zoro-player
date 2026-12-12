@@ -5,7 +5,7 @@ name: Pre-release (Windows + Android 64-bit)
 # Start it from the Actions tab ("Run workflow") or by pushing to the `beta` branch.
 on:
   push:
-    branches: [beta]
+    branches: [beta, player-process]
   workflow_dispatch:
 
 permissions:

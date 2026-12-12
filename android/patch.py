@@ -21,6 +21,8 @@ if 'ZoroWidgetPill' not in s:
                    for n, l, x in (('ZoroWidgetPill', 'Zoro Mini 4x1', 'widget_pill_info'), ('ZoroWidgetPill3', 'Zoro Mini 3x1', 'widget_pill3_info'), ('ZoroWidgetCard', 'Zoro Card', 'widget_card_info'), ('ZoroWidgetLyrics', 'Zoro Lyrics', 'widget_lyrics_info')))
     recv += '        <activity android:name=".WidgetCmdActivity" android:exported="false" android:theme="@android:style/Theme.NoDisplay" android:taskAffinity="" android:excludeFromRecents="true" android:noHistory="true" />\n'
     s = s.replace('</application>', recv + '    </application>', 1)
+if 'KeeperService' not in s:
+    s = s.replace('</application>', '        <service android:name=".KeeperService" android:process=":keeper" android:exported="false" android:foregroundServiceType="mediaPlayback" />\n    </application>', 1)
 if 'MediaService' not in s:
     s = s.replace('</application>', '        <service android:name=".MediaService" android:exported="false" android:foregroundServiceType="mediaPlayback" />\n    </application>', 1)
 if 'READ_MEDIA_AUDIO' not in s:
@@ -66,7 +68,7 @@ class MainActivity : TauriActivity() {{
   override fun onStart() {{ super.onStart(); Diag.log("activity onStart") }}
   override fun onResume() {{ super.onResume(); Diag.log("activity onResume") }}
   override fun onPause() {{ super.onPause(); Diag.log("activity onPause"); keepAlive() }}
-  override fun onStop() {{ super.onStop(); Diag.log("activity onStop"); keepAlive() }}
+  override fun onStop() {{ super.onStop(); Diag.log("activity onStop"); keepAlive(); if (MediaState.playing) KeeperService.start(this) }}
 
   override fun onDestroy() {{
     Diag.log("activity onDestroy (finishing=" + isFinishing + ", playing=" + MediaState.playing + ", native=" + MediaState.nativeMode + ", queue=" + MediaState.queue.size + ")")
