@@ -121,6 +121,7 @@ object NativePlayer {
         val pos = position()
         MediaState.posMs = pos
         if (!preparing && ++saveTick % 4 == 0) QueueStore.savePos(c, MediaState.qIndex, pos, true)
+        if (saveTick % 15 == 0) Diag.log("native: alive pos=${pos}ms playing=${MediaState.playing}")
         val playing = if (preparing) wantPlay else try { mp?.isPlaying ?: false } catch (_: Exception) { false }
         if (playing != MediaState.playing) { MediaState.playing = playing; MediaState.service?.refresh() }
         WidgetUi.progress(c, pos, MediaState.durMs, playing)
@@ -190,6 +191,7 @@ object NativePlayer {
                 } catch (_: Exception) {}
                 preparing = false
                 errors = 0
+                Diag.log("native: prepared, playing=${try { m.isPlaying } catch (_: Exception) { false }}")
                 refresh()
             }
             p.setOnCompletionListener { next(c, true) }

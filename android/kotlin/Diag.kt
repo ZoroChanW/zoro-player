@@ -17,7 +17,7 @@ object Diag {
         try {
             val f = file ?: return
             if (f.length() > 90_000) f.writeText(f.readLines().takeLast(300).joinToString("\n") + "\n")
-            f.appendText(fmt.format(Date()) + " " + msg + "\n")
+            f.appendText(fmt.format(Date()) + " [" + android.os.Process.myPid() + "] " + msg + "\n")
         } catch (_: Exception) {}
     }
 

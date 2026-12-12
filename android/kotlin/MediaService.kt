@@ -176,6 +176,7 @@ class MediaService : Service() {
             started = true
         } catch (e: Exception) {
             // starting a foreground service from the background can be refused; the notification still updates
+            Diag.log("service: startForeground refused: $e")
             getSystemService(NotificationManager::class.java).notify(ID, n)
         }
     }
