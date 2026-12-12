@@ -107,25 +107,13 @@ class ZoroBridge(private val ctx: Context) {
         MediaState.posMs = posMs
         MediaState.durMs = durMs
         MediaState.posAt = System.currentTimeMillis()
-        if (!MediaState.nativeMode && MediaState.queue.isNotEmpty()) QueueStore.savePos(ctx, MediaState.qIndex, posMs)
-        if (coverB64.isNotEmpty()) {
-            try {
-                val b = Base64.decode(coverB64, Base64.DEFAULT)
-                MediaState.cover = BitmapFactory.decodeByteArray(b, 0, b.size)
-            } catch (_: Exception) {}
-        }
+        if (MediaState.queue.isNotEmpty() && !PlayerLink.nativeActive(ctx)) QueueStore.savePos(ctx, MediaState.qIndex, posMs)
         var coverBytes: ByteArray? = null
         if (coverB64.isNotEmpty()) { try { coverBytes = Base64.decode(coverB64, Base64.DEFAULT) } catch (_: Exception) {} }
+        if (coverBytes != null) { try { Ipc.coverFile(ctx).writeBytes(coverBytes) } catch (_: Exception) {} }
         WidgetUi.save(ctx, title, artist, playing, fav, posMs, durMs, coverBytes)
-        val svc = MediaState.service
-        if (svc != null) {
-            svc.refresh()
-        } else if (playing) {
-            try {
-                val i = Intent(ctx, MediaService::class.java)
-                if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i) else ctx.startService(i)
-            } catch (_: Exception) {}
-        }
+        // notification / media session / native fallback live in the player process
+        PlayerLink.update(ctx, title, artist, playing, posMs, durMs, fav, if (coverBytes != null) 1 else 0)
     }
 
     /** Opens the project's GitHub page in the browser (manual update). */
@@ -182,30 +170,32 @@ class ZoroBridge(private val ctx: Context) {
     /** Widget extras: progress tick, current lyric lines, look (theme = dark | light | cover). */
     @JavascriptInterface
     fun setWidgetPos(posMs: Long, durMs: Long, playing: Boolean) {
-        if (!MediaState.nativeMode) { MediaState.posMs = posMs; MediaState.posAt = System.currentTimeMillis() }
-        WidgetUi.progress(ctx, posMs, durMs, playing)
+        MediaState.posMs = posMs; MediaState.posAt = System.currentTimeMillis()
+        PlayerLink.pos(posMs)
+        if (!PlayerLink.nativeActive(ctx)) WidgetUi.progress(ctx, posMs, durMs, playing)
     }
 
     /** The play queue in play order (window around the current track): used to keep playing when the app is closed. */
     @JavascriptInterface
     fun setQueue(json: String, index: Int, repeat: String) {
-        if (MediaState.nativeMode) return
+        if (PlayerLink.nativeActive(ctx)) return
         MediaState.queue = QueueStore.parse(json)
         MediaState.qIndex = index.coerceIn(0, (MediaState.queue.size - 1).coerceAtLeast(0))
         MediaState.repeat = repeat
         QueueStore.save(ctx, json, MediaState.qIndex, repeat)
+        PlayerLink.queue(MediaState.qIndex, repeat)
     }
 
     /** "" or {"path","pos","playing"} when the native player is playing (the app was closed and is now open again). */
     @JavascriptInterface
-    fun nativeState(): String = NativePlayer.stateJson()
+    fun nativeState(): String = PlayerLink.nativeState(ctx)
 
     /** where the saved queue stopped (also advanced by the native player): {"path","pos","nat"} or "" */
     @JavascriptInterface
     fun savedState(): String = QueueStore.savedJson(ctx)
 
     @JavascriptInterface
-    fun nativeRelease() { NativePlayer.release() }
+    fun nativeRelease() { PlayerLink.release() }
 
     /** Synced lyrics of the playing track as [[seconds, text], …] so the widgets keep showing them when the app is closed. */
     private fun audioPerm() = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
@@ -290,12 +280,11 @@ class ZoroBridge(private val ctx: Context) {
     }
 
     @JavascriptInterface
-    fun clearCover() { MediaState.cover = null; WidgetUi.clearCover(ctx) }
+    fun clearCover() { MediaState.cover = null; WidgetUi.clearCover(ctx); PlayerLink.update(ctx, MediaState.title, MediaState.artist, MediaState.playing, MediaState.posMs, MediaState.durMs, MediaState.fav, 2) }
 
     @JavascriptInterface
     fun stopMedia() {
-        NativePlayer.release()
-        ctx.stopService(Intent(ctx, MediaService::class.java))
+        PlayerLink.stop()
     }
 
     @JavascriptInterface

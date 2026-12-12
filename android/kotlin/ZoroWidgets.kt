@@ -15,10 +15,10 @@ import android.graphics.RectF
 import android.widget.RemoteViews
 import java.io.File
 
-/** Home-screen widgets: Mini pill (4x1), Card (4x2) and the 3-in-1 Lyrics widget (4x4). State lives in SharedPreferences. */
+/** Home-screen widgets: Mini pill (4x1), Card (4x2) and the 3-in-1 Lyrics widget (4x4). State lives in a small JSON file shared by both processes (FileKV). */
 object WidgetUi {
     private const val PREFS = "zoro_widget"
-    private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private fun prefs(c: Context) = FileKV.of(c, PREFS)
     private fun coverFile(c: Context) = File(c.filesDir, "widget_cover.jpg")
 
     // ---- state in -------------------------------------------------------------------------------------------
@@ -202,8 +202,14 @@ class WidgetCmdActivity : android.app.Activity() {
         val c = intent.getStringExtra("cmd")
         if (c != null) {
             MediaState.app = applicationContext
-            // web UI alive → forwarded; else native playback from the saved queue (no need to open the app); else open the app
-            if (!MediaState.send(c)) {
+            val live = MediaState.dispatch != null
+            if (live || QueueStore.hasQueue(this)) {
+                // the playback process decides: web UI alive -> forwarded, otherwise native playback from the saved queue
+                try {
+                    val i = Intent(this, MediaService::class.java).putExtra("cmd", c)
+                    if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(i) else startService(i)
+                } catch (e: Exception) { Diag.log("widget: could not reach the player: $e") }
+            } else {
                 MediaState.pending = c
                 try {
                     packageManager.getLaunchIntentForPackage(packageName)?.let {

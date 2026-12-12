@@ -18,6 +18,12 @@ import android.media.session.PlaybackState
 import android.os.Build
 import android.media.AudioManager
 import android.os.IBinder
+import android.os.Handler
+import android.os.Looper
+import android.os.Parcel
+import android.os.RemoteException
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import android.os.PowerManager
 import android.os.SystemClock
 
@@ -62,6 +68,12 @@ object MediaState {
 class MediaService : Service() {
     private lateinit var session: MediaSession
     private var started = false
+    /** true once started with startForegroundService (the notification is only shown from then on) */
+    private var startedFg = false
+    private val mainH = Handler(Looper.getMainLooper())
+    private val binder by lazy { PlayerBinder(this) }
+    private var ui: IBinder? = null
+    private var uiDeath: IBinder.DeathRecipient? = null
     private var wakeLock: PowerManager.WakeLock? = null
     /** Keeps the CPU awake while music plays. (Audio focus is left to the WebView: requesting it here made the two fight and pause the music.) */
     private fun syncPlaying(playing: Boolean) {
@@ -116,8 +128,81 @@ class MediaService : Service() {
         else registerReceiver(actionReceiver, f)
     }
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    fun post(r: () -> Unit) { mainH.post(r) }
+    /** runs [r] on the main thread and waits for it (binder threads) */
+    fun sync(r: () -> Unit) {
+        if (Looper.myLooper() == Looper.getMainLooper()) { r(); return }
+        val l = CountDownLatch(1)
+        mainH.post { try { r() } catch (e: Exception) { Diag.log("service: $e") } finally { l.countDown() } }
+        try { l.await(1500, TimeUnit.MILLISECONDS) } catch (_: Exception) {}
+    }
+
+    // ---- the app (web UI) process ------------------------------------------------------------------------------
+    fun attachUi(b: IBinder?) {
+        detachUi()
+        if (b == null) return
+        ui = b
+        val d = IBinder.DeathRecipient {
+            post {
+                if (ui === b) {
+                    Diag.log("service: app process is gone (playing=${MediaState.playing}, queue=${MediaState.queue.size})")
+                    detachUi(false)
+                    NativePlayer.takeOver(this)
+                }
+            }
+        }
+        uiDeath = d
+        try { b.linkToDeath(d, 0) } catch (e: Exception) { Diag.log("service: linkToDeath failed: $e") }
+        MediaState.dispatch = { cmd ->
+            val p = Parcel.obtain()
+            try { p.writeString(cmd); b.transact(Ipc.DISPATCH, p, null, IBinder.FLAG_ONEWAY) } catch (e: RemoteException) { Diag.log("service: dispatch failed: $e") } finally { p.recycle() }
+        }
+        Diag.log("service: app attached")
+    }
+
+    fun detachUi(unlink: Boolean = true) {
+        val b = ui; val d = uiDeath
+        if (unlink && b != null && d != null) { try { b.unlinkToDeath(d, 0) } catch (_: Exception) {} }
+        ui = null; uiDeath = null; MediaState.dispatch = null
+    }
+
+    fun onUpdate(t: String, a: String, pl: Boolean, pos: Long, dur: Long, fav: Boolean, cover: Int) {
+        if (MediaState.nativeMode) return
+        MediaState.title = t; MediaState.artist = a; MediaState.playing = pl
+        MediaState.posMs = pos; MediaState.durMs = dur; MediaState.fav = fav; MediaState.posAt = System.currentTimeMillis()
+        when (cover) {
+            1 -> MediaState.cover = try { android.graphics.BitmapFactory.decodeFile(Ipc.coverFile(this).path) } catch (_: Exception) { null }
+            2 -> MediaState.cover = null
+        }
         refresh()
+    }
+
+    fun onQueue(index: Int, repeat: String) {
+        if (MediaState.nativeMode) return
+        QueueStore.reload(this, index, repeat)
+    }
+
+    fun onPos(p: Long) {
+        if (MediaState.nativeMode) return
+        MediaState.posMs = p; MediaState.posAt = System.currentTimeMillis()
+    }
+
+    fun ensureForeground() { startedFg = true; refresh() }
+
+    /** ✕ from the web UI / shutdown request */
+    fun stopAll() {
+        NativePlayer.release()
+        MediaState.playing = false
+        shutdown()
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        startedFg = true
+        val cmd = intent?.getStringExtra("cmd")
+        var ok = true
+        if (cmd != null) { MediaState.app = applicationContext; Diag.log("service: cmd $cmd from intent"); ok = MediaState.send(cmd) }
+        refresh()
+        if (!ok) shutdown()   // nothing to play and nobody to forward to
         return START_NOT_STICKY
     }
 
@@ -132,6 +217,7 @@ class MediaService : Service() {
     fun refresh() {
         val s = MediaState
         syncPlaying(s.playing)
+        if (!startedFg) return
         session.setMetadata(MediaMetadata.Builder()
             .putString(MediaMetadata.METADATA_KEY_TITLE, s.title)
             .putString(MediaMetadata.METADATA_KEY_ARTIST, s.artist)
@@ -189,13 +275,15 @@ class MediaService : Service() {
 
     /** ✕ pressed: remove the notification and stop the service */
     fun shutdown() {
+        startedFg = false
         try { stopForeground(true) } catch (_: Exception) {}
         stopSelf()
     }
-    override fun onBind(i: Intent?): IBinder? = null
+    override fun onBind(i: Intent?): IBinder? = binder
 
     override fun onDestroy() {
         Diag.log("service onDestroy")
+        detachUi()
         NativePlayer.release()
         MediaState.service = null
         syncPlaying(false)

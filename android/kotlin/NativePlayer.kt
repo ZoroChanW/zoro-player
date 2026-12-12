@@ -15,9 +15,13 @@ import org.json.JSONObject
 
 class QItem(val path: String, val title: String, val artist: String, val album: String, val durMs: Long)
 
-/** The play queue (window around the current track, in play order) mirrored from the web UI, kept on disk. */
+/** The play queue (window around the current track, in play order) mirrored from the web UI, kept on disk (shared by both processes). */
 object QueueStore {
-    private fun prefs(c: Context) = c.getSharedPreferences("zoro_q", Context.MODE_PRIVATE)
+    private fun q(c: Context) = FileKV.of(c, "zoro_q")        // items, repeat, index
+    private fun p(c: Context) = FileKV.of(c, "zoro_qpos")     // index, pos, nat  (written often, so kept small)
+    private fun idx(c: Context) = if (p(c).has("index")) p(c).getInt("index", 0) else q(c).getInt("index", 0)
+    private fun pos(c: Context) = if (p(c).has("pos")) p(c).getLong("pos", 0) else q(c).getLong("pos", 0)
+    private fun nat(c: Context) = if (p(c).has("nat")) p(c).getLong("nat", 0) else q(c).getLong("nat", 0)
 
     fun parse(json: String): List<QItem> = try {
         val a = JSONArray(json)
@@ -28,31 +32,38 @@ object QueueStore {
     } catch (_: Exception) { emptyList() }
 
     fun save(c: Context, json: String, index: Int, repeat: String) {
-        prefs(c).edit().putString("items", json).putInt("index", index).putString("repeat", repeat).apply()
+        q(c).edit().putString("items", json).putInt("index", index).putString("repeat", repeat).apply()
+        p(c).edit().putInt("index", index).apply()
     }
     fun savePos(c: Context, index: Int, posMs: Long, native: Boolean = false) {
-        val e = prefs(c).edit().putInt("index", index).putLong("pos", posMs)
+        val e = p(c).edit().putInt("index", index).putLong("pos", posMs)
         if (native) e.putLong("nat", System.currentTimeMillis())
         e.apply()
     }
+    fun hasQueue(c: Context): Boolean = (q(c).getString("items", "") ?: "").length > 4
 
     /** {"path","pos","nat"} of the saved queue position, for the web UI to resume from after a restart ("" if none) */
     fun savedJson(c: Context): String {
-        val p = prefs(c)
-        val items = parse(p.getString("items", "") ?: "")
-        val it = items.getOrNull(p.getInt("index", 0)) ?: return ""
-        return JSONObject().put("path", it.path).put("pos", p.getLong("pos", 0)).put("nat", p.getLong("nat", 0)).toString()
+        val items = parse(q(c).getString("items", "") ?: "")
+        val it = items.getOrNull(idx(c)) ?: return ""
+        return JSONObject().put("path", it.path).put("pos", pos(c)).put("nat", nat(c)).toString()
+    }
+
+    /** the web UI changed the queue: re-read it into [MediaState] (playback process) */
+    fun reload(c: Context, index: Int, repeat: String) {
+        MediaState.queue = parse(q(c).getString("items", "") ?: "")
+        MediaState.qIndex = index.coerceIn(0, (MediaState.queue.size - 1).coerceAtLeast(0))
+        MediaState.repeat = repeat
     }
 
     /** loads the saved queue into [MediaState] (cold start with no web UI). false if there is none */
     fun load(c: Context): Boolean {
-        val p = prefs(c)
-        val items = parse(p.getString("items", "") ?: "")
+        val items = parse(q(c).getString("items", "") ?: "")
         if (items.isEmpty()) return false
         MediaState.queue = items
-        MediaState.qIndex = p.getInt("index", 0).coerceIn(0, items.size - 1)
-        MediaState.repeat = p.getString("repeat", "off") ?: "off"
-        MediaState.posMs = p.getLong("pos", 0)
+        MediaState.qIndex = idx(c).coerceIn(0, items.size - 1)
+        MediaState.repeat = q(c).getString("repeat", "off") ?: "off"
+        MediaState.posMs = pos(c)
         return true
     }
 }
@@ -70,7 +81,6 @@ object NativeLyrics {
     private fun file(c: Context) = java.io.File(c.filesDir, "native_lyrics.json")
     fun set(c: Context, p: String, json: String) {
         try { file(c).writeText(JSONObject().put("path", p).put("lines", JSONArray(json)).toString()) } catch (_: Exception) {}
-        parse(p, json)
     }
     private fun parse(p: String, json: String) {
         try {
@@ -81,7 +91,6 @@ object NativeLyrics {
         } catch (_: Exception) { path = ""; times = DoubleArray(0); texts = arrayOf() }
     }
     fun forTrack(c: Context, p: String) {
-        if (path == p) return
         path = ""; times = DoubleArray(0); texts = arrayOf()
         try {
             val o = JSONObject(file(c).readText())
@@ -117,9 +126,18 @@ object NativePlayer {
             }
         }
     }
+    private fun publish(c: Context) {
+        try {
+            val it = MediaState.queue.getOrNull(MediaState.qIndex) ?: return
+            val f = java.io.File(c.filesDir, "native.json")
+            f.writeText(JSONObject().put("path", it.path).put("pos", position()).put("playing", MediaState.playing).put("ts", System.currentTimeMillis()).toString())
+        } catch (_: Exception) {}
+    }
+
     private fun tick(c: Context) {
         val pos = position()
         MediaState.posMs = pos
+        publish(c)
         if (!preparing && ++saveTick % 4 == 0) QueueStore.savePos(c, MediaState.qIndex, pos, true)
         if (saveTick % 15 == 0) Diag.log("native: alive pos=${pos}ms playing=${MediaState.playing}")
         val playing = if (preparing) wantPlay else try { mp?.isPlaying ?: false } catch (_: Exception) { false }
@@ -137,6 +155,8 @@ object NativePlayer {
     fun position(): Long = try { if (preparing) MediaState.posMs else mp?.currentPosition?.toLong() ?: MediaState.posMs } catch (_: Exception) { MediaState.posMs }
 
     private fun startService(c: Context) {
+        val svc = MediaState.service
+        if (svc != null) { svc.ensureForeground(); return }
         try {
             val i = Intent(c, MediaService::class.java)
             if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i) else c.startService(i)
@@ -217,7 +237,7 @@ object NativePlayer {
         MediaState.posMs = position()
         MediaState.playing = if (preparing) wantPlay else try { mp?.isPlaying ?: false } catch (_: Exception) { false }
         MediaState.service?.refresh()
-        ctx?.let { WidgetUi.progress(it, MediaState.posMs, MediaState.durMs, MediaState.playing) }
+        ctx?.let { WidgetUi.progress(it, MediaState.posMs, MediaState.durMs, MediaState.playing); publish(it) }
     }
 
     fun next(c: Context, auto: Boolean) {
@@ -280,19 +300,13 @@ object NativePlayer {
         return true
     }
 
-    /** For the web UI when the app is opened again: what is playing natively right now. */
-    fun stateJson(): String {
-        if (!MediaState.nativeMode) return ""
-        val it = MediaState.queue.getOrNull(MediaState.qIndex) ?: return ""
-        return JSONObject().put("path", it.path).put("pos", position()).put("playing", MediaState.playing).toString()
-    }
-
     /** Stops the native player (the web UI takes over, or ✕ was pressed). */
     fun release() {
         handler.removeCallbacks(ticker)
         preparing = false
         drop()
         MediaState.nativeMode = false
+        try { (ctx ?: MediaState.app)?.let { java.io.File(it.filesDir, "native.json").delete() } } catch (_: Exception) {}
     }
 
     fun close(c: Context) {

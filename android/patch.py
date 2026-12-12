@@ -21,10 +21,8 @@ if 'ZoroWidgetPill' not in s:
                    for n, l, x in (('ZoroWidgetPill', 'Zoro Mini 4x1', 'widget_pill_info'), ('ZoroWidgetPill3', 'Zoro Mini 3x1', 'widget_pill3_info'), ('ZoroWidgetCard', 'Zoro Card', 'widget_card_info'), ('ZoroWidgetLyrics', 'Zoro Lyrics', 'widget_lyrics_info')))
     recv += '        <activity android:name=".WidgetCmdActivity" android:exported="false" android:theme="@android:style/Theme.NoDisplay" android:taskAffinity="" android:excludeFromRecents="true" android:noHistory="true" />\n'
     s = s.replace('</application>', recv + '    </application>', 1)
-if 'KeeperService' not in s:
-    s = s.replace('</application>', '        <service android:name=".KeeperService" android:process=":keeper" android:exported="false" android:foregroundServiceType="mediaPlayback" />\n    </application>', 1)
 if 'MediaService' not in s:
-    s = s.replace('</application>', '        <service android:name=".MediaService" android:exported="false" android:foregroundServiceType="mediaPlayback" />\n    </application>', 1)
+    s = s.replace('</application>', '        <service android:name=".MediaService" android:process=":player" android:exported="false" android:foregroundServiceType="mediaPlayback" />\n    </application>', 1)
 if 'READ_MEDIA_AUDIO' not in s:
     s = re.sub(r'(<manifest[^>]*>\n)', lambda m: m.group(1) + perms, s, count=1)
 # no cloud backup/restore of app data: a re-install must start clean (otherwise the old settings and the
@@ -55,7 +53,7 @@ class MainActivity : TauriActivity() {{
 
   override fun onCreate(savedInstanceState: Bundle?) {{
     super.onCreate(savedInstanceState)
-    Diag.init(this); MediaState.app = applicationContext; MediaState.activity = this; Diag.log("activity onCreate")
+    Diag.init(this); MediaState.app = applicationContext; MediaState.activity = this; Diag.log("activity onCreate"); PlayerLink.bind(this)
     window.decorView.setBackgroundColor(android.graphics.Color.parseColor("#0a0a0a"))
     val perms = ArrayList<String>()
     perms.add(if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE)
@@ -68,14 +66,15 @@ class MainActivity : TauriActivity() {{
   override fun onStart() {{ super.onStart(); Diag.log("activity onStart") }}
   override fun onResume() {{ super.onResume(); Diag.log("activity onResume") }}
   override fun onPause() {{ super.onPause(); Diag.log("activity onPause"); keepAlive() }}
-  override fun onStop() {{ super.onStop(); Diag.log("activity onStop"); keepAlive(); if (MediaState.playing) KeeperService.start(this) }}
+  override fun onStop() {{ super.onStop(); Diag.log("activity onStop"); keepAlive() }}
 
   override fun onDestroy() {{
     Diag.log("activity onDestroy (finishing=" + isFinishing + ", playing=" + MediaState.playing + ", native=" + MediaState.nativeMode + ", queue=" + MediaState.queue.size + ")")
     MediaState.dispatch = null
     if (MediaState.activity === this) MediaState.activity = null
-    // the app was closed (swiped away / back) while music plays: keep it playing natively until ✕ is pressed
-    if (isFinishing) NativePlayer.takeOver(this)
+    // the app was closed (swiped away / back) while music plays: the player process carries on until ✕ is pressed
+    if (isFinishing && MediaState.playing) PlayerLink.takeOver()
+    PlayerLink.unbind()
     super.onDestroy()
   }}
 
