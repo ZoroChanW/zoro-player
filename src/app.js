@@ -124,7 +124,7 @@ const st = {
   repeat: store.get('repeat', 'off'),
   search: '', sort: 'path', folderFilter: null,
   coverUrl: null, thumb: null,
-  pal: { c1: '#a855f7', c2: '#ec4899' }, c1: '#a855f7', c2: '#ec4899',
+  pal: store.get('pal', null) || { c1: '#a855f7', c2: '#ec4899' }, c1: '#a855f7', c2: '#ec4899',
   loadToken: 0, blobUrl: null, failStreak: 0, seeking: false, widgets: new Set(),
   vol: store.get('vol', 80), muted: false,
 };
@@ -1151,6 +1151,7 @@ async function loadCover(t, token) {
   const old = st.coverUrl;
   st.coverUrl = url; st.thumb = thumb;
   st.pal = pal || hashPalette(t.title + t.artist);
+  store.set('pal', st.pal);                                       // so the next launch starts in the last cover's colours, not the default purple
   $('#ascii').textContent = ascii; fitAscii();
   const im = $('#coverImg');
   if (url) { im.src = url; im.hidden = false; } else { im.removeAttribute('src'); im.hidden = true; }
@@ -1860,29 +1861,34 @@ async function init() {
     if (tile) $$('.tile').forEach(x => x.classList.toggle('active', x === tile));
   });
 
+  // bring back the last track as soon as the cached library is up (not after the slow disk scan)
+  const resumeLast = async () => {
+    const last = store.get('last', null);
+    let nativeLive = false;
+    try { nativeLive = !!(window.ZoroNative && ZoroNative.nativeState && ZoroNative.nativeState()); } catch { /* ignore */ }
+    if (S.resume && st.lib.length && !nativeLive) {
+      // the native player (app closed → widget / notification) may have moved on since the web UI last saved its position
+      let o = last ? { path: last.path, t: last.t || 0 } : null;
+      try {
+        const sv = window.ZoroNative && ZoroNative.savedState ? JSON.parse(ZoroNative.savedState() || 'null') : null;
+        if (sv && sv.path && sv.nat && (!last || sv.nat > (last.at || 0))) o = { path: sv.path, t: (sv.pos || 0) / 1000 };
+      } catch { /* ignore */ }
+      const i = o ? st.lib.findIndex(t => t.path === o.path) : -1;
+      if (i >= 0) await playIndex(i, { autoplay: false, startAt: o.t, rebuild: true });
+    }
+  };
   // show the cached library instantly, then refresh from disk in the background
   const startPaths = allPaths();
+  let resumed = false;
   if (startPaths.length) {
     try {
       const cached = (await invoke('cached_library', { paths: startPaths })).filter(t => !excluded.has(t.path));
-      if (cached.length) { swapLib(cached); afterLibChange(); }
+      if (cached.length) { swapLib(cached); afterLibChange(); await resumeLast(); resumed = true; }
     } catch (e) { console.error(e); }
   }
   await rescan({ quiet: st.lib.length > 0, notify: st.lib.length > 0 });
+  if (!resumed) await resumeLast();
 
-  const last = store.get('last', null);
-  let nativeLive = false;
-  try { nativeLive = !!(window.ZoroNative && ZoroNative.nativeState && ZoroNative.nativeState()); } catch { /* ignore */ }
-  if (S.resume && st.lib.length && !nativeLive) {
-    // the native player (app closed → widget / notification) may have moved on since the web UI last saved its position
-    let o = last ? { path: last.path, t: last.t || 0 } : null;
-    try {
-      const sv = window.ZoroNative && ZoroNative.savedState ? JSON.parse(ZoroNative.savedState() || 'null') : null;
-      if (sv && sv.path && sv.nat && (!last || sv.nat > (last.at || 0))) o = { path: sv.path, t: (sv.pos || 0) / 1000 };
-    } catch { /* ignore */ }
-    const i = o ? st.lib.findIndex(t => t.path === o.path) : -1;
-    if (i >= 0) await playIndex(i, { autoplay: false, startAt: o.t, rebuild: true });
-  }
   if (IS_ANDROID) {
     // first run / permission just granted: keep trying for a while until audio becomes readable
     let tries = 0;
