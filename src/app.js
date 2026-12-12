@@ -643,6 +643,10 @@ async function scanFast(paths) {
     return res && res.length ? res : null;                  // an empty answer may just mean "not indexed yet": walk instead
   } catch (e) { console.warn('mediastore scan', e); return null; }
 }
+// no permission to read the audio yet (first run): scanning would find nothing, the permission flow rescans once it is granted
+function noAudioAccess() {
+  try { return IS_ANDROID && !!ZoroNative.audioPermission && !ZoroNative.audioPermission() && !(ZoroNative.hasAllFilesAccess && ZoroNative.hasAllFilesAccess()); } catch { return false; }
+}
 const WALK_EVERY = 12 * 3600e3;                             // files MediaStore does not know (.nomedia, not indexed yet) are found by a full walk now and then
 async function rescan(opt = {}) {
   const paths = allPaths();
@@ -657,7 +661,8 @@ async function rescan(opt = {}) {
   try {
     const before = new Set(st.lib.map(t => t.path));
     let raw = null;
-    if (!opt.full) raw = await scanFast(paths);
+    if (noAudioAccess()) raw = [];
+    else if (!opt.full) raw = await scanFast(paths);
     if (!raw) { raw = await invoke('scan_paths', { paths }); store.set('lastWalk', Date.now()); }
     else if (IS_ANDROID && Date.now() - store.get('lastWalk', 0) > WALK_EVERY) setTimeout(() => rescan({ quiet: true, full: true }), 8000);
     const tracks = raw.filter(t => !excluded.has(t.path));
