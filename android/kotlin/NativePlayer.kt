@@ -145,42 +145,6 @@ object NativePlayer {
 
     private fun drop() { try { mp?.release() } catch (_: Exception) {}; mp = null }
 
-    /* A native player prepared in advance while the web UI plays in the background, so that when the app is swiped away
-       the music is handed over within a few milliseconds (some systems kill the whole app a moment after the swipe). */
-    private var armed: MediaPlayer? = null
-    private var armedIdx = -1
-    @Volatile private var armedReady = false
-
-    fun arm(c: Context) {
-        if (MediaState.nativeMode || !MediaState.playing) return
-        val i = MediaState.qIndex
-        val it = MediaState.queue.getOrNull(i) ?: return
-        if (armed != null && armedIdx == i) return
-        disarm()
-        try {
-            val p = MediaPlayer()
-            p.setAudioAttributes(AudioAttributes.Builder().setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).setUsage(AudioAttributes.USAGE_MEDIA).build())
-            p.setWakeMode(c.applicationContext, PowerManager.PARTIAL_WAKE_LOCK)
-            p.setDataSource(it.path)
-            p.setOnPreparedListener { armedReady = true; Diag.log("native: armed #$i") }
-            p.setOnErrorListener { _, w, e -> Diag.log("native: arm error $w/$e"); disarm(); true }
-            armed = p; armedIdx = i; armedReady = false
-            p.prepareAsync()
-        } catch (e: Exception) { Diag.log("native: arm failed: $e"); disarm() }
-    }
-
-    fun disarm() {
-        try { armed?.release() } catch (_: Exception) {}
-        armed = null; armedIdx = -1; armedReady = false
-    }
-
-    private fun takeArmed(index: Int): MediaPlayer? {
-        val p = armed
-        if (p == null || !armedReady || armedIdx != index) return null
-        armed = null; armedIdx = -1; armedReady = false
-        return p
-    }
-
     fun open(c: Context, index: Int, posMs: Long, play: Boolean) {
         val q = MediaState.queue
         if (index !in q.indices) return
@@ -190,24 +154,6 @@ object NativePlayer {
         val it = q[index]
         drop()
         preparing = true; wantPlay = play; lyIdx = -2
-        // armed player: sound first (ms), bookkeeping after
-        var pre = takeArmed(index)
-        if (pre == null) disarm()
-        if (pre != null) {
-            try {
-                pre.setOnCompletionListener { next(c, true) }
-                pre.setOnErrorListener { _, w, e ->
-                    Diag.log("native: error $w/$e")
-                    preparing = false
-                    if (++errors < 4) next(c, true) else { MediaState.playing = false; refresh() }
-                    true
-                }
-                if (posMs > 0) pre.seekTo(posMs.toInt())
-                if (play) pre.start()
-                mp = pre; preparing = false; errors = 0
-                Diag.log("native: adopted the armed player (playing=${try { pre.isPlaying } catch (_: Exception) { false }})")
-            } catch (e: Exception) { Diag.log("native: adopt failed: $e"); try { pre.release() } catch (_: Exception) {}; pre = null; mp = null; preparing = true }
-        }
         NativeLyrics.forTrack(c.applicationContext, it.path)
         MediaState.title = it.title.ifEmpty { it.path.substringAfterLast('/').substringBeforeLast('.') }
         MediaState.artist = it.artist
@@ -232,7 +178,6 @@ object NativePlayer {
         if (art != null) WidgetUi.save(c, MediaState.title, MediaState.artist, play, false, posMs, MediaState.durMs, art)
         else { WidgetUi.clearCover(c); WidgetUi.save(c, MediaState.title, MediaState.artist, play, false, posMs, MediaState.durMs, null) }
         Diag.log("native: open #$index ${it.path.substringAfterLast('/')} at ${posMs}ms play=$play")
-        if (pre != null) { startService(c); refresh(); handler.removeCallbacks(ticker); handler.postDelayed(ticker, 1000); return }
         val p = MediaPlayer()
         try {
             p.setAudioAttributes(AudioAttributes.Builder().setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).setUsage(AudioAttributes.USAGE_MEDIA).build())
