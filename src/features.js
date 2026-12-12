@@ -699,7 +699,7 @@ on($('#folderList'), 'contextmenu', e => {
   showMenu(e.clientX, e.clientY, [
     { label: T('نمایش آهنگ‌های این پوشه'), act: () => it.click() },
     { label: T('باز کردن پوشه در اکسپلورر'), act: () => reveal(f) },
-    { label: T('اسکن دوبارهٔ همه'), act: async () => { await Z.rescan(); toast(T('{n} آهنگ در کتابخانه است', { n: st.lib.length })); } },
+    { label: T('اسکن دوبارهٔ همه'), act: async () => { await Z.rescan({ full: true }); toast(T('{n} آهنگ در کتابخانه است', { n: st.lib.length })); } },
     { sep: true },
     { label: T('حذف پوشه از برنامه'), danger: true, act: async () => { Z.folders.splice(k, 1); store.set('folders', Z.folders); if (st.folderFilter === f) st.folderFilter = null; await Z.rescan(); } },
   ]);

@@ -628,6 +628,22 @@ listen('zp-scan-batch', e => {
 });
 const opened = [];                                  // files opened from Explorer / "Open with" (this session only)
 const allPaths = () => [...folders, ...files, ...opened];
+/* Android: the file list comes from MediaStore (already indexed by the system), so no storage walk is needed.
+   Returns null when that is not possible; the caller then walks the folders. */
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function scanFast(paths) {
+  try {
+    if (!IS_ANDROID || !window.ZoroNative || !ZoroNative.mediaStoreDump) return null;
+    ZoroNative.mediaStoreDump();
+    let r = '';
+    for (let i = 0; i < 400 && !(r = ZoroNative.mediaStoreState()); i++) await sleep(50);
+    const m = /^ok:(\d+):(.+)$/.exec(r);
+    if (!m || !+m[1]) return null;
+    const res = await invoke('scan_listed', { file: m[2], paths });
+    return res && res.length ? res : null;                  // an empty answer may just mean "not indexed yet": walk instead
+  } catch (e) { console.warn('mediastore scan', e); return null; }
+}
+const WALK_EVERY = 12 * 3600e3;                             // files MediaStore does not know (.nomedia, not indexed yet) are found by a full walk now and then
 async function rescan(opt = {}) {
   const paths = allPaths();
   syncWatch();
@@ -640,7 +656,11 @@ async function rescan(opt = {}) {
   store.set('scanOk', false); lastScanEvt = Date.now();
   try {
     const before = new Set(st.lib.map(t => t.path));
-    const tracks = (await invoke('scan_paths', { paths })).filter(t => !excluded.has(t.path));
+    let raw = null;
+    if (!opt.full) raw = await scanFast(paths);
+    if (!raw) { raw = await invoke('scan_paths', { paths }); store.set('lastWalk', Date.now()); }
+    else if (IS_ANDROID && Date.now() - store.get('lastWalk', 0) > WALK_EVERY) setTimeout(() => rescan({ quiet: true, full: true }), 8000);
+    const tracks = raw.filter(t => !excluded.has(t.path));
     const added = tracks.filter(t => !before.has(t.path)).length;
     const gone = before.size - (tracks.length - added);
     store.set('scanOk', true);
@@ -1691,7 +1711,7 @@ function bindUI() {
   $('#btnAddFolder').onclick = addFolder;
   $('#btnEmptyAdd').onclick = addFolder;
   $('#btnAddFiles').onclick = addFiles;
-  $('#btnRescan').onclick = async () => { await rescan(); toast(T('{n} آهنگ در کتابخانه است', { n: fa(st.lib.length) })); };
+  $('#btnRescan').onclick = async () => { await rescan({ full: true }); toast(T('{n} آهنگ در کتابخانه است', { n: fa(st.lib.length) })); };
   $('#folderList').addEventListener('click', async e => {
     const rm = e.target.closest('[data-rm]'), rmf = e.target.closest('[data-rmfiles]'), item = e.target.closest('[data-folder]'), sub = e.target.closest('[data-subf]');
     if (sub) {

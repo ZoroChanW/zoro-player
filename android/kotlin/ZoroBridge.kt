@@ -28,6 +28,73 @@ object Setup {
     fun done(c: Context) { try { flag(c).writeText("1") } catch (_: Exception) {} }
 }
 
+/**
+ * Lists the device's audio from MediaStore (instant — Android already indexed it) into a JSON file the Rust side reads,
+ * so a scan does not have to walk the whole storage. The file goes through the cache dir, never through the JS bridge.
+ */
+object MediaList {
+    @Volatile private var state = ""        // "" = running / never started, "ok:<count>:<path>", "err:<why>"
+    @Volatile private var running = false
+
+    fun state(): String = if (running) "" else state
+
+    fun start(ctx: Context) {
+        if (running) return
+        running = true; state = ""
+        val app = ctx.applicationContext
+        Thread {
+            val t0 = System.currentTimeMillis()
+            try {
+                val tmp = java.io.File(app.cacheDir, "mediastore.tmp")
+                val out = java.io.File(app.cacheDir, "mediastore.json")
+                val n = dump(app, tmp)
+                if (!tmp.renameTo(out)) { tmp.copyTo(out, true); tmp.delete() }
+                Diag.log("mediastore: $n audio files listed in ${System.currentTimeMillis() - t0} ms")
+                state = "ok:$n:${out.absolutePath}"
+            } catch (e: Throwable) {
+                Diag.log("mediastore: failed ${e.javaClass.simpleName} ${e.message}")
+                state = "err:${e.javaClass.simpleName}"
+            } finally { running = false }
+        }.start()
+    }
+
+    private fun dump(c: Context, to: java.io.File): Int {
+        val a = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+        val cols = mutableListOf(
+            MediaStore.Audio.Media.DATA, MediaStore.Audio.Media.SIZE, MediaStore.Audio.Media.DATE_MODIFIED,
+            MediaStore.Audio.Media.DATE_ADDED, MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.ARTIST,
+            MediaStore.Audio.Media.ALBUM, MediaStore.Audio.Media.DURATION, MediaStore.Audio.Media.YEAR
+        )
+        val withGenre = Build.VERSION.SDK_INT >= 30
+        if (withGenre) cols.add(MediaStore.Audio.Media.GENRE)
+        var n = 0
+        val cur = c.contentResolver.query(a, cols.toTypedArray(), null, null, null) ?: throw IllegalStateException("no cursor")
+        cur.use { q ->
+            android.util.JsonWriter(java.io.BufferedWriter(java.io.OutputStreamWriter(java.io.FileOutputStream(to), Charsets.UTF_8), 1 shl 16)).use { w ->
+                w.beginArray()
+                while (q.moveToNext()) {
+                    val path = q.getString(0) ?: continue
+                    w.beginObject()
+                    w.name("p").value(path)
+                    w.name("s").value(q.getLong(1))
+                    w.name("m").value(q.getLong(2))
+                    w.name("ad").value(q.getLong(3))
+                    w.name("t").value(q.getString(4) ?: "")
+                    w.name("a").value(q.getString(5) ?: "")
+                    w.name("al").value(q.getString(6) ?: "")
+                    w.name("d").value(q.getLong(7))
+                    w.name("y").value(q.getLong(8))
+                    if (withGenre) w.name("g").value(q.getString(9) ?: "")
+                    w.endObject()
+                    n++
+                }
+                w.endArray()
+            }
+        }
+        return n
+    }
+}
+
 /** Exposed to the web UI as `window.ZoroNative`. */
 class ZoroBridge(private val ctx: Context) {
     @JavascriptInterface
@@ -88,6 +155,14 @@ class ZoroBridge(private val ctx: Context) {
             }
         } catch (e: Exception) { Diag.log("saveText failed: " + e); "" }
     }
+
+    /** start listing MediaStore audio in the background; poll [mediaStoreState] */
+    @JavascriptInterface
+    fun mediaStoreDump() { MediaList.start(ctx) }
+
+    /** "" while running, "ok:<count>:<json file>" or "err:<why>" */
+    @JavascriptInterface
+    fun mediaStoreState(): String = MediaList.state()
 
     @JavascriptInterface
     fun diagLog(msg: String) { Diag.log("js: $msg") }

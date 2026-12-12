@@ -161,6 +161,29 @@ async fn scan_paths(app: AppHandle, paths: Vec<String>) -> Result<Vec<Track>, St
         .map_err(|e| e.to_string())
 }
 
+/// Android: scan from the MediaStore file list the Kotlin side wrote (no directory walk). `None` = use `scan_paths`.
+#[tauri::command]
+async fn scan_listed(app: AppHandle, file: String, paths: Vec<String>) -> Result<Option<Vec<Track>>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let (h1, h2, h3) = (app.clone(), app.clone(), app.clone());
+        app.state::<db::Db>().scan_listed(
+            Path::new(&file),
+            &paths,
+            move |done, total| {
+                let _ = h1.emit("zp-scan", serde_json::json!({ "done": done, "total": total }));
+            },
+            move |tracks| {
+                let _ = h2.emit("zp-scan-batch", tracks);
+            },
+            move |msg| {
+                let _ = h3.emit("zp-scan-log", msg);
+            },
+        )
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
 /// Instantly returns what the cache already knows (used to show the library at start-up).
 #[tauri::command]
 async fn cached_library(app: AppHandle, paths: Vec<String>) -> Result<Vec<Track>, String> {
@@ -1132,6 +1155,7 @@ pub fn run() {
             pick_files,
             path_kinds,
             scan_paths,
+            scan_listed,
             cached_library,
             watch_folders,
             read_audio,
