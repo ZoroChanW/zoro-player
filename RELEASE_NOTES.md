@@ -1,33 +1,25 @@
-## Zoro Player 1.11.0 — Customisation, backups & a faster library
+## Zoro Player 1.12.0 — Mobile polish, fast library & Android resume fixes
 
-**Phone look (Android) — Settings → Display → "Phone look"**
-- Playback buttons as **icons only** (or text), on the player and the mini player.
-- Three progress bars: classic, **glow line** (a plain rounded line, no thumb) and **waveform (SoundCloud style)**.
-- **Full-screen player** option: no menu background, the blurred cover fills the screen.
-- Text flips colour wherever the visualizer touches it (can be switched off).
-- Four new phone visualizers: rounded, dots, area, pulse.
-- Library view: list, **cover squares** or **cards**, with 2–4 columns.
-- Heart and stars now sit above the track title.
-- Finger gestures: swipe left/right = next/previous, double-tap the cover = play/pause, swipe the mini player up = open the player. Can be switched off.
-- The app no longer zooms with a two-finger pinch.
+**Library & speed**
+- Android library scan is far quicker and **streams tracks in as they're found**; cover thumbnails are small, cached on disk and load much faster.
+- Fixed an endless re-scan loop on Android (file watcher) and the scan now skips hidden folders and `Android/`.
+- Tested with 20,000+ tracks: startup, search, sort and re-scan stay instant.
 
-**PC**
-- **Video / GIF background** (mp4, webm, GIF) in Appearance → Background.
-- Desktop widgets: mini player, lyrics card, visualizer card and **lyrics on the desktop** (behind the icons), with many looks and options.
+**Android player**
+- Resuming from the widget / notification now continues the **same song at the same position**; opening the app while the native player is running hands over seamlessly.
+- The status bar takes the colour of your wallpaper, for a more full-screen feel.
+- No more pinch-zoom; removed the extra gap/line above the mini player.
 
-**Setup wizard**
-- New "Player look" step with a **live preview** of what you pick; the theme step previews too.
+**Mobile look**
+- Tracks tab header: round search bar with clear button, a **sort menu button** (no more system dialog) and a quick list / squares / cards toggle.
+- Playlists tab: **cards with a cover collage**, list or compact — pick it in Settings → Display → Phone look.
+- Queue shows **track covers**, with an icon-only header that fits small screens.
+- Bigger close button on folder / playlist filters.
+- The playing track's cover shows a small equalizer animation.
 
-**Backups & tools**
-- Back up / restore **settings** and **playlists**; import / export **M3U** playlists.
-- **Sleep timer** (15–90 min or end of track) with a gentle fade-out.
-- New app icon on Windows and Android.
-
-**Performance & fixes**
-- Track list is windowed: libraries of 20,000+ tracks stay smooth (≈100× fewer DOM nodes).
-- Less memory when decoding formats like ALAC.
-- Fixed playlists and smart playlists showing 0 tracks.
-- Safer library clean-up (an unplugged folder no longer removes its tracks) and size limits when reading wallpapers and lyric files.
-- Fixed the phone layout opening on PC, widgets affecting each other, and several smaller bugs.
+**Themes & fonts**
+- New red theme, softer yellow/rose/other palettes, better accent colour from album covers.
+- More English fonts (also in the setup wizard).
+- Setup wizard live preview now shows the real app, and no longer opens a wizard inside itself.
 
 Android APKs (`Zoro-Player-android.apk` 64-bit, `Zoro-Player-android-armv7.apk` 32-bit) are attached below.
