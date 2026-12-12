@@ -180,7 +180,11 @@ class MediaService : Service() {
         }
     }
 
-    override fun onTaskRemoved(rootIntent: Intent?) { /* keep playing */ }
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        // the app was swiped away: if the web UI was still the one playing, hand the music to the native player (idempotent)
+        Diag.log("service onTaskRemoved (playing=${MediaState.playing}, native=${MediaState.nativeMode}, queue=${MediaState.queue.size})")
+        NativePlayer.takeOver(this)
+    }
 
     /** ✕ pressed: remove the notification and stop the service */
     fun shutdown() {

@@ -69,7 +69,7 @@ class MainActivity : TauriActivity() {{
   override fun onStop() {{ super.onStop(); Diag.log("activity onStop"); keepAlive() }}
 
   override fun onDestroy() {{
-    Diag.log("activity onDestroy (finishing=" + isFinishing + ")")
+    Diag.log("activity onDestroy (finishing=" + isFinishing + ", playing=" + MediaState.playing + ", native=" + MediaState.nativeMode + ", queue=" + MediaState.queue.size + ")")
     MediaState.dispatch = null
     if (MediaState.activity === this) MediaState.activity = null
     // the app was closed (swiped away / back) while music plays: keep it playing natively until ✕ is pressed

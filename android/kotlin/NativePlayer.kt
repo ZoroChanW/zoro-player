@@ -258,7 +258,7 @@ object NativePlayer {
 
     /** Called when the app's window goes away while music plays: carry on from where the web UI stopped. */
     fun takeOver(c: Context) {
-        if (!MediaState.playing || MediaState.queue.isEmpty() || MediaState.nativeMode) return
+        if (!MediaState.playing || MediaState.queue.isEmpty() || MediaState.nativeMode) { Diag.log("native: no takeover (playing=${MediaState.playing}, queue=${MediaState.queue.size}, native=${MediaState.nativeMode})"); return }
         val pos = MediaState.posMs + (System.currentTimeMillis() - MediaState.posAt).coerceIn(0, 6000)
         Diag.log("native: taking over at ${pos}ms")
         open(c.applicationContext, MediaState.qIndex, pos, true)
