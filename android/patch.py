@@ -63,10 +63,10 @@ class MainActivity : TauriActivity() {{
     if (!Setup.fresh(this) && need.isNotEmpty()) requestPermissions(need.toTypedArray(), 1)
   }}
 
-  override fun onStart() {{ super.onStart(); Diag.log("activity onStart") }}
+  override fun onStart() {{ super.onStart(); Diag.log("activity onStart"); NativePlayer.disarm() }}
   override fun onResume() {{ super.onResume(); Diag.log("activity onResume") }}
-  override fun onPause() {{ super.onPause(); Diag.log("activity onPause"); keepAlive() }}
-  override fun onStop() {{ super.onStop(); Diag.log("activity onStop"); keepAlive() }}
+  override fun onPause() {{ super.onPause(); Diag.log("activity onPause"); keepAlive(); NativePlayer.arm(this) }}
+  override fun onStop() {{ super.onStop(); Diag.log("activity onStop"); keepAlive(); NativePlayer.arm(this) }}
 
   override fun onDestroy() {{
     Diag.log("activity onDestroy (finishing=" + isFinishing + ", playing=" + MediaState.playing + ", native=" + MediaState.nativeMode + ", queue=" + MediaState.queue.size + ")")
