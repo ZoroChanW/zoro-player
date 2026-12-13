@@ -105,6 +105,8 @@ const EN_RAW = {
   'آهنگ‌ها': 'Tracks', 'پلی‌لیست': 'Playlists', 'پوشه‌ها': 'Folders',
   'جستجوی آهنگ، هنرمند، آلبوم…': 'Search title, artist, album…', 'مرتب‌سازی': 'Sort',
   'حالت ویرایش — یه بخش رو لمس کن': 'Edit mode — touch a part',
+  'گزینه‌های بیشتر': 'More options',
+  'کمتر': 'Less',
   'تمام': 'Done',
   'نوشته‌ها': 'Text',
   'ویژوالایزر': 'Visualizer',

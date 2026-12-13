@@ -1680,9 +1680,27 @@ function bindUI() {
   $('#btnSpotify').onclick = () => openSheet('spotify');
   $('#btnEq').onclick = () => openSheet('eq');
   $('#btnTheme').onclick = () => openSheet('theme');
+  // phone: the less common sections hide behind "more options" (the pencil on the player covers cover/visualizer/phone look)
+  const ADV = ['پس‌زمینه', 'شیشه و گوشه‌ها', 'ظاهر موبایل', 'ویژوالایزر', 'کاور', 'عیب‌یابی (اندروید)', 'سیستم و فایل‌ها', 'بازنشانی'];
+  let advOpen = false;
+  function applyAdv() {
+    const mob = document.documentElement.classList.contains('mobile');
+    const tab = (($('#setTabs button.on') || {}).dataset || {}).tab;
+    let n = 0;
+    $$('#themeSheet section[data-tab]').forEach(x => {
+      const h = x.querySelector('h3'); const adv = mob && h && ADV.includes(h.textContent.trim());
+      if (adv && x.dataset.tab === tab) { n++; x.hidden = !advOpen; }
+    });
+    let b = $('#setMore');
+    if (!b) { b = document.createElement('button'); b.id = 'setMore'; b.className = 'btn'; b.onclick = () => { advOpen = !advOpen; applyAdv(); };
+      $('#themeSheet .theme-body').appendChild(b); }
+    b.hidden = !mob || !n;
+    b.textContent = (advOpen ? '▴ ' : '▾ ') + (window.T || (x => x))(advOpen ? 'کمتر' : 'گزینه‌های بیشتر');
+  }
   const setTab = t => { try { localStorage.setItem('zp.setTab', t); } catch {}
     $$('#setTabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
     $$('#themeSheet section[data-tab]').forEach(x => { x.hidden = x.dataset.tab !== t; });
+    applyAdv();
     const bd = $('#themeSheet .theme-body'); if (bd) bd.scrollTop = 0; };
   $$('#setTabs button').forEach(b => { b.onclick = () => setTab(b.dataset.tab); });
   let t0 = 'look'; try { t0 = localStorage.getItem('zp.setTab') || 'look'; } catch {}
