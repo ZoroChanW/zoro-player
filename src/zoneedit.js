@@ -10,12 +10,12 @@
   const ZONES = [
     { id: 'cover', label: 'کاور', els: ['#coverBeat'], keys: ['coverShape', 'coverSize'], dock: 'bot' },
     { id: 'text', label: 'نوشته‌ها', els: ['#npTitle', '#npArtist', '#npAlbum'], keys: ['fontScale', 'fontFamily', 'm_inv'], dock: 'bot' },
-    { id: 'viz', label: 'ویژوالایزر', els: [], keys: ['vizStyle', 'vizColor', 'vizBars', 'vizSens'], dock: 'bot' },
+    { id: 'viz', label: 'ویژوالایزر', els: [], keys: ['vizStyle', 'vizColor', 'vizBars', 'vizSens'], dock: 'top' },
     { id: 'prog', label: 'نوار پیشرفت', els: ['.seek-row'], keys: ['m_prog'], dock: 'top' },
     { id: 'btns', label: 'دکمه‌ها', els: ['.ctl-main'], keys: ['m_ctl', 'm_gest'], dock: 'top' },
     { id: 'bg', label: 'پس‌زمینه و رنگ', els: [], keys: ['themeChips', 'bgMode', 'bgBlur', 'bgBright', 'accentMode', 'accent', 'm_now', 'glass', 'radius'], dock: 'bot' },
   ];
-  let on = false, ov = null, panel = null, cur = null, moved = [];
+  let tick = 0, on = false, ov = null, panel = null, cur = null, moved = [];
 
   const visible = e => { if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 4 && r.height > 4; };
   function union(sels) {
@@ -39,7 +39,7 @@
       if (cap) { const c = document.createElement('div'); c.className = 'ze-cap'; c.textContent = T(cap); body.appendChild(c); }
       const ph = document.createComment('ze'); node.replaceWith(ph); moved.push({ node, ph }); body.appendChild(node);
     }
-    panel.className = 'ze ' + z.dock; panel.hidden = false;
+    panel.className = z.dock + (panel.classList.contains('min') ? ' min' : ''); panel.hidden = false;
     $$('.ze-chips button').forEach(b => b.classList.toggle('on', b.dataset.z === id));
     $$('.ze-hit').forEach(h => h.classList.toggle('on', h.dataset.z === id));
     body.scrollTop = 0;
@@ -48,13 +48,12 @@
   function closePanel() { restore(); cur = null; if (panel) panel.hidden = true; $$('.ze-hit').forEach(h => h.classList.remove('on')); $$('.ze-chips button').forEach(b => b.classList.remove('on')); }
   function layout() {
     if (!ov) return;
-    $$('.ze-hit', ov).forEach(h => h.remove());
     for (const z of ZONES) {
-      const u = union(z.els); if (!u) continue;
-      const h = document.createElement('div'); h.className = 'ze-hit' + (z.id === cur ? ' on' : ''); h.dataset.z = z.id;
+      const u = union(z.els); let h = ov.querySelector('.ze-hit[data-z=' + z.id + ']');
+      if (!u) { if (h) h.remove(); continue; }
+      if (!h) { h = document.createElement('div'); h.dataset.z = z.id; const b = document.createElement('b'); b.textContent = T(z.label); h.appendChild(b); ov.appendChild(h); }
+      h.className = 'ze-hit' + (z.id === cur ? ' on' : '');
       h.style.cssText = `left:${u.l - 6}px;top:${u.t - 4}px;width:${u.r - u.l + 12}px;height:${u.b - u.t + 8}px`;
-      const b = document.createElement('b'); b.textContent = T(z.label); h.appendChild(b);
-      ov.appendChild(h);
     }
   }
   function start() {
@@ -63,20 +62,21 @@
     ov = document.createElement('div'); ov.className = 'ze-ov';
     ov.innerHTML = `<div class="ze-bar"><span>${T('حالت ویرایش — یه بخش رو لمس کن')}</span><button class="ze-done">${T('تمام')}</button></div>`;
     panel = document.createElement('div'); panel.id = 'zoneEd'; panel.hidden = true;
-    panel.innerHTML = `<div class="ze-head"><div class="ze-chips">${ZONES.map(z => `<button data-z="${z.id}">${T(z.label)}</button>`).join('')}</div></div><div class="ze-body"></div>`;
+    panel.innerHTML = `<div class="ze-head"><div class="ze-chips">${ZONES.map(z => `<button data-z="${z.id}">${T(z.label)}</button>`).join('')}</div><button class="ze-min" aria-label="min">▾</button></div><div class="ze-body"></div>`;
     document.body.append(ov, panel);
-    layout();
+    layout(); tick = setInterval(layout, 200);   // the lyrics line and animations move things around
     ov.addEventListener('click', e => {
       if (e.target.closest('.ze-done')) { stop(); return; }
       const h = e.target.closest('.ze-hit'); if (h) { showZone(h.dataset.z); return; }
       if (e.target.closest('.ze-bar')) return;
       showZone('bg');                            // anywhere else = the background
     });
-    panel.addEventListener('click', e => { const b = e.target.closest('.ze-chips button'); if (b) showZone(b.dataset.z); });
+    panel.addEventListener('click', e => {
+      if (e.target.closest('.ze-min')) { panel.classList.toggle('min'); return; } const b = e.target.closest('.ze-chips button'); if (b) showZone(b.dataset.z); });
   }
   function stop() {
     if (!on) return;
-    closePanel(); on = false; root.classList.remove('m-editing');
+    clearInterval(tick); closePanel(); on = false; root.classList.remove('m-editing');
     if (ov) ov.remove(); if (panel) panel.remove(); ov = panel = null;
   }
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#npEdit')) { e.preventDefault(); start(); } });

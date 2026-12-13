@@ -1011,3 +1011,10 @@ html.mobile #themeSheet section.acc>h3::after{content:'▾';opacity:.6;transitio
 html.mobile #themeSheet section.acc.open>h3::after{transform:rotate(180deg)}
 html.mobile #themeSheet section.acc:not(.open)>:not(h3){display:none!important}
 html.mobile #themeSheet section.acc.open{padding-bottom:12px}
+.ze-head{display:flex;align-items:center;gap:6px}
+.ze-chips{flex:1;min-width:0}
+.ze-min{flex:none;width:36px;height:32px;border:1px solid var(--line,#333);background:none;color:inherit;border-radius:99px;font-size:14px}
+#zoneEd.min .ze-body{display:none}
+#zoneEd.top.min .ze-min{transform:rotate(180deg)}
+#zoneEd.bot:not(.min) .ze-min{transform:none}
+#zoneEd.bot.min .ze-min{transform:rotate(180deg)}

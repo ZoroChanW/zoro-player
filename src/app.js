@@ -1168,8 +1168,13 @@ function asciiFrom(img) {
   return out;
 }
 function fitAscii() {
-  const w = $('#cover').clientWidth;
-  if (w) $('#ascii').style.fontSize = (w / (64 * 0.6)) + 'px';
+  const cv = $('#cover'), a = $('#ascii'), w = cv.clientWidth, h = cv.clientHeight;
+  if (!w || !h) return;
+  // measure the real glyph width of whatever font is in use and stretch the art to fill the whole cover
+  a.style.fontSize = '100px'; a.style.lineHeight = '1';
+  const w100 = a.scrollWidth;
+  const fs = w100 > 0 && a.textContent ? 100 * w / w100 : w / (64 * 0.6);
+  a.style.fontSize = fs + 'px'; a.style.lineHeight = (h / 38) + 'px';
 }
 async function loadCover(t, token) {
   let url = null, pal = null, thumb = null, ascii = '';
