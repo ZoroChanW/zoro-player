@@ -29,6 +29,7 @@
   <symbol id="i-widget" viewBox="0 0 24 24"><path d="M19 7h-8v6h8V7zm2-4H3c-1.1 0-2 .9-2 2v14c0 1.1.9 1.98 2 1.98h18c1.1 0 2-.88 2-1.98V5c0-1.1-.9-2-2-2zm0 16.01H3V4.98h18v14.03z"/></symbol>
   <symbol id="i-min" viewBox="0 0 24 24"><path d="M6 19h12v2H6z"/></symbol>
   <symbol id="i-max" viewBox="0 0 24 24"><path d="M4 4h16v16H4V4zm2 4v10h12V8H6z"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></symbol>
@@ -131,7 +132,7 @@
     <!-- ───────── stage ───────── -->
     <section id="stage" class="tile active" data-title="در حال پخش">
       <canvas id="viz"></canvas>
-      <div class="np-top mob-only"><button id="npClose" aria-label="close">&#8964;</button><span>در حال پخش</span><i></i></div>
+      <div class="np-top mob-only"><button id="npClose" aria-label="close">&#8964;</button><span>در حال پخش</span><button id="npEdit" aria-label="edit"><svg class="i"><use href="#i-edit"/></svg></button></div>
 
       <div class="now">
         <div class="cover-beat" id="coverBeat">
@@ -685,7 +686,7 @@
   // Scripts are loaded from here so that a newer, signed UI downloaded earlier (uiupdate.js) can take the place of the bundled
   // one: its markup, styles and scripts replace the ones of this page. Three starts in a row that never reach the end of app.js,
   // or one that stays dead for 12 s, throw the downloaded UI away again (back to the bundled one).
-  var FILES=['early.js','i18n.js','app.js','stats.js','features.js','updater.js','uiupdate.js','lyrics.js','mobile.js','native-media.js','spotify.js','onboarding.js','backup.js'];
+  var FILES=['early.js','i18n.js','app.js','stats.js','features.js','updater.js','uiupdate.js','zoneedit.js','lyrics.js','mobile.js','native-media.js','spotify.js','onboarding.js','backup.js'];
   var ls=null,o=null;
   try{ls=window.localStorage;}catch(e){}
   function drop(){try{ls.removeItem('zp.ui.doc');ls.removeItem('zp.ui.meta');ls.setItem('zp.ui.n','0');}catch(e){}}
