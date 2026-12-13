@@ -250,8 +250,11 @@ function requestThumb(t, cb) {
 const ctx = $('#ctx');
 let ctxOpen = false, ctxStack = [];
 const phoneMenu = () => document.documentElement.classList.contains('mobile');
-function closeMenu() {
+let skipPop = false;
+function closeMenu(drop) {                                      // drop = dismissed without picking: also drop the history entry the phone sheet added
   if (!ctxOpen) return;
+  if (drop === true && ctx.classList.contains('cmsheet') && ctx.dataset.hist) { skipPop = true; try { history.back(); } catch { skipPop = false; } }
+  delete ctx.dataset.hist; ctx.style.transform = ''; ctx.style.transition = '';
   ctx.hidden = true; ctx.innerHTML = ''; ctxOpen = false; ctx.classList.remove('cmsheet'); ctxStack = [];
   document.body.classList.remove('menu-open');
 }
@@ -288,7 +291,7 @@ function buildMenu(items, root) {
 function showMenu(x, y, items) {
   closeMenu();
   buildMenu(items, ctx);
-  if (phoneMenu()) { ctx.classList.add('cmsheet'); ctx.hidden = false; ctx.style.left = ctx.style.top = ''; ctxOpen = true; document.body.classList.add('menu-open'); ctx.scrollTop = 0; return; }
+  if (phoneMenu()) { ctx.classList.add('cmsheet'); ctx.hidden = false; ctx.style.left = ctx.style.top = ''; ctxOpen = true; document.body.classList.add('menu-open'); ctx.scrollTop = 0; try { history.pushState({ zpm: 1 }, ''); ctx.dataset.hist = '1'; } catch { /* ignore */ } return; }
   ctx.hidden = false; ctx.style.left = '0px'; ctx.style.top = '0px';
   const w = ctx.offsetWidth, h = ctx.offsetHeight;
   const left = clamp(document.documentElement.dir === 'rtl' && x - w >= 6 ? x - w : x, 6, Math.max(6, innerWidth - w - 6));
@@ -296,7 +299,18 @@ function showMenu(x, y, items) {
   ctx.style.left = left + 'px'; ctx.style.top = top + 'px';
   ctxOpen = true; document.body.classList.add('menu-open');
 }
-on(window, 'pointerdown', e => { if (ctxOpen && !ctx.contains(e.target)) closeMenu(); }, true);
+on(window, 'pointerdown', e => { if (ctxOpen && !ctx.contains(e.target)) closeMenu(true); }, true);
+// Android back button: close the sheet first (this listener runs before the shell's own back handling)
+on(window, 'popstate', e => {
+  if (skipPop) { skipPop = false; e.stopImmediatePropagation(); return; }
+  if (ctxOpen && ctx.classList.contains('cmsheet')) { delete ctx.dataset.hist; closeMenu(); e.stopImmediatePropagation(); }
+});
+// swipe down to dismiss (only when the list inside is scrolled to its top)
+{ let y0 = null, dy = 0;
+  on(ctx, 'touchstart', e => { y0 = ctx.classList.contains('cmsheet') && ctx.scrollTop <= 0 ? e.touches[0].clientY : null; dy = 0; }, { passive: true });
+  on(ctx, 'touchmove', e => { if (y0 == null) return; dy = e.touches[0].clientY - y0; if (dy > 0) { ctx.style.transition = 'none'; ctx.style.transform = 'translateY(' + dy + 'px)'; } else { dy = 0; ctx.style.transform = ''; } }, { passive: true });
+  on(ctx, 'touchend', () => { if (y0 == null) return; y0 = null;
+    if (dy > 90) { closeMenu(true); } else { ctx.style.transition = 'transform .15s'; ctx.style.transform = ''; } dy = 0; }, { passive: true }); }
 on(window, 'blur', closeMenu);
 on(window, 'resize', closeMenu);
 on(window, 'wheel', e => { if (ctxOpen && !ctx.contains(e.target)) closeMenu(); }, { capture: true, passive: true });
