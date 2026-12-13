@@ -179,7 +179,7 @@
         </div>
         <div class="sheet-body theme-body">
           <nav class="set-tabs" id="setTabs">
-            <button data-tab="look">ظاهر</button><button data-tab="view">نمایش</button><button data-tab="widgets" class="desk-only">ویجت‌ها</button><button data-tab="play">پخش</button><button data-tab="lyrics">متن آهنگ</button><button data-tab="general">عمومی</button>
+            <button data-tab="look">ظاهر</button><button data-tab="view">نمایش</button><button data-tab="widgets" class="desk-only">ویجت‌ها</button><button data-tab="play">پخش</button><button data-tab="lyrics">متن آهنگ</button><button data-tab="general">عمومی</button><button data-tab="dev">توسعه‌دهنده</button>
           </nav>
 
           <section data-tab="look">
@@ -290,6 +290,16 @@
             <div class="field"><span>تم ویجت</span><div class="seg" data-set="wTheme"><button data-v="dark">تیره</button><button data-v="light">روشن</button><button data-v="cover">رنگِ کاور</button></div></div>
             <label class="field"><span>شفافیت ویجت</span><input type="range" min="30" max="100" step="1" data-set="wOpacity"><output></output></label>
             <p class="hint">سه ویجت داری: Zoro Mini، Zoro Card و Zoro Lyrics (سه‌تویک: متن آهنگ + پیشرفت + کنترل). با نگه داشتن هوم‌اسکرین → ویجت‌ها اضافه‌شون کن. متن آهنگ وقتی نشون داده می‌شه که آهنگ لیریک همگام داشته باشه.</p>
+          </section>
+
+          <section data-tab="dev">
+            <h3>به‌روزرسانی رابط (UI)</h3>
+            <div class="field"><span id="devUiInfo">…</span></div>
+            <div class="btn-row"><button class="btn" id="devUiCheck">بررسی و به‌روزرسانی UI</button></div>
+            <div class="field"><span id="devUiMsg"></span></div>
+            <div class="btn-row"><button class="btn" id="devUiReload" hidden>اعمال الان (راه‌اندازی مجدد UI)</button></div>
+            <label class="switch"><input type="checkbox" id="devUiAuto"><i></i><span>بررسی خودکار UI</span></label>
+            <div class="btn-row"><button class="btn" id="devUiStock">برگشت به UI داخلی برنامه</button></div>
           </section>
 
           <section data-tab="general" id="dbgAndroid">

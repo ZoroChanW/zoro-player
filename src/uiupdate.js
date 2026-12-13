@@ -40,4 +40,44 @@
     } catch (e) { log('check failed: ' + (e && e.message || e)); ls.del('zp.ui.chk'); /* offline, rate-limited, bad signature …: try again at the next start */ }
   }
   run();
+
+  // manual check from Settings → Developer options: resolves {state, msg}
+  window.ZPUI = {
+    info: async () => { let i = null; try { i = await inv('ui_info'); } catch { /* ignore */ } const m = meta();
+      return { running: window.__zpOverride || 0, pending: m ? m.build : 0, api: i && i.api, channel: i && i.channel, auto: ls.get('zp.ui.auto') !== '0' }; },
+    setAuto: on => ls.set('zp.ui.auto', on ? '1' : '0'),
+    stock: () => { drop('asked from settings'); },
+    check: async () => {
+      try {
+        const m = meta(); const have = Math.max((m && m.build) || 0, +window.__zpOverride || 0);
+        log('manual check…');
+        const b = await inv('ui_fetch', { have });
+        ls.set('zp.ui.chk', String(Date.now()));
+        if (!b || !b.doc) return { state: 'none', msg: 'UI به‌روزه — چیز جدیدی نیست' };
+        if (!ls.set('zp.ui.doc', b.doc)) return { state: 'err', msg: 'جا برای ذخیره نبود' };
+        ls.set('zp.ui.meta', JSON.stringify({ build: b.build, api: b.api, channel: b.channel })); ls.set('zp.ui.n', '0');
+        log('manual: new UI ' + b.build + ' ready'); return { state: 'new', msg: 'UI جدید دانلود شد' };
+      } catch (e) { log('manual check failed: ' + (e && e.message || e)); return { state: 'err', msg: 'نشد: ' + (e && e.message || e) }; }
+    },
+  };
+})();
+(() => {
+  const $ = id => document.getElementById(id);
+  const T = x => (window.T ? window.T(x) : x);
+  async function paint() {
+    if (!window.ZPUI || !$('devUiInfo')) return;
+    const i = await window.ZPUI.info();
+    $('devUiInfo').textContent = T('در حال اجرا') + ': ' + (i.running ? 'UI ' + i.running : T('UI داخلی برنامه')) + ' · ' + T('کانال') + ': ' + (i.channel || '—') + (i.pending && i.pending !== i.running ? ' · ' + T('آماده برای اجرا') + ': ' + i.pending : '');
+    $('devUiAuto').checked = i.auto;
+    $('devUiReload').hidden = !(i.pending && i.pending !== i.running);
+  }
+  document.addEventListener('click', async e => {
+    const t = e.target.closest && e.target.closest('#devUiCheck,#devUiReload,#devUiStock,#setTabs button[data-tab=dev]'); if (!t) return;
+    if (t.matches('[data-tab]')) { paint(); return; }
+    if (t.id === 'devUiReload') { location.reload(); return; }
+    if (t.id === 'devUiStock') { window.ZPUI.stock(); $('devUiMsg').textContent = T('UI داخلی برمی‌گرده — برنامه رو دوباره باز کن'); setTimeout(() => location.reload(), 600); return; }
+    t.disabled = true; $('devUiMsg').textContent = T('در حال بررسی…');
+    const r = await window.ZPUI.check(); $('devUiMsg').textContent = T(r.msg); t.disabled = false; paint();
+  });
+  document.addEventListener('change', e => { if (e.target.id === 'devUiAuto') window.ZPUI.setAuto(e.target.checked); });
 })();
