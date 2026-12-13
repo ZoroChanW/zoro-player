@@ -1952,6 +1952,7 @@ document.addEventListener('zp:lang', () => {
   else if (!st.lib[st.cur].artist) $('#npArtist').textContent = T('هنرمند نامشخص');
   renderList(); renderFolders(); document.dispatchEvent(new CustomEvent('zp:lib'));
 });
+window.__zpBooted = true;   // reached the end of the script: the (possibly updated) UI came up
 if (st.cur < 0) { $('#npTitle').textContent = T('آمادهٔ پخش'); $('#npArtist').textContent = T('یه پوشه اضافه کن و از آهنگ‌هات لذت ببر'); }
 init().catch(e => { console.error(e); toast(T('خطا در راه‌اندازی: {e}', { e })); });
 })();

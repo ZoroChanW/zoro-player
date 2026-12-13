@@ -10,6 +10,7 @@ mod lyrics;
 mod oauth;
 mod rg;
 mod smtc;
+mod uiupdate;
 
 use library::{
     edit_track as lib_edit_track, find_cover, is_audio, is_embed_image,
@@ -1156,6 +1157,8 @@ pub fn run() {
             path_kinds,
             scan_paths,
             scan_listed,
+            uiupdate::ui_info,
+            uiupdate::ui_fetch,
             cached_library,
             watch_folders,
             read_audio,

@@ -32,6 +32,10 @@ jobs:
       - name: Install JS dependencies
         run: npm install
 
+      - name: Silent UI updates follow the beta channel in test builds
+        shell: pwsh
+        run: Set-Content -Path src-tauri/ui-channel.txt -Value beta
+
       - name: Work out the tag + notes
         id: tag
         shell: pwsh

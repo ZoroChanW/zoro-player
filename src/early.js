@@ -1,0 +1,1 @@
+try{var ua=/Android|iPhone|iPad/i.test(navigator.userAgent),desk=!ua&&!!window.__TAURI_INTERNALS__;var m=ua||(!desk&&innerWidth<760);if(m){document.documentElement.classList.add("mobile");if(/Android/i.test(navigator.userAgent))document.documentElement.classList.add("android")}}catch(e){}

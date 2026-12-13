@@ -1,0 +1,55 @@
+name: Publish front-end (silent UI updates)
+
+# Builds the whole front end (src/) as one signed bundle and puts it in a rolling pre-release named ui-<channel>.
+# Installed apps check it quietly after start-up and use a newer one on their next start (see src-tauri/src/uiupdate.rs).
+#   main -> channel "stable"   beta -> channel "beta"
+# Pre-releases are never "latest", so the normal in-app updater and the Android update check do not see them.
+# If a change needs a new Rust command / Kotlin bridge method, bump UI_API in uiupdate.rs: older apps then ignore the bundle.
+on:
+  push:
+    branches: [main, beta]
+    paths: ['src/**', 'scripts/build-ui.js', 'src-tauri/src/uiupdate.rs', '.github/workflows/ui-publish.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ui-publish-${{ github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Build the bundle
+        id: b
+        run: |
+          if [ "$GITHUB_REF_NAME" = "main" ]; then CH=stable; else CH=beta; fi
+          echo "channel=$CH" >> "$GITHUB_OUTPUT"
+          node scripts/build-ui.js out "$CH" "$(git log -1 --format=%ct)"
+
+      - name: Sign it (same key as the app updater)
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          npm install --no-save @tauri-apps/cli@2
+          npx tauri signer sign out/ui.bundle
+          ls -la out
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="ui-${{ steps.b.outputs.channel }}"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --prerelease --title "UI updates ($TAG)" --notes "Rolling front-end bundle for silent UI updates. Not a release; nothing to download by hand." --target "$GITHUB_SHA"
+          # bundle first, manifest last: a client that sees the new manifest always finds its bundle
+          gh release upload "$TAG" out/ui.bundle out/ui.bundle.sig --clobber
+          gh release upload "$TAG" out/ui.json --clobber

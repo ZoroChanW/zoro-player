@@ -54,6 +54,10 @@ jobs:
       - name: Install JS dependencies
         run: npm install
 
+      - name: Silent UI updates follow the beta channel in test builds
+        if: ${{ contains(inputs.tag, '-beta.') }}
+        run: echo beta > src-tauri/ui-channel.txt
+
       - name: Generate Android project
         run: |
           npx tauri android init --ci

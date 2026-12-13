@@ -104,7 +104,7 @@ const EN_RAW = {
   /* left panel */
   'آهنگ‌ها': 'Tracks', 'پلی‌لیست': 'Playlists', 'پوشه‌ها': 'Folders',
   'جستجوی آهنگ، هنرمند، آلبوم…': 'Search title, artist, album…', 'مرتب‌سازی': 'Sort',
-  'ترتیب پوشه': 'Folder order', 'عنوان': 'Title', 'هنرمند': 'Artist', 'مدت': 'Duration', 'آلبوم': 'Album',
+  'ترتیب پوشه': 'Folder order', 'عنوان': 'Title', 'هنرمند': 'Artist', 'مدت': 'Duration', 'جدیدترین اضافه‌شده': 'Recently added', 'آلبوم': 'Album',
   'هنوز آهنگی اضافه نشده': 'No tracks yet',
   'پوشهٔ آهنگ‌هات رو انتخاب کن تا همهٔ آهنگ‌های داخلش، با زیرپوشه‌ها، اضافه بشن.': 'Pick your music folder and every track inside it, subfolders included, will be added.',
   'افزودن پوشه': 'Add folder', 'افزودن فایل': 'Add files', 'اسکن مجدد': 'Rescan',
