@@ -686,7 +686,7 @@ on($('#plList'), 'contextmenu', e => {
 on($('#list'), 'contextmenu', e => {
   const r = e.target.closest('.row'); if (!r) return;
   e.preventDefault();
-  showMenu(e.clientX, e.clientY, trackMenu([+r.dataset.i], { base: Z.getVisible(), playlistId: st.plFilter && st.plFilter.id }));
+  showMenu(e.clientX, e.clientY, trackMenu([+r.dataset.i], { base: Z.getVisible({ ignoreSearch: true }), playlistId: st.plFilter && st.plFilter.id }));
 });
 on($('.now'), 'contextmenu', e => {
   if (st.cur < 0) return;

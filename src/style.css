@@ -978,3 +978,8 @@ html.mobile #stage .np-rate .np-fav { flex: none; width: 44px; font-size: 1.55re
 html.mobile #stage .np-rate .np-fav::after { content: ""; position: absolute; right: -2px; top: 9px; bottom: 9px; width: 1px; background: var(--line); }
 html.mobile #stage .np-rate .np-stars { flex: 1; display: flex; gap: 0; }
 html.mobile #stage .np-rate .np-stars button { flex: 1 1 0; min-width: 0; }
+
+/* equalizer: on short screens the page scrolls instead of cutting off the buttons at the bottom */
+.eq-body { overflow-y: auto; overscroll-behavior: contain; }
+.eq-bands { flex: 1 0 auto; min-height: 190px; }
+html.mobile .eq-body { padding-bottom: calc(24px + var(--bot, 0px)); }

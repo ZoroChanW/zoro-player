@@ -463,8 +463,8 @@ function sortIdx(idx, key) {
   else if (window.ZP && ZP.stats && ZP.stats.sortKeys.includes(key)) idx.sort((a, b) => (ZP.stats.value(b, key) - ZP.stats.value(a, key)) || loc(L[a].title, L[b].title));
   return idx;
 }
-function getVisible() {
-  const q = st.search.trim().toLowerCase();
+function getVisible(o) {
+  const q = o && o.ignoreSearch ? '' : st.search.trim().toLowerCase();
   let idx;
   if (st.plFilter && window.ZP && ZP.getPlaylistPaths) idx = ZP.getPlaylistPaths(st.plFilter.id).map(p => st.idx.get(p)).filter(i => i != null);
   else idx = st.lib.map((_, i) => i);
@@ -1720,7 +1720,7 @@ function bindUI() {
   let searchT = 0;
   $('#search').addEventListener('input', e => { clearTimeout(searchT); searchT = setTimeout(() => { st.search = e.target.value; renderList(); }, 120); });
   $('#sort').addEventListener('change', e => { st.sort = e.target.value; renderList(); });
-  $('#list').addEventListener('click', e => { const r = e.target.closest('.row'); if (r) playFrom(+r.dataset.i, getVisible()); });
+  $('#list').addEventListener('click', e => { const r = e.target.closest('.row'); if (r) playFrom(+r.dataset.i, getVisible({ ignoreSearch: true })); });   // a search only finds the track; the queue is the whole (folder / playlist) list
   $('#filterChip').addEventListener('click', e => {
     if (e.target.closest('[data-clear]')) { st.folderFilter = null; st.plFilter = null; renderList(); renderFolders(); document.dispatchEvent(new CustomEvent('zp:filter')); }
   });

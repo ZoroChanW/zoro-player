@@ -21,7 +21,7 @@ const bodyAttrs = {}; for (const m of bm[1].matchAll(/([\w-]+)="([^"]*)"/g)) bod
 const body = bm[2].replace(/<!--zp-loader-->[\s\S]*?<!--\/zp-loader-->\s*/, '');
 if (/<script/i.test(body)) die('index.html has a <script> outside the loader: move it into a .js file listed in FILES');
 
-const o = { zp: 1, build: +build, api, channel, bodyAttrs, body, css: css.map(f => ({ n: f, t: read(f) })), js: files.map(f => ({ n: f, t: read(f) })) };
+const o = { zp: 1, pv: read('preview.js'), build: +build, api, channel, bodyAttrs, body, css: css.map(f => ({ n: f, t: read(f) })), js: files.map(f => ({ n: f, t: read(f) })) };
 const doc = JSON.stringify(o);
 fs.mkdirSync(outDir, { recursive: true });
 fs.writeFileSync(path.join(outDir, 'ui.bundle'), doc);

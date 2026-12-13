@@ -692,7 +692,8 @@
   function show(){document.documentElement.style.visibility='';}
   try{
     var raw=ls&&!/[?&]zpstock/.test(location.search)&&ls.getItem('zp.ui.doc');
-    if(raw){var n=+(ls.getItem('zp.ui.n')||0);if(n>=3)drop();else{ls.setItem('zp.ui.n',String(n+1));o=JSON.parse(raw);}}
+    var pv=/[?&]pv=1/.test(location.search);   // the setup wizard's preview frame: never counts as a start
+    if(raw){var n=+(ls.getItem('zp.ui.n')||0);if(n>=3){if(!pv)drop();}else{if(!pv)ls.setItem('zp.ui.n',String(n+1));o=JSON.parse(raw);if(pv&&!o.pv)o=null;}}
   }catch(e){o=null;}
   if(o){
     try{
@@ -703,7 +704,8 @@
       old.forEach(function(l){l.remove();});
       for(var k in o.bodyAttrs)document.body.setAttribute(k,o.bodyAttrs[k]);
       document.body.innerHTML=o.body;
-      o.js.forEach(function(f){var s=document.createElement('script');s.textContent=f.t+'\n//# sourceURL='+f.n;document.head.appendChild(s);});
+      var js=o.js.slice();if(o.pv&&/[?&]pv=1/.test(location.search))js.splice(1,0,{n:'preview.js',t:o.pv});   // the setup wizard's preview frame needs its mock first
+      js.forEach(function(f){var s=document.createElement('script');s.textContent=f.t+'\n//# sourceURL='+f.n;document.head.appendChild(s);});
       show();return;
     }catch(e){drop();show();location.reload();return;}
   }
