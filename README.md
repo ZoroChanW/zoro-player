@@ -1,6 +1,6 @@
 # Zoro Player
 
-A Windows desktop music player built with **Tauri 2, Rust, and vanilla JavaScript**. Zoro Player combines a Persian-first, right-to-left interface with an English left-to-right option, powerful local-library tools, and a distinctive monochrome desktop design.
+A music player for **Windows and Android**, built with **Tauri 2, Rust, and vanilla JavaScript**. Zoro Player combines a Persian-first, right-to-left interface with an English left-to-right option, powerful local-library tools, and a distinctive monochrome desktop design.
 
 ## A distinctive visual identity
 
@@ -36,17 +36,44 @@ The look is not locked to one style. Switch between **Monochrome**, **Mono + Cov
 
 ## Download
 
-Pre-built Windows packages are published on the [Releases](https://github.com/ZoroChanW/zoro-player/releases) page:
+Pre-built packages are published on the [Releases](https://github.com/ZoroChanW/zoro-player/releases) page:
 
-- **`Zoro Player_<version>_x64-setup.exe`** — installer with a Start-menu entry and uninstaller.
+- **`Zoro Player_<version>_x64-setup.exe`** — Windows installer with a Start-menu entry and uninstaller.
 - **`Zoro-Player-portable-x64.exe`** — single portable executable (needs the WebView2 runtime, included with Windows 11 and current Windows 10).
+- **`Zoro-Player-android.apk`** — Android, 64-bit (most phones).
+- **`Zoro-Player-android-armv7.apk`** — Android, 32-bit (older phones).
 
-Releases are built automatically by GitHub Actions whenever a `v*` tag is pushed (or when the **Build & Release (Windows)** workflow is started manually).
+Releases are built automatically by GitHub Actions: pushing release notes to `main` (or a `v*` tag) builds Windows and Android and publishes them together.
+
+### Branches and test builds
+
+| Branch | What it is |
+|---|---|
+| `main` | Stable. Every release comes from here. |
+| `beta` | Test builds. Each push produces a pre-release (`v<version>-beta.N`) with Windows and Android packages. Beta builds also show a **Developer** tab in Settings. |
+
+## Android
+
+The same interface runs on Android inside a WebView, with a native layer for media playback:
+
+- Library read from Android's media database (a few hundred songs appear in under a second); new downloads show up as soon as you return to the app.
+- Native media notification, lock-screen and Bluetooth controls, home-screen widget, sleep timer.
+- A phone-first layout: bottom navigation, mini-player, full-screen Now Playing with swipe gestures, grid / card / list library views, and a bottom-sheet context menu.
+- **Edit the player live:** tap the pencil on the Now Playing screen, touch a part of the player (cover, text, progress bar, buttons, visualizer, background) and just its settings slide in, with every change visible as you make it.
+- Status bar and navigation bar take the colour of your wallpaper.
+- Settings are grouped into collapsible cards so each tab stays short.
+
+### Silent interface updates
+
+Small look-and-feel fixes can reach you without installing a new version. Shortly after start the app checks GitHub for a newer **signed** copy of its interface (HTML / CSS / JS), keeps it, and uses it the next time you open the app. Offline or anything unexpected? Nothing happens. If a downloaded interface ever fails to start, the app falls back to the built-in one by itself. The *Check for updates* button checks for both a new app version and a new interface.
+
+How it works, briefly: a workflow bundles `src/` into one file, signs it with the same minisign key as the app updater, and publishes it to a rolling `ui-stable` / `ui-beta` pre-release. The app verifies the signature against the public key in `tauri.conf.json`, and only accepts bundles whose `api` level it understands (bumped whenever the interface needs a newer native layer).
 
 ## Features
 
 ### Music library
 - Add individual audio files or multiple folders, including nested subfolders.
+- Sort by folder order, title, artist, album, duration, play count, last played or **recently added** — your choice is remembered.
 - Drag and drop files or folders into the player.
 - Browse tracks with cover art in grid or list view; search, sort, and multi-select.
 - Cache metadata in SQLite for fast startup and incremental rescanning.
@@ -73,14 +100,14 @@ Releases are built automatically by GitHub Actions whenever a `v*` tag is pushed
 - Play counts, favorites, 1–5 star ratings and smart playlists (rule-based, e.g. "2020+ with 4★ or more").
 - Gapless playback, crossfade and ReplayGain loudness normalization (track or album mode).
 - Open audio files straight from Explorer; register as a default player; single instance.
-- Signed in-app updates from GitHub Releases.
+- Signed in-app updates from GitHub Releases (plus silent interface updates on Android).
 
 ### Languages
 - Persian (RTL) and English (LTR) interfaces, including the desktop widget.
 
 ## فارسی (خلاصه)
 
-**Zoro Player** یک پخش‌کنندهٔ موسیقی ویندوز با Tauri و Rust است؛ رابط فارسی راست‌به‌چپ (و انگلیسی)، اکولایزر ۱۰ باندی، متن آهنگ همگام با موسیقی، پلی‌لیست هوشمند، امتیاز و علاقه‌مندی، پخش بدون وقفه و کراس‌فید، ویجت دسکتاپ و ویرایش تگ. از صفحهٔ [Releases](https://github.com/ZoroChanW/zoro-player/releases) فایل نصب یا نسخهٔ قابل‌حمل را بگیرید. اگر باگی دیدید در Issues بنویسید.
+**Zoro Player** یک پخش‌کنندهٔ موسیقی برای ویندوز و اندروید با Tauri و Rust است؛ رابط فارسی راست‌به‌چپ (و انگلیسی)، اکولایزر ۱۰ باندی، متن آهنگ همگام با موسیقی، پلی‌لیست هوشمند، امتیاز و علاقه‌مندی، پخش بدون وقفه و کراس‌فید، ویجت دسکتاپ و ویرایش تگ. نسخهٔ اندروید ویرایش زندهٔ ظاهر پلیر با دکمهٔ مداد، آپدیت بی‌صدای رابط و رنگ‌گرفتن نوار بالا از کاور رو هم داره. از صفحهٔ [Releases](https://github.com/ZoroChanW/zoro-player/releases) فایل نصب یا نسخهٔ قابل‌حمل را بگیرید. اگر باگی دیدید در Issues بنویسید.
 
 ## Audio formats
 
@@ -128,6 +155,8 @@ npm run dev
 ```
 
 ## Build
+
+(The Android build is done by the `android.yml` workflow, which generates a Tauri Android project, applies `android/patch.py` and the Kotlin files in `android/kotlin/`, and signs the APKs.)
 
 You can download ready-made builds from [Releases](https://github.com/ZoroChanW/zoro-player/releases). To build it yourself, create the Windows NSIS installer:
 
