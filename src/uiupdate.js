@@ -19,6 +19,7 @@
     let info = null;
     try { info = await inv('ui_info'); } catch { /* an app without the command */ }
     const m = meta();
+    if (info && info.channel === 'beta') document.documentElement.classList.add('zp-beta');   // developer options exist only in test builds
     log('start: ' + (window.__zpOverride ? 'downloaded UI ' + window.__zpOverride : 'bundled UI') + ', app api ' + (info ? info.api + '/' + info.channel : 'n/a'));
     if (info && info.build && m && m.build < info.build) {   // the app was updated and carries a newer UI than the downloaded one
       drop('older than the UI bundled in this app');

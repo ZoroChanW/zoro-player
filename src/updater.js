@@ -35,6 +35,8 @@ function paint() {
 async function check(manual) {
   if (checking || busy) return;
   checking = true;
+  // the interface (UI) is checked alongside: a manual check also fetches a newer UI, applied by reloading the page
+  const ui = manual && window.ZPUI ? window.ZPUI.check().catch(() => null) : null;
   const btn = $('#updCheck'); if (btn) btn.disabled = true;
   setStatus(T('در حال بررسی…'));
   try {
@@ -49,8 +51,12 @@ async function check(manual) {
       }
     } else {
       paint();
-      setStatus(T('آخرین نسخه رو داری ✓ (بررسی: {t})', { t: hhmm() }), 'ok');
-      if (manual) toast(T('برنامه به‌روزه'));
+      const u = ui ? await ui : null;
+      if (u && u.state === 'new') { setStatus(T('رابط برنامه به‌روز شد — در حال اعمال…'), 'ok'); toast(T('رابط برنامه به‌روز شد')); setTimeout(() => location.reload(), 1200); }
+      else {
+        setStatus(T('آخرین نسخه رو داری ✓ (بررسی: {t})', { t: hhmm() }), 'ok');
+        if (manual) toast(T('برنامه به‌روزه'));
+      }
     }
   } catch (e) {
     const msg = friendly(e);

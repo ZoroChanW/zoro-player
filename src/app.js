@@ -1707,6 +1707,7 @@ function bindUI() {
     const bd = $('#themeSheet .theme-body'); if (bd) bd.scrollTop = 0; };
   $$('#setTabs button').forEach(b => { b.onclick = () => setTab(b.dataset.tab); });
   let t0 = 'look'; try { t0 = localStorage.getItem('zp.setTab') || 'look'; } catch {}
+  if (t0 === 'dev') t0 = 'look';
   setTab($('#setTabs button[data-tab="' + t0 + '"]') ? t0 : 'look');
   $('#btnWidget').onclick = () => { if (!$('#themeSheet').classList.contains('open')) openSheet('theme'); const tb = $('#setTabs button[data-tab="widgets"]'); if (tb) tb.click(); };
   $$('[data-wg-toggle]').forEach(b => { b.onclick = () => toggleWidget(b.dataset.wgToggle); });

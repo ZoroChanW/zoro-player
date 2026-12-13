@@ -1018,3 +1018,6 @@ html.mobile #themeSheet section.acc.open{padding-bottom:12px}
 #zoneEd.top.min .ze-min{transform:rotate(180deg)}
 #zoneEd.bot:not(.min) .ze-min{transform:none}
 #zoneEd.bot.min .ze-min{transform:rotate(180deg)}
+
+/* developer options: beta builds only */
+html:not(.zp-beta) #setTabs button[data-tab="dev"], html:not(.zp-beta) #themeSheet section[data-tab="dev"]{display:none!important}

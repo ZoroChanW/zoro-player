@@ -122,6 +122,8 @@ const EN_RAW = {
   'UI به‌روزه — چیز جدیدی نیست': 'UI is up to date',
   'UI جدید دانلود شد': 'New UI downloaded — tap Apply now',
   'جا برای ذخیره نبود': 'No room to store it',
+  'رابط برنامه به‌روز شد — در حال اعمال…': 'Interface updated — applying…',
+  'رابط برنامه به‌روز شد': 'Interface updated',
   'تمام': 'Done',
   'نوشته‌ها': 'Text',
   'ویژوالایزر': 'Visualizer',
