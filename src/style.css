@@ -1021,3 +1021,15 @@ html.mobile #themeSheet section.acc.open{padding-bottom:12px}
 
 /* developer options: beta builds only */
 html:not(.zp-beta) #setTabs button[data-tab="dev"], html:not(.zp-beta) #themeSheet section[data-tab="dev"]{display:none!important}
+
+/* phone: the context menu is a bottom sheet */
+html.mobile #ctx.cmsheet{left:0!important;right:0;top:auto!important;bottom:0;max-width:none;width:100%;max-height:72vh;overflow-y:auto;overscroll-behavior:contain;border-radius:18px 18px 0 0;border:0;border-top:1px solid var(--line);padding:18px 8px calc(10px + var(--bot,0px));font-size:1rem;z-index:96}
+html.mobile #ctx.cmsheet::before{content:'';position:absolute;top:7px;left:50%;width:38px;height:4px;margin-left:-19px;border-radius:2px;background:var(--line,#555)}
+html.mobile #ctx.cmsheet .cm-item{min-height:50px;padding:10px 16px;border-radius:10px}
+html.mobile #ctx.cmsheet .cm-item:hover{background:none;color:inherit}
+html.mobile #ctx.cmsheet .cm-item:active{background:var(--accent);color:var(--bg)}
+html.mobile #ctx.cmsheet .cm-item.danger:hover{background:none;color:#ff8a8e}
+html.mobile #ctx.cmsheet .cm-item.sub::after{content:'›'}
+html[dir=rtl].mobile #ctx.cmsheet .cm-item.sub::after{content:'‹'}
+html.mobile #ctx.cmsheet .cm-back{font-weight:700;border-bottom:1px solid var(--line);border-radius:0;margin-bottom:4px}
+html.mobile body.menu-open::after{content:'';position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:95}

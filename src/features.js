@@ -248,10 +248,11 @@ function requestThumb(t, cb) {
 
 /* ═════════════════════════ context menu ═════════════════════════ */
 const ctx = $('#ctx');
-let ctxOpen = false;
+let ctxOpen = false, ctxStack = [];
+const phoneMenu = () => document.documentElement.classList.contains('mobile');
 function closeMenu() {
   if (!ctxOpen) return;
-  ctx.hidden = true; ctx.innerHTML = ''; ctxOpen = false;
+  ctx.hidden = true; ctx.innerHTML = ''; ctxOpen = false; ctx.classList.remove('cmsheet'); ctxStack = [];
   document.body.classList.remove('menu-open');
 }
 function placeSub(item, sub) {
@@ -268,7 +269,14 @@ function buildMenu(items, root) {
     el.className = 'cm-item' + (it.danger ? ' danger' : '') + (it.disabled ? ' disabled' : '') + (it.sub ? ' sub' : '');
     const lab = document.createElement('span'); lab.className = 'cm-l'; lab.textContent = it.label; el.appendChild(lab);
     if (it.hint) { const h = document.createElement('span'); h.className = 'cm-k'; h.textContent = it.hint; el.appendChild(h); }
-    if (it.sub) {
+    if (it.sub && root === ctx && phoneMenu()) {
+      // phone: a submenu replaces the sheet's content (with a back row) instead of flying out sideways
+      on(el, 'click', e => { e.stopPropagation(); ctxStack.push(items); ctx.innerHTML = '';
+        const back = document.createElement('div'); back.className = 'cm-item cm-back';
+        const bl = document.createElement('span'); bl.className = 'cm-l'; bl.textContent = '‹  ' + it.label; back.appendChild(bl);
+        on(back, 'click', ev => { ev.stopPropagation(); const prev = ctxStack.pop(); ctx.innerHTML = ''; buildMenu(prev, ctx); ctx.scrollTop = 0; });
+        ctx.appendChild(back); buildMenu(it.sub, ctx); ctx.scrollTop = 0; });
+    } else if (it.sub) {
       const sub = document.createElement('div'); sub.className = 'cm-sub'; buildMenu(it.sub, sub); el.appendChild(sub);
       on(el, 'mouseenter', () => placeSub(el, sub));
     } else if (!it.disabled) {
@@ -280,6 +288,7 @@ function buildMenu(items, root) {
 function showMenu(x, y, items) {
   closeMenu();
   buildMenu(items, ctx);
+  if (phoneMenu()) { ctx.classList.add('cmsheet'); ctx.hidden = false; ctx.style.left = ctx.style.top = ''; ctxOpen = true; document.body.classList.add('menu-open'); ctx.scrollTop = 0; return; }
   ctx.hidden = false; ctx.style.left = '0px'; ctx.style.top = '0px';
   const w = ctx.offsetWidth, h = ctx.offsetHeight;
   const left = clamp(document.documentElement.dir === 'rtl' && x - w >= 6 ? x - w : x, 6, Math.max(6, innerWidth - w - 6));
