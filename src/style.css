@@ -1038,3 +1038,4 @@ html.mobile body.menu-open::after{content:'';position:fixed;inset:0;background:r
 html.mobile #sbTint{position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);z-index:200;pointer-events:none;transition:background .4s}
 #sbTint{display:none}
 html.mobile #sbTint{display:block}
+html.mobile #sbTint::after{content:'';position:absolute;left:0;right:0;top:100%;height:18px;background:linear-gradient(var(--sbc,transparent),transparent)}
