@@ -58,6 +58,9 @@ jobs:
         if: ${{ contains(inputs.tag, '-beta.') }}
         run: echo beta > src-tauri/ui-channel.txt
 
+      - name: Remember which UI is bundled
+        run: git log -1 --format=%ct > src-tauri/ui-build.txt
+
       - name: Generate Android project
         run: |
           npx tauri android init --ci

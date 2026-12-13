@@ -17,6 +17,8 @@ const CHANNEL: &str = include_str!("../ui-channel.txt");
 const BASE: &str = "https://github.com/ZoroChanW/zoro-player/releases/download";
 const MAX_BYTES: usize = 8 * 1024 * 1024;
 
+const BUILT_UI: &str = include_str!("../ui-build.txt");
+
 fn channel() -> &'static str {
     CHANNEL.trim()
 }
@@ -26,11 +28,13 @@ pub struct UiInfo {
     pub api: u32,
     pub channel: String,
     pub app: String,
+    /// commit time of the UI that was bundled into this app (0 = unknown)
+    pub build: u64,
 }
 
 #[tauri::command]
 pub fn ui_info(app: tauri::AppHandle) -> UiInfo {
-    UiInfo { api: UI_API, channel: channel().to_string(), app: app.package_info().version.to_string() }
+    UiInfo { api: UI_API, channel: channel().to_string(), app: app.package_info().version.to_string(), build: BUILT_UI.trim().parse().unwrap_or(0) }
 }
 
 #[derive(Serialize)]

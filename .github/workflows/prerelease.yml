@@ -36,6 +36,10 @@ jobs:
         shell: pwsh
         run: Set-Content -Path src-tauri/ui-channel.txt -Value beta
 
+      - name: Remember which UI is bundled
+        shell: pwsh
+        run: (git log -1 --format=%ct).Trim() | Set-Content -Path src-tauri/ui-build.txt
+
       - name: Work out the tag + notes
         id: tag
         shell: pwsh

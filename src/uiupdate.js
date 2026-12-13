@@ -20,6 +20,10 @@
     try { info = await inv('ui_info'); } catch { /* an app without the command */ }
     const m = meta();
     log('start: ' + (window.__zpOverride ? 'downloaded UI ' + window.__zpOverride : 'bundled UI') + ', app api ' + (info ? info.api + '/' + info.channel : 'n/a'));
+    if (info && info.build && m && m.build < info.build) {   // the app was updated and carries a newer UI than the downloaded one
+      drop('older than the UI bundled in this app');
+      if (window.__zpOverride) { location.reload(); return; }
+    }
     if (window.__zpOverride) {
       // running a downloaded UI: it must fit this app, otherwise go back to the bundled one
       if (!info || !m || m.api > info.api || m.channel !== info.channel) { drop('does not fit this app'); return; }

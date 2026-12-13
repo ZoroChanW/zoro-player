@@ -31,6 +31,10 @@ jobs:
       - name: Install JS dependencies
         run: npm install
 
+      - name: Remember which UI is bundled
+        shell: pwsh
+        run: (git log -1 --format=%ct).Trim() | Set-Content -Path src-tauri/ui-build.txt
+
       - name: Read release notes
         id: notes
         shell: pwsh

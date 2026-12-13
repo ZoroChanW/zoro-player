@@ -1005,5 +1005,9 @@ html.mobile #stage .np-top #npEdit .i{width:20px;height:20px;fill:currentColor}
 .ze-body{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:10px 14px 14px}
 .ze-cap{font-size:11px;opacity:.65;margin:10px 0 4px}
 html.m-editing #npEdit{opacity:.4}
-html.mobile #setMore{display:block;margin:14px auto 24px;min-width:200px}
-#setMore[hidden]{display:none}
+html.mobile #themeSheet section.acc{border:1px solid var(--line,#333);border-radius:var(--radius,10px);margin:10px 0;padding:0 14px;background:rgba(255,255,255,.03)}
+html.mobile #themeSheet section.acc>h3{display:flex;align-items:center;justify-content:space-between;margin:0;padding:15px 0;font-size:15px;cursor:pointer;min-height:24px}
+html.mobile #themeSheet section.acc>h3::after{content:'▾';opacity:.6;transition:transform .15s}
+html.mobile #themeSheet section.acc.open>h3::after{transform:rotate(180deg)}
+html.mobile #themeSheet section.acc:not(.open)>:not(h3){display:none!important}
+html.mobile #themeSheet section.acc.open{padding-bottom:12px}
