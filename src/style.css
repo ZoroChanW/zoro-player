@@ -1033,3 +1033,8 @@ html.mobile #ctx.cmsheet .cm-item.sub::after{content:'›'}
 html[dir=rtl].mobile #ctx.cmsheet .cm-item.sub::after{content:'‹'}
 html.mobile #ctx.cmsheet .cm-back{font-weight:700;border-bottom:1px solid var(--line);border-radius:0;margin-bottom:4px}
 html.mobile body.menu-open::after{content:'';position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:95}
+
+/* status-bar strip painted by the page (colour from native-media.js: the wallpaper colour at the top edge) */
+html.mobile #sbTint{position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);z-index:200;pointer-events:none;transition:background .4s}
+#sbTint{display:none}
+html.mobile #sbTint{display:block}

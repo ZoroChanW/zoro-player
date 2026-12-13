@@ -164,6 +164,11 @@ if ($('#coverImg')) new MutationObserver(() => { sentCover = false; soon(); }).o
 $('#coverImg') && $('#coverImg').addEventListener('load', () => { sentCover = false; soon(); });
 })();
 
+(() => {
+// (this block used to sit outside the function above, where `N` did not exist: the bar colours were never applied)
+const N = window.ZoroNative, Z = window.ZP, $ = Z && Z.$;
+if (!N || !Z) return;
+const dlog = m => { try { N.diagLog && N.diagLog(m); } catch { /* ignore */ } };
 /* status bar = the wallpaper colour at the top edge (so the app feels full-screen), navigation bar = --bg */
 let lastBar = '';
 const topCache = new Map();
@@ -203,7 +208,14 @@ function bars() {
     const lum = (0.299 * top[0] + 0.587 * top[1] + 0.114 * top[2]) / 255;
     const key = hexOf(top) + hexOf(bg) + (lum < 0.5);
     if (key === lastBar) return; lastBar = key;
+    // the page draws edge to edge on most phones, so also paint the status-bar strip from the page itself (the native colour is ignored on newer Android)
+    let tint = document.getElementById('sbTint');
+    if (!tint) { tint = document.createElement('div'); tint.id = 'sbTint'; document.body.appendChild(tint); }
+    tint.style.background = hexOf(top);
+    try { const pr = document.createElement('i'); pr.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-top,0px)'; document.body.appendChild(pr);
+      dlog('bars: top ' + hexOf(top) + ' nav ' + hexOf(bg) + ' inset ' + pr.getBoundingClientRect().height + 'px innerH ' + innerHeight + ' screenH ' + screen.height + ' native ' + (N.setSystemBars2 ? 'v2' : 'v1')); pr.remove(); } catch { /* ignore */ }
     if (N.setSystemBars2) N.setSystemBars2(hexOf(top), hexOf(bg), lum < 0.5); else N.setSystemBars(hexOf(bg), lum < 0.5);
   } catch { /* ignore */ }
 }
 bars(); setInterval(bars, 1500);
+})();
