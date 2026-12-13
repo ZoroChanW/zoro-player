@@ -9,7 +9,7 @@
   const log = m => { try { if (window.ZoroNative && ZoroNative.diagLog) ZoroNative.diagLog('ui: ' + m); } catch { /* ignore */ } };
   const meta = () => { try { return JSON.parse(ls.get('zp.ui.meta') || 'null'); } catch { return null; } };
   const drop = why => { log('dropping the downloaded UI (' + why + ')'); ls.del('zp.ui.doc'); ls.del('zp.ui.meta'); };
-  const EVERY = 4 * 3600e3, sleep = ms => new Promise(r => setTimeout(r, ms));
+  const EVERY = 30 * 60e3, sleep = ms => new Promise(r => setTimeout(r, ms));
 
   async function run() {
     // wait until the page has really come up (app.js sets __zpBooted)
