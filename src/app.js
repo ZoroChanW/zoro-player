@@ -122,7 +122,7 @@ const st = {
   lib: [], idx: new Map(), cur: -1, order: [], pos: -1, base: [], plFilter: null,
   shuffle: !!store.get('shuffle', false),
   repeat: store.get('repeat', 'off'),
-  search: '', sort: 'path', folderFilter: null,
+  search: '', sort: store.get('sort', 'path'), folderFilter: null,
   coverUrl: null, thumb: null,
   pal: store.get('pal', null) || { c1: '#a855f7', c2: '#ec4899' }, c1: '#a855f7', c2: '#ec4899',
   loadToken: 0, blobUrl: null, failStreak: 0, seeking: false, widgets: new Set(),
@@ -1735,7 +1735,8 @@ function bindUI() {
   }));
   let searchT = 0;
   $('#search').addEventListener('input', e => { clearTimeout(searchT); searchT = setTimeout(() => { st.search = e.target.value; renderList(); }, 120); });
-  $('#sort').addEventListener('change', e => { st.sort = e.target.value; renderList(); });
+  { const sel = $('#sort'); if (![...sel.options].some(o => o.value === st.sort)) st.sort = 'path'; sel.value = st.sort; document.dispatchEvent(new Event('zp:setting')); }   // remembered sort order
+  $('#sort').addEventListener('change', e => { st.sort = e.target.value; store.set('sort', st.sort); renderList(); });
   $('#list').addEventListener('click', e => { const r = e.target.closest('.row'); if (r) playFrom(+r.dataset.i, getVisible({ ignoreSearch: true })); });   // a search only finds the track; the queue is the whole (folder / playlist) list
   $('#filterChip').addEventListener('click', e => {
     if (e.target.closest('[data-clear]')) { st.folderFilter = null; st.plFilter = null; renderList(); renderFolders(); document.dispatchEvent(new CustomEvent('zp:filter')); }
