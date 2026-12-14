@@ -560,6 +560,28 @@ async function removeTracks(paths) {
   await Z.removeFromLibrary(paths);
   toast(paths.length > 1 ? T('{n} آهنگ از برنامه حذف شد', { n: paths.length }) : T('آهنگ از برنامه حذف شد (فایل روی دیسک می‌مونه)'));
 }
+/* really delete the files from the device (asks first; there is no recycle bin on a phone) */
+async function deleteFiles(paths) {
+  const one = paths.length === 1, name = one ? (paths[0].split(/[\\/]/).pop()) : '';
+  const ok = await confirmBox({
+    title: T('حذف فایل از گوشی'),
+    text: one ? T('فایل «{name}» برای همیشه حذف بشه؟ این کار برگشت‌پذیر نیست.', { name }) : T('{n} فایل برای همیشه حذف بشن؟ این کار برگشت‌پذیر نیست.', { n: paths.length }),
+    ok: T('حذف دائمی'), danger: true,
+  });
+  if (!ok) return;
+  clearSel(true);
+  const done = [], failed = [];
+  for (const p of paths) {
+    const resume = Z.releaseFile(p);
+    try { await invoke('delete_track', { path: p }); done.push(p); } catch (e) { resume(); failed.push(errText(e)); }
+  }
+  if (done.length) {
+    try { if (window.ZoroNative && window.ZoroNative.scanFiles) window.ZoroNative.scanFiles(done.join('\n')); } catch { /* ignore */ }
+    await Z.removeFromLibrary(done);
+  }
+  if (failed.length) toast(failed[0]);
+  else toast(done.length > 1 ? T('{n} فایل حذف شد', { n: done.length }) : T('فایل حذف شد'));
+}
 function queueMany(idxs, mode) {
   if (st.cur < 0 || !st.order.length) { Z.playFrom(idxs[0], idxs); return; }
   (mode === 'next' ? idxs.slice().reverse() : idxs).forEach(i => Z.queueInsert(i, mode, true));
@@ -604,6 +626,7 @@ function trackMenu(idxs, opts = {}) {
     items.push({ sep: true });
   }
   items.push({ label: many ? T('حذف از برنامه ({n})', { n: idxs.length }) : T('حذف از برنامه'), danger: true, act: () => removeTracks(paths) });
+  items.push({ label: many ? T('حذف فایل‌ها از گوشی ({n})', { n: idxs.length }) : T('حذف فایل از گوشی'), danger: true, act: () => deleteFiles(paths) });
   return items;
 }
 async function smartFrom(p) {

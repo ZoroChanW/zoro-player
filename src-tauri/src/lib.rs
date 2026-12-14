@@ -93,6 +93,20 @@ fn device_music_roots() -> Vec<String> {
     }
 }
 
+/// Permanently deletes one audio file (the UI asks first). Refuses anything that is not a regular audio file.
+#[tauri::command]
+fn delete_track(path: String) -> Result<(), String> {
+    let p = PathBuf::from(&path);
+    if !p.is_file() {
+        return Err("فایل پیدا نشد (شاید قبلاً حذف شده)".into());
+    }
+    let ext = p.extension().and_then(|e| e.to_str()).unwrap_or("").to_lowercase();
+    if !EXTS.contains(&ext.as_str()) {
+        return Err("فقط فایل‌های صوتی حذف می‌شن".into());
+    }
+    std::fs::remove_file(&p).map_err(|e| format!("حذف فایل ممکن نشد (فقط‌خواندنی یا در حال استفاده است؟): {e}"))
+}
+
 #[tauri::command]
 async fn pick_files(app: AppHandle) -> Vec<String> {
     app.dialog()
@@ -1165,6 +1179,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             pick_folder,
             device_music_roots,
+            delete_track,
             pick_files,
             path_kinds,
             scan_paths,

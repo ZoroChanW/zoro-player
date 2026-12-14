@@ -598,6 +598,7 @@ function renderFolders() {
   let html = '';
   folders.forEach((f, k) => {
     const n = st.lib.filter(t => inFolder(t.path, f)).length;
+    if (IS_ANDROID && !n && st.lib.length) return;   // phone: the whole storage is searched, so folders without any song are just noise
     html += `<div class="folder-item${st.folderFilter === f ? ' on' : ''}" data-folder="${k}"><div class="fi"><svg class="i"><use href="#i-folder"/></svg></div><div class="fm"><div class="fn">${esc(baseName(f))}</div><div class="fp">${esc(f)}</div></div><div class="fc">${esc(T('{n} آهنگ', { n: fa(n) }))}</div><button class="rm" data-rm="${k}" title="حذف از برنامه"><svg class="i"><use href="#i-trash"/></svg></button></div>`;
     subFoldersOf(f).forEach(sf => {
       html += `<div class="folder-item sub${st.folderFilter === sf.path ? ' on' : ''}" data-subf="${esc(sf.path)}"><div class="fi"><svg class="i"><use href="#i-folder"/></svg></div><div class="fm"><div class="fn" data-no-i18n>${esc(sf.name)}</div></div><div class="fc">${esc(T('{n} آهنگ', { n: fa(sf.n) }))}</div></div>`;
