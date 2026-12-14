@@ -288,7 +288,18 @@ function buildMenu(items, root) {
     root.appendChild(el);
   });
 }
+const ON_ANDROID = document.documentElement.classList.contains('android');
+// "open in Explorer" means nothing on a phone: drop those entries (and separators left dangling)
+function phoneItems(items) {
+  if (!ON_ANDROID) return items;
+  const drop = [T('باز کردن محل فایل'), T('باز کردن پوشه در اکسپلورر')];
+  const out = [];
+  for (const it of items) { if (!it.sep && drop.includes(it.label)) continue; if (it.sep && (!out.length || out[out.length - 1].sep)) continue; out.push(it); }
+  while (out.length && out[out.length - 1].sep) out.pop();
+  return out;
+}
 function showMenu(x, y, items) {
+  items = phoneItems(items);
   closeMenu();
   buildMenu(items, ctx);
   if (phoneMenu()) { ctx.classList.add('cmsheet'); ctx.hidden = false; ctx.style.left = ctx.style.top = ''; ctxOpen = true; document.body.classList.add('menu-open'); ctx.scrollTop = 0; try { history.pushState({ zpm: 1 }, ''); ctx.dataset.hist = '1'; } catch { /* ignore */ } return; }
@@ -384,6 +395,10 @@ function confirmBox({ title, text, ok, danger = false }) {
 }
 
 Z.confirmBox = confirmBox;
+if (ON_ANDROID) {
+  const h1 = document.getElementById('plHint'); if (h1) h1.textContent = T('هنوز پلی‌لیستی نساختی. روی هر آهنگ نگه‌دار و «افزودن به پلی‌لیست» رو بزن، یا چند آهنگ رو با هم انتخاب کن.');
+  const h2 = document.getElementById('foldersHint'); if (h2) h2.textContent = T('همهٔ پوشه‌های گوشی برای آهنگ بررسی می‌شن. با لمس یه پوشه آهنگ‌هاش رو ببین، با نگه‌داشتنش گزینه‌ها میاد. فرمت‌ها: MP3، FLAC، WAV، OGG، Opus، M4A، AAC.');
+}
 
 /* ═════════════════════════ info + tag editor ═════════════════════════ */
 const fmtSize = b => (b >= 1073741824 ? (b / 1073741824).toFixed(2) + ' GB' : b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB');
@@ -423,7 +438,7 @@ async function openInfo(i) {
     onClose: () => { if (url) URL.revokeObjectURL(url); },
     buttons: [
       { label: T('ویرایش نام و تگ‌ها…'), primary: true, value: 'edit' },
-      { label: T('باز کردن محل فایل'), value: 'reveal' },
+      ...(ON_ANDROID ? [] : [{ label: T('باز کردن محل فایل'), value: 'reveal' }]),
       { label: T('بستن'), value: null },
     ],
   });
@@ -974,7 +989,7 @@ function qRow(k, kind) {
 function renderQueue() {
   const box = $('#qList'), pos = curPos(), n = st.order.length;
   if (!n || pos < 0) {
-    box.innerHTML = `<div class="lv-empty">${esc(T('صف خالیه. یه آهنگ پخش کن یا با راست‌کلیک «افزودن به صف» رو بزن.'))}</div>`;
+    box.innerHTML = `<div class="lv-empty">${esc(T(ON_ANDROID ? 'صف خالیه. یه آهنگ پخش کن یا روی آهنگ نگه‌دار و «افزودن به صف» رو بزن.' : 'صف خالیه. یه آهنگ پخش کن یا با راست‌کلیک «افزودن به صف» رو بزن.'))}</div>`;
     $('#qCount').textContent = ''; $('#qClear').disabled = $('#qShuffle').disabled = true; return;
   }
   const up = n - pos - 1;
