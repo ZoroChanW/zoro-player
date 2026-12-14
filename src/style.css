@@ -1043,3 +1043,4 @@ html.mobile #modal.alert .dlg, html.mobile #modal.alert.wide .dlg { width: min(3
 html.mobile #modal.alert .dlg-head { min-height: 46px; }
 html.mobile #modal.alert .dlg-body { flex: none; padding: 16px 14px; }
 html.mobile #modal.alert .dlg-foot { padding: 10px 14px 12px; }
+html.mobile #botnav button i .ni{width:24px;height:24px;display:block}
