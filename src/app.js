@@ -1780,8 +1780,22 @@ function bindUI() {
   eqOn.checked = eq.on; eqLim.checked = eq.limiter;
   eqOn.addEventListener('change', () => { eq.on = eqOn.checked; applyEQ(); drawEQCurve(); persistEQ(); updateStatus(); });
   eqLim.addEventListener('change', () => { eq.limiter = eqLim.checked; applyEQ(); persistEQ(); });
+  // phone: the little × is too easy to hit when tapping a chip, so deleting a saved preset is a long press instead
+  { let t = 0, fired = false;
+    const box = $('#eqPresets');
+    box.addEventListener('pointerdown', e => {
+      if (!document.documentElement.classList.contains('mobile')) return;
+      const c = e.target.closest('[data-preset]'); if (!c || !customPresets[c.dataset.preset]) return;
+      fired = false; clearTimeout(t);
+      t = setTimeout(() => { fired = true; const n = c.dataset.preset; delete customPresets[n]; store.set('eqCustom', customPresets); renderPresets(); toast(T('«{name}» حذف شد', { name: n })); }, 700);
+    });
+    for (const ev of ['pointerup', 'pointercancel', 'pointerleave', 'scroll']) box.addEventListener(ev, () => clearTimeout(t), true);
+    box.addEventListener('click', e => { if (fired) { fired = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+    box.addEventListener('contextmenu', e => { if (document.documentElement.classList.contains('mobile')) e.preventDefault(); });
+  }
   $('#eqPresets').addEventListener('click', e => {
     const del = e.target.closest('[data-del]');
+    if (del && document.documentElement.classList.contains('mobile')) return;
     if (del) { delete customPresets[del.dataset.del]; store.set('eqCustom', customPresets); renderPresets(); e.stopPropagation(); return; }
     const c = e.target.closest('[data-preset]'); if (!c) return;
     const g = PRESETS[c.dataset.preset] || customPresets[c.dataset.preset];
@@ -1794,7 +1808,7 @@ function bindUI() {
     const name = $('#eqName').value.trim();
     if (!name) { toast(T('یه اسم برای پیش‌تنظیم بنویس')); return; }
     customPresets[name] = eq.gains.slice(); store.set('eqCustom', customPresets);
-    $('#eqName').value = ''; renderPresets(); toast(T('«{name}» ذخیره شد', { name }));
+    $('#eqName').value = ''; renderPresets(); toast(T('«{name}» ذخیره شد', { name }) + (document.documentElement.classList.contains('mobile') ? ' — ' + T('برای حذف، نگه‌دار') : ''));
   });
   $('#eqName').addEventListener('keydown', e => { if (e.key === 'Enter') $('#eqSave').click(); e.stopPropagation(); });
   $('#eqReset').addEventListener('click', () => {

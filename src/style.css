@@ -1035,3 +1035,4 @@ html.mobile #sbTint::after{content:'';position:absolute;left:0;right:0;top:100%;
 .ze-head{flex:none;display:flex;align-items:center;justify-content:space-between;padding:6px 8px 6px 14px;border-bottom:1px solid var(--line,#333);font-size:13px}
 .ze-min{width:32px;height:28px;border:0;background:none;color:inherit;font-size:15px}
 .ze-bar,.ze-chips{z-index:2}
+html.mobile .chip .x{display:none}

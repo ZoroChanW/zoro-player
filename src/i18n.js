@@ -124,6 +124,8 @@ const EN_RAW = {
   'جا برای ذخیره نبود': 'No room to store it',
   'رابط برنامه به‌روز شد — در حال اعمال…': 'Interface updated — applying…',
   'رابط برنامه به‌روز شد': 'Interface updated',
+  '«{name}» حذف شد': '“{name}” deleted',
+  'برای حذف، نگه‌دار': 'long-press to delete',
   'تمام': 'Done',
   'نوشته‌ها': 'Text',
   'ویژوالایزر': 'Visualizer',
