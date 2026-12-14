@@ -988,20 +988,13 @@ html.mobile .eq-body { padding-bottom: calc(24px + var(--bot, 0px)); }
 #npEdit{display:none}
 html.mobile #stage .np-top #npEdit{display:flex;align-items:center;justify-content:center;width:56px;height:48px;background:none;border:0;color:inherit;opacity:.85}
 html.mobile #stage .np-top #npEdit .i{width:20px;height:20px;fill:currentColor}
-.ze-ov{position:fixed;inset:0;z-index:88;background:rgba(0,0,0,.28)}
+.ze-ov{position:fixed;inset:0;z-index:88;background:rgba(0,0,0,.18);overflow:hidden}
+.ze-ov.sel{background:transparent}
 .ze-bar{position:absolute;left:0;right:0;top:0;height:calc(var(--top,0px) + 48px);padding-top:var(--top,0px);display:flex;align-items:center;justify-content:space-between;gap:10px;padding-inline:14px;background:rgba(0,0,0,.6);font-size:13px;color:#fff}
 .ze-done{background:var(--accent,#fff);color:#000;border:0;border-radius:var(--radius,8px);padding:8px 16px;font:inherit;font-weight:700}
 .ze-hit{position:absolute;border:2px dashed rgba(255,255,255,.7);border-radius:10px;box-sizing:border-box;background:rgba(255,255,255,.05)}
-.ze-hit.on{border:2px solid var(--accent,#fff);background:rgba(255,255,255,.1)}
+.ze-hit.on{border:2px solid var(--accent,#fff);background:transparent;box-shadow:0 0 0 100vmax rgba(0,0,0,.42)}
 .ze-hit b{position:absolute;top:-10px;inset-inline-start:8px;font-size:11px;font-weight:600;padding:1px 8px;border-radius:99px;background:#000;color:#fff}
-#zoneEd{position:fixed;left:0;right:0;z-index:92;max-height:46vh;display:flex;flex-direction:column;background:var(--panel,#111);color:var(--fg,#eee);border:1px solid var(--line,#333);box-shadow:0 8px 30px rgba(0,0,0,.5)}
-#zoneEd[hidden]{display:none}
-#zoneEd.bot{bottom:0;border-radius:14px 14px 0 0;padding-bottom:var(--bot,0px)}
-#zoneEd.top{top:calc(var(--top,0px) + 48px);border-radius:0 0 14px 14px}
-.ze-head{flex:none;padding:8px 10px;border-bottom:1px solid var(--line,#333)}
-.ze-chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
-.ze-chips button{flex:none;border:1px solid var(--line,#333);background:none;color:inherit;border-radius:99px;padding:5px 12px;font:inherit;font-size:12px}
-.ze-chips button.on{background:var(--accent,#fff);color:#000;border-color:transparent}
 .ze-body{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:10px 14px 14px}
 .ze-cap{font-size:11px;opacity:.65;margin:10px 0 4px}
 html.m-editing #npEdit{opacity:.4}
@@ -1011,14 +1004,6 @@ html.mobile #themeSheet section.acc>h3::after{content:'▾';opacity:.6;transitio
 html.mobile #themeSheet section.acc.open>h3::after{transform:rotate(180deg)}
 html.mobile #themeSheet section.acc:not(.open)>:not(h3){display:none!important}
 html.mobile #themeSheet section.acc.open{padding-bottom:12px}
-.ze-head{display:flex;align-items:center;gap:6px}
-.ze-chips{flex:1;min-width:0}
-.ze-min{flex:none;width:36px;height:32px;border:1px solid var(--line,#333);background:none;color:inherit;border-radius:99px;font-size:14px}
-#zoneEd.min .ze-body{display:none}
-#zoneEd.top.min .ze-min{transform:rotate(180deg)}
-#zoneEd.bot:not(.min) .ze-min{transform:none}
-#zoneEd.bot.min .ze-min{transform:rotate(180deg)}
-
 /* developer options: beta builds only */
 html:not(.zp-beta) #setTabs button[data-tab="dev"], html:not(.zp-beta) #themeSheet section[data-tab="dev"]{display:none!important}
 
@@ -1039,3 +1024,14 @@ html.mobile #sbTint{position:fixed;left:0;right:0;top:0;height:env(safe-area-ins
 #sbTint{display:none}
 html.mobile #sbTint{display:block}
 html.mobile #sbTint::after{content:'';position:absolute;left:0;right:0;top:100%;height:18px;background:linear-gradient(var(--sbc,transparent),transparent)}
+
+.ze-chips{position:absolute;left:0;right:0;top:calc(var(--top,0px) + 48px);height:46px;display:flex;align-items:center;gap:6px;padding:0 10px;overflow-x:auto;scrollbar-width:none;background:rgba(0,0,0,.45)}
+.ze-chips button{flex:none;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.35);color:#fff;border-radius:99px;padding:5px 12px;font:inherit;font-size:12px}
+.ze-chips button.on{background:var(--accent,#fff);color:#000;border-color:transparent}
+#zoneEd{position:fixed;left:8px;right:8px;z-index:92;display:flex;flex-direction:column;background:var(--panel,#111);color:var(--fg,#eee);border:1px solid var(--line,#333);border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.55);overflow:hidden}
+#zoneEd[hidden]{display:none}
+#zoneEd.dock.top{top:calc(var(--top,0px) + 48px + 54px);max-height:44vh}
+#zoneEd.dock.bot{bottom:calc(8px + var(--bot,0px));max-height:44vh}
+.ze-head{flex:none;display:flex;align-items:center;justify-content:space-between;padding:6px 8px 6px 14px;border-bottom:1px solid var(--line,#333);font-size:13px}
+.ze-min{width:32px;height:28px;border:0;background:none;color:inherit;font-size:15px}
+.ze-bar,.ze-chips{z-index:2}

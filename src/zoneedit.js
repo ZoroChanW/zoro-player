@@ -39,13 +39,27 @@
       if (cap) { const c = document.createElement('div'); c.className = 'ze-cap'; c.textContent = T(cap); body.appendChild(c); }
       const ph = document.createComment('ze'); node.replaceWith(ph); moved.push({ node, ph }); body.appendChild(node);
     }
-    panel.className = z.dock + (panel.classList.contains('min') ? ' min' : ''); panel.hidden = false;
+    panel.className = z.dock; panel.hidden = false; ov.classList.add('sel');
+    const ttl = $('.ze-title', panel); if (ttl) ttl.textContent = T(z.label);
     $$('.ze-chips button').forEach(b => b.classList.toggle('on', b.dataset.z === id));
     $$('.ze-hit').forEach(h => h.classList.toggle('on', h.dataset.z === id));
-    body.scrollTop = 0;
+    body.scrollTop = 0; place();
   }
+  // popover: sits right next to the zone (above it for the lower half of the screen, below it for the upper half), fixed docks for the zones that have no box
+  function place() {
+    if (!panel || cur == null) return;
+    const z = ZONES.find(x => x.id === cur), u = union(z.els), vh = innerHeight;
+    const barB = (parseFloat(getComputedStyle(root).getPropertyValue('--top')) || 0) + 48 + 46;
+    panel.style.top = panel.style.bottom = ''; panel.style.maxHeight = '';
+    if (!u) { panel.classList.add('dock'); return; }
+    panel.classList.remove('dock');
+    const above = (u.t + u.b) / 2 > vh * 0.55;
+    if (above) { const room = u.t - barB - 10; panel.style.bottom = (vh - u.t + 8) + 'px'; panel.style.maxHeight = Math.max(150, Math.min(vh * .5, room)) + 'px'; }
+    else { const room = vh - u.b - 18; panel.style.top = (u.b + 8) + 'px'; panel.style.maxHeight = Math.max(150, Math.min(vh * .5, room)) + 'px'; }
+  }
+
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-  function closePanel() { restore(); cur = null; if (panel) panel.hidden = true; $$('.ze-hit').forEach(h => h.classList.remove('on')); $$('.ze-chips button').forEach(b => b.classList.remove('on')); }
+  function closePanel() { restore(); cur = null; if (ov) ov.classList.remove('sel'); if (panel) panel.hidden = true; $$('.ze-hit').forEach(h => h.classList.remove('on')); $$('.ze-chips button').forEach(b => b.classList.remove('on')); }
   function layout() {
     if (!ov) return;
     for (const z of ZONES) {
@@ -60,19 +74,20 @@
     if (on || !root.classList.contains('mobile') || root.dataset.view !== 'now') return;
     on = true; root.classList.add('m-editing');
     ov = document.createElement('div'); ov.className = 'ze-ov';
-    ov.innerHTML = `<div class="ze-bar"><span>${T('حالت ویرایش — یه بخش رو لمس کن')}</span><button class="ze-done">${T('تمام')}</button></div>`;
+    ov.innerHTML = `<div class="ze-bar"><span>${T('حالت ویرایش — یه بخش رو لمس کن')}</span><button class="ze-done">${T('تمام')}</button></div><div class="ze-chips">${ZONES.map(z => `<button data-z="${z.id}">${T(z.label)}</button>`).join('')}</div>`;
     panel = document.createElement('div'); panel.id = 'zoneEd'; panel.hidden = true;
-    panel.innerHTML = `<div class="ze-head"><div class="ze-chips">${ZONES.map(z => `<button data-z="${z.id}">${T(z.label)}</button>`).join('')}</div><button class="ze-min" aria-label="min">▾</button></div><div class="ze-body"></div>`;
+    panel.innerHTML = `<div class="ze-head"><b class="ze-title"></b><button class="ze-min" aria-label="close">✕</button></div><div class="ze-body"></div>`;
     document.body.append(ov, panel);
-    layout(); tick = setInterval(layout, 200);   // the lyrics line and animations move things around
+    layout(); tick = setInterval(() => { layout(); place(); }, 200);   // the lyrics line and animations move things around
     ov.addEventListener('click', e => {
       if (e.target.closest('.ze-done')) { stop(); return; }
       const h = e.target.closest('.ze-hit'); if (h) { showZone(h.dataset.z); return; }
-      if (e.target.closest('.ze-bar')) return;
+      const c = e.target.closest('.ze-chips button'); if (c) { showZone(c.dataset.z); return; }
+      if (e.target.closest('.ze-bar,.ze-chips')) return;
       showZone('bg');                            // anywhere else = the background
     });
     panel.addEventListener('click', e => {
-      if (e.target.closest('.ze-min')) { panel.classList.toggle('min'); return; } const b = e.target.closest('.ze-chips button'); if (b) showZone(b.dataset.z); });
+      if (e.target.closest('.ze-min')) closePanel(); });
   }
   function stop() {
     if (!on) return;
