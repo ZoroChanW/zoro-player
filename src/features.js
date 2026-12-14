@@ -326,7 +326,7 @@ function closeModal(result) {
   if (s.onClose) s.onClose();
   s.resolve(result);
 }
-function openModal({ title, body, buttons = [], wide = false, dismiss = true, onClose }) {
+function openModal({ title, body, buttons = [], wide = false, alert = false, dismiss = true, onClose }) {
   closeMenu();
   if (modalState) closeModal(null);
   return new Promise(resolve => {
@@ -345,7 +345,7 @@ function openModal({ title, body, buttons = [], wide = false, dismiss = true, on
       });
       dlgFoot.appendChild(el);
     });
-    modal.classList.toggle('wide', wide);
+    modal.classList.toggle('wide', wide); modal.classList.toggle('alert', alert);
     modal.hidden = false; document.body.classList.add('modal-open');
     const f = dlgBody.querySelector('[autofocus], input, textarea') || dlgFoot.querySelector('.primary, .danger');
     if (f) { f.focus(); if (f.select && f.tagName === 'INPUT') f.select(); }
@@ -378,7 +378,7 @@ function askText({ title, label, value = '', ok }) {
 function confirmBox({ title, text, ok, danger = false }) {
   const body = document.createElement('p'); body.className = 'dlg-text'; body.textContent = text;
   return openModal({
-    title, body,
+    title, body, alert: true,
     buttons: [{ label: ok || T('تأیید'), primary: !danger, danger, value: true }, { label: T('انصراف'), value: false }],
   }).then(r => r === true);
 }

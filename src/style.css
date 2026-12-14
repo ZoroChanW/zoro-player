@@ -1036,3 +1036,10 @@ html.mobile #sbTint::after{content:'';position:absolute;left:0;right:0;top:100%;
 .ze-min{width:32px;height:28px;border:0;background:none;color:inherit;font-size:15px}
 .ze-bar,.ze-chips{z-index:2}
 html.mobile .chip .x{display:none}
+
+/* phone: yes/no questions are a small box in the middle, not a full page */
+html.mobile #modal.alert { place-items: center; background: rgba(0,0,0,.6); padding: 0 20px; }
+html.mobile #modal.alert .dlg, html.mobile #modal.alert.wide .dlg { width: min(360px, 100%); height: auto; max-height: 80dvh; border: 1px solid var(--line); border-radius: var(--radius, 10px); box-shadow: 0 16px 50px rgba(0,0,0,.6); padding-top: 0; }
+html.mobile #modal.alert .dlg-head { min-height: 46px; }
+html.mobile #modal.alert .dlg-body { flex: none; padding: 16px 14px; }
+html.mobile #modal.alert .dlg-foot { padding: 10px 14px 12px; }
