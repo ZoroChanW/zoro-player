@@ -364,7 +364,10 @@ function applyVolume() {
 
 let eqSaveTimer = 0;
 function persistEQ() { clearTimeout(eqSaveTimer); eqSaveTimer = setTimeout(() => store.set('eq', eq), 250); }
+let pickedPreset = '';
 function matchPreset() {
+  const pk = pickedPreset && (PRESETS[pickedPreset] || customPresets[pickedPreset]);
+  if (pk && pk.every((v, i) => v === eq.gains[i])) return pickedPreset;
   const all = Object.assign({}, PRESETS, customPresets);
   for (const [name, g] of Object.entries(all)) if (g.every((v, i) => v === eq.gains[i])) return name;
   return '';
@@ -1780,6 +1783,11 @@ function bindUI() {
   eqOn.checked = eq.on; eqLim.checked = eq.limiter;
   eqOn.addEventListener('change', () => { eq.on = eqOn.checked; applyEQ(); drawEQCurve(); persistEQ(); updateStatus(); });
   eqLim.addEventListener('change', () => { eq.limiter = eqLim.checked; applyEQ(); persistEQ(); });
+  const dropPreset = async n => {
+    const ok = window.ZP && window.ZP.confirmBox ? await window.ZP.confirmBox({ title: T('حذف پیش‌تنظیم'), text: T('پیش‌تنظیم «{name}» حذف بشه؟', { name: n }), ok: T('حذف'), danger: true }) : true;
+    if (!ok) return;
+    delete customPresets[n]; store.set('eqCustom', customPresets); renderPresets(); toast(T('«{name}» حذف شد', { name: n }));
+  };
   // phone: the little × is too easy to hit when tapping a chip, so deleting a saved preset is a long press instead
   { let t = 0, fired = false;
     const box = $('#eqPresets');
@@ -1787,7 +1795,7 @@ function bindUI() {
       if (!document.documentElement.classList.contains('mobile')) return;
       const c = e.target.closest('[data-preset]'); if (!c || !customPresets[c.dataset.preset]) return;
       fired = false; clearTimeout(t);
-      t = setTimeout(() => { fired = true; const n = c.dataset.preset; delete customPresets[n]; store.set('eqCustom', customPresets); renderPresets(); toast(T('«{name}» حذف شد', { name: n })); }, 700);
+      t = setTimeout(() => { fired = true; dropPreset(c.dataset.preset); }, 700);
     });
     for (const ev of ['pointerup', 'pointercancel', 'pointerleave', 'scroll']) box.addEventListener(ev, () => clearTimeout(t), true);
     box.addEventListener('click', e => { if (fired) { fired = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
@@ -1796,11 +1804,11 @@ function bindUI() {
   $('#eqPresets').addEventListener('click', e => {
     const del = e.target.closest('[data-del]');
     if (del && document.documentElement.classList.contains('mobile')) return;
-    if (del) { delete customPresets[del.dataset.del]; store.set('eqCustom', customPresets); renderPresets(); e.stopPropagation(); return; }
+    if (del) { e.stopPropagation(); dropPreset(del.dataset.del); return; }
     const c = e.target.closest('[data-preset]'); if (!c) return;
     const g = PRESETS[c.dataset.preset] || customPresets[c.dataset.preset];
     if (!g) return;
-    eq.gains = g.slice(); eq.on = true; eqOn.checked = true;
+    pickedPreset = c.dataset.preset; eq.gains = g.slice(); eq.on = true; eqOn.checked = true;
     EQ_FREQS.forEach((_, i) => paintBand(i));
     applyEQ(); renderPresets(); drawEQCurve(); persistEQ();
   });

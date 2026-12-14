@@ -383,6 +383,8 @@ function confirmBox({ title, text, ok, danger = false }) {
   }).then(r => r === true);
 }
 
+Z.confirmBox = confirmBox;
+
 /* ═════════════════════════ info + tag editor ═════════════════════════ */
 const fmtSize = b => (b >= 1073741824 ? (b / 1073741824).toFixed(2) + ' GB' : b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB');
 const fmtDate = s => { const d = new Date(s * 1000), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };

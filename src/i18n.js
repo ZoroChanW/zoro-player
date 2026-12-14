@@ -126,6 +126,8 @@ const EN_RAW = {
   'رابط برنامه به‌روز شد': 'Interface updated',
   '«{name}» حذف شد': '“{name}” deleted',
   'برای حذف، نگه‌دار': 'long-press to delete',
+  'حذف پیش‌تنظیم': 'Delete preset',
+  'پیش‌تنظیم «{name}» حذف بشه؟': 'Delete the preset “{name}”?',
   'تمام': 'Done',
   'نوشته‌ها': 'Text',
   'ویژوالایزر': 'Visualizer',
