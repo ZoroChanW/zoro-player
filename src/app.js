@@ -1979,6 +1979,10 @@ async function init() {
       if (!st.lib.length) setTimeout(poll, 3000);
     };
     if (!st.lib.length && !window.__zpOnboarding) poll();
+    // v2: every top-level folder of the storage is searched (SHAREit, Telegram … used to be missed); do it once for existing installs
+    else if (st.lib.length && store.get('rootsV', 0) < 2) setTimeout(async () => {
+      try { await addDeviceMusic(true); await rescan({ quiet: true, full: true }); store.set('rootsV', 2); } catch { /* try again next start */ }
+    }, 4000);
   } else WG_KINDS.forEach(k => { if (wgOpt(k, 'auto')) openWidget(k); });
   try { const op = await invoke('take_open_paths'); if (op && op.length) queueOpen(op); } catch { /* ignore */ }
 }

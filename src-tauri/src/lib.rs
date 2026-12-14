@@ -69,11 +69,23 @@ async fn pick_folder() -> Option<String> {
 fn device_music_roots() -> Vec<String> {
     #[cfg(target_os = "android")]
     {
-        ["Music", "Download", "Podcasts", "Audiobooks", "Documents", "Recordings"]
-            .iter()
-            .map(|d| format!("/storage/emulated/0/{d}"))
-            .filter(|p| Path::new(p).is_dir())
-            .collect()
+        // every top-level folder of the shared storage (SHAREit, Telegram, WhatsApp, Bluetooth, custom folders …), not just the
+        // standard media ones: anything Android's own media index missed would otherwise never show up
+        let base = Path::new("/storage/emulated/0");
+        let skip = ["Android", "DCIM", "Pictures", "Movies", "MIUI", "Alarms", "Notifications", "Ringtones", "LOST.DIR"];
+        let mut v: Vec<String> = std::fs::read_dir(base)
+            .map(|rd| {
+                rd.filter_map(|e| e.ok())
+                    .filter(|e| e.path().is_dir())
+                    .filter_map(|e| {
+                        let name = e.file_name().to_string_lossy().to_string();
+                        (!name.starts_with('.') && !skip.iter().any(|x| x.eq_ignore_ascii_case(&name))).then(|| e.path().to_string_lossy().to_string())
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        v.sort();
+        v
     }
     #[cfg(not(target_os = "android"))]
     {
