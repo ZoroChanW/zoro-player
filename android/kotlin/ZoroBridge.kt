@@ -6,6 +6,7 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
+import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -157,6 +158,15 @@ class ZoroBridge(private val ctx: Context) {
     }
 
     /** start listing MediaStore audio in the background; poll [mediaStoreState] */
+    /** after the tag editor rewrote / renamed files: make Android re-read them (paths separated by newlines), otherwise the library keeps showing the old tags */
+    @JavascriptInterface
+    fun scanFiles(paths: String) {
+        try {
+            val list = paths.split('\n').filter { it.isNotBlank() }.toTypedArray()
+            if (list.isNotEmpty()) MediaScannerConnection.scanFile(ctx.applicationContext, list, null, null)
+        } catch (e: Exception) { Diag.log("scanFiles failed: ${e.message}") }
+    }
+
     @JavascriptInterface
     fun mediaStoreDump() { MediaList.start(ctx) }
 

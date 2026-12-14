@@ -533,6 +533,7 @@ function applyEdit(oldPath, res, coverChanged) {
     savePL(); sel.delete(oldPath);
     if (lastSel === oldPath) lastSel = nt.path;
   }
+  try { if (window.ZoroNative && window.ZoroNative.scanFiles) window.ZoroNative.scanFiles(nt.path + (nt.path !== oldPath ? '\n' + oldPath : '')); } catch { /* ignore */ }   // Android: refresh its media index, or the old tags come back on the next start
   const wasCurrent = st.lib[st.cur] && st.lib[st.cur].path === oldPath;
   Z.updateTrack(oldPath, nt);
   thumbs.clear();
