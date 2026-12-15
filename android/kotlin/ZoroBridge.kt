@@ -136,6 +136,12 @@ class ZoroBridge(private val ctx: Context) {
         try { ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
     }
 
+    /** Opens the (fixed) donation page in the browser. */
+    @JavascriptInterface
+    fun openDonate() {
+        try { ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://donofa.com/zorochanw")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+    }
+
     /** Saves a small text file (backup / playlist) into the public Downloads folder; returns a readable location or "" on failure. */
     @JavascriptInterface
     fun saveText(name: String, mime: String, content: String): String {

@@ -1105,7 +1105,7 @@ renderPlPane(); updateRestore(); updateLibCounts();
 /* ── donate: a settings button + ONE quiet hint, ever (after a week of use and 60+ plays) ── */
 (() => {
   const URL_ = 'https://donofa.com/zorochanw';
-  const open = () => { const N = window.ZoroNative; if (N && N.openUrl) N.openUrl(URL_); else invoke('open_url', { url: URL_ }).catch(() => window.open(URL_, '_blank')); };
+  const open = () => { const N = window.ZoroNative; if (N && N.openDonate) N.openDonate(); else if (N && N.openUrl) N.openUrl('https://github.com/ZoroChanW/zoro-player#support'); else invoke('open_url', { url: URL_ }).catch(() => window.open(URL_, '_blank')); };
   const b = $('#donateBtn'); if (b) b.addEventListener('click', open);
   if (!store.get('firstRun', 0)) store.set('firstRun', Date.now());
   if (store.get('donHint', 0)) return;
