@@ -633,15 +633,20 @@ function trackMenu(idxs, opts = {}) {
   }
   items.push({ sep: true });
   if (!many) {
-    items.push({ label: T('باز کردن محل فایل'), act: () => reveal(t.path) });
-    items.push({ label: T('کپی مسیر فایل'), act: async () => toast((await copyText(t.path)) ? T('مسیر کپی شد') : T('کپی ممکن نشد')) });
-    items.push({ sep: true });
-    items.push({ label: T('اطلاعات آهنگ'), act: () => openInfo(i0) });
-    items.push({ label: T('ویرایش نام و تگ‌ها…'), act: () => openEdit(i0) });
+    if (t.remote) {
+      items.push({ label: T('باز کردن لینک'), act: () => Z.openExternal(t.path) });
+      items.push({ label: T('کپی لینک'), act: async () => toast((await copyText(t.path)) ? T('لینک کپی شد') : T('کپی ممکن نشد')) });
+    } else {
+      items.push({ label: T('باز کردن محل فایل'), act: () => reveal(t.path) });
+      items.push({ label: T('کپی مسیر فایل'), act: async () => toast((await copyText(t.path)) ? T('مسیر کپی شد') : T('کپی ممکن نشد')) });
+      items.push({ sep: true });
+      items.push({ label: T('اطلاعات آهنگ'), act: () => openInfo(i0) });
+      items.push({ label: T('ویرایش نام و تگ‌ها…'), act: () => openEdit(i0) });
+    }
     items.push({ sep: true });
   }
   items.push({ label: many ? T('حذف از برنامه ({n})', { n: idxs.length }) : T('حذف از برنامه'), danger: true, act: () => removeTracks(paths) });
-  items.push({ label: many ? T('حذف فایل‌ها از گوشی ({n})', { n: idxs.length }) : T('حذف فایل از گوشی'), danger: true, act: () => deleteFiles(paths) });
+  if (!idxs.some(k => st.lib[k] && st.lib[k].remote)) items.push({ label: many ? T('حذف فایل‌ها از گوشی ({n})', { n: idxs.length }) : T('حذف فایل از گوشی'), danger: true, act: () => deleteFiles(paths) });
   return items;
 }
 async function smartFrom(p) {

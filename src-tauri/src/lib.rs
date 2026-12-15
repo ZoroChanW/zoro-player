@@ -6,6 +6,7 @@ mod decode;
 #[cfg(windows)]
 mod desk;
 mod library;
+mod link;
 mod lyrics;
 mod oauth;
 mod rg;
@@ -1180,6 +1181,8 @@ pub fn run() {
             pick_folder,
             device_music_roots,
             delete_track,
+            link::link_probe,
+            link::link_fetch,
             pick_files,
             path_kinds,
             scan_paths,

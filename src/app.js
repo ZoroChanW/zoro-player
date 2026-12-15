@@ -299,7 +299,7 @@ function rgLinear(g) {
   return Math.min(lin, 4);
 }
 async function applyRG(p, path) {
-  const g = S.rgMode === 'off' ? null : await rgFor(path);
+  const g = S.rgMode === 'off' || /^https?:\/\//i.test(path) ? null : await rgFor(path);
   p.rgPath = path; p.rgLin = rgLinear(g);
   if (p.rg && ctx) p.rg.gain.setTargetAtTime(p.rgLin, ctx.currentTime, 0.01);
 }
@@ -652,10 +652,11 @@ function noAudioAccess() {
   try { return IS_ANDROID && !!ZoroNative.audioPermission && !ZoroNative.audioPermission() && !(ZoroNative.hasAllFilesAccess && ZoroNative.hasAllFilesAccess()); } catch { return false; }
 }
 const WALK_EVERY = 12 * 3600e3;                             // files MediaStore does not know (.nomedia, not indexed yet) are found by a full walk now and then
+let extraTracks = () => [];                       // link tracks (links.js) are merged into every scan
 async function rescan(opt = {}) {
   const paths = allPaths();
   syncWatch();
-  if (!paths.length) { if (window.ZoroNative && ZoroNative.diagLog) ZoroNative.diagLog('rescan: no paths -> clear'); swapLib([]); afterLibChange(); return; }
+  if (!paths.length) { if (window.ZoroNative && ZoroNative.diagLog) ZoroNative.diagLog('rescan: no paths -> clear'); swapLib(extraTracks().filter(t => !excluded.has(t.path))); afterLibChange(); return; }
   if (scanBusy) { scanAgain = true; return scanDone; }      // wait for the scan that is already running
   scanBusy = true;
   let finish; scanDone = new Promise(r => { finish = r; });
@@ -669,7 +670,7 @@ async function rescan(opt = {}) {
     else if (!opt.full) raw = await scanFast(paths);
     if (!raw) { raw = await invoke('scan_paths', { paths }); store.set('lastWalk', Date.now()); }
     else if (IS_ANDROID && Date.now() - store.get('lastWalk', 0) > WALK_EVERY) setTimeout(() => rescan({ quiet: true, full: true }), 8000);
-    const tracks = raw.filter(t => !excluded.has(t.path));
+    const tracks = raw.concat(extraTracks()).filter(t => !excluded.has(t.path));
     const added = tracks.filter(t => !before.has(t.path)).length;
     const gone = before.size - (tracks.length - added);
     store.set('scanOk', true);
@@ -835,11 +836,24 @@ const toSrc = window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core
 // unique URL per load: WebView2 must never serve cached byte ranges of an older version of the file
 let srcSeq = Date.now();
 async function streamSrc(path) {
-  if (!toSrc) return null;
+  if (!toSrc || /^https?:\/\//i.test(path)) return null;
   try { return (await invoke('prepare_stream', { path })) ? toSrc(path) + '?v=' + (++srcSeq) : null; } catch { return null; }
 }
 const mimeFor = p => MIME[(p.split('.').pop() || '').toLowerCase()] || 'audio/mpeg';
 
+/* a track that lives on a music platform: Spotify plays through the connected account, the rest open in the browser/app */
+async function playPlatform(t, autoplay) {
+  document.body.classList.remove('loading');
+  if (!autoplay) return;
+  try { audio.pause(); } catch {}
+  if (t.kind === 'spotify' && Z.spPlay) { const m = /track\/([A-Za-z0-9]+)/.exec(t.path); if (m && await Z.spPlay('spotify:track:' + m[1])) return; }
+  openExternal(t.path);
+  toast(T('این لینک توی برنامهٔ خودش باز شد'));
+}
+function openExternal(url) {
+  const N = window.ZoroNative;
+  if (N && N.openLink) N.openLink(url); else invoke('open_url', { url }).catch(() => window.open(url, '_blank'));
+}
 async function playIndex(i, o = {}) {
   const { autoplay = true, startAt = 0, rebuild = false, base = null } = o;
   if (i < 0 || i >= st.lib.length) return;
@@ -851,6 +865,7 @@ async function playIndex(i, o = {}) {
   const t = st.lib[i];
   setNowPlaying(t);
   updateActiveRow(true);
+  if (t.remote && t.kind !== 'direct') { loadCover(t, token); return playPlatform(t, autoplay); }
   loadCover(t, token);
   document.body.classList.add('loading');
   let stream = false;
@@ -859,7 +874,7 @@ async function playIndex(i, o = {}) {
     if (token !== st.loadToken) return;
     stream = !!url;
     if (!url) {
-      const buf = await invoke(o.decoded ? 'decode_audio' : 'read_audio', { path: t.path });
+      const buf = t.remote ? await invoke('link_fetch', { url: t.path }) : await invoke(o.decoded ? 'decode_audio' : 'read_audio', { path: t.path });
       if (token !== st.loadToken) return;
       url = URL.createObjectURL(new Blob([buf], { type: isRiff(buf) ? 'audio/wav' : mimeFor(t.path) }));
     }
@@ -953,10 +968,11 @@ async function preloadNext() {
   pre.idx = i; pre.player = pl; pre.ready = false;
   try {
     const t = st.lib[i];
+    if (t.remote && t.kind !== 'direct') { pre.bad = i; clearPre(); return; }
     let url = await streamSrc(t.path), blob = false;
     if (my !== pre.token) return;
     if (!url) {
-      const buf = await invoke('read_audio', { path: t.path });
+      const buf = t.remote ? await invoke('link_fetch', { url: t.path }) : await invoke('read_audio', { path: t.path });
       if (my !== pre.token) return;
       url = URL.createObjectURL(new Blob([buf], { type: isRiff(buf) ? 'audio/wav' : mimeFor(t.path) })); blob = true;
     }
@@ -1182,6 +1198,16 @@ function fitAscii() {
 }
 async function loadCover(t, token) {
   let url = null, pal = null, thumb = null, ascii = '';
+  if (t.remote) {
+    if (token !== st.loadToken) return;
+    const old = st.coverUrl; st.coverUrl = null; st.thumb = null;
+    st.pal = hashPalette(t.title + t.artist); store.set('pal', st.pal);
+    $('#ascii').textContent = ''; fitAscii();
+    const im = $('#coverImg');
+    if (t.cover) { im.src = t.cover; im.hidden = false; } else { im.removeAttribute('src'); im.hidden = true; }
+    applyTheme(); drawEQCurve(); if (old) setTimeout(() => URL.revokeObjectURL(old), 1500);
+    updateMediaSession(t); return;
+  }
   try {
     const buf = await invoke('read_cover', { path: t.path });
     if (token !== st.loadToken) return;
@@ -1990,7 +2016,7 @@ async function init() {
 const nTracks = n => T('{n} آهنگ', { n: fa(n) });
 window.ZP = {
   setFade(v) { fadeMul = v; applyVolume(); },
-  st, store, toast, esc, fa, fmt, baseName, normPath, inFolder, invoke, listen, $, $$, clamp, appWindow,
+  setExtraTracks: f => { extraTracks = f; }, openExternal, st, store, toast, esc, fa, fmt, baseName, normPath, inFolder, invoke, listen, $, $$, clamp, appWindow,
   get S() { return S; }, get folders() { return folders; }, get files() { return files; }, get excluded() { return excluded; },
   releaseFile, thumbGet, getVisible, sortIdx, playFrom, playIndex, queueInsert, togglePlay, removeFromLibrary, restoreExcluded,
   get audio() { return audio; }, get rgGains() { return players.map(p => p.rg ? +p.rg.gain.value.toFixed(3) : null); }, nTracks, updateTrack, reloadCover, renderList, renderFolders, rescan, openSheet, closeSheets, setSetting, addDeviceMusic, addFolder, addFiles,

@@ -136,6 +136,13 @@ class ZoroBridge(private val ctx: Context) {
         try { ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
     }
 
+    /** Opens a web link (https only) in the browser / the platform's own app. */
+    @JavascriptInterface
+    fun openLink(url: String) {
+        if (!url.startsWith("https://") && !url.startsWith("http://")) return
+        try { ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+    }
+
     /** Opens the (fixed) donation page in the browser. */
     @JavascriptInterface
     fun openDonate() {

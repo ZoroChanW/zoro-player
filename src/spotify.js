@@ -263,6 +263,12 @@ on($('#spDash'), 'click', () => invoke('open_url', { url: 'https://developer.spo
 on($('#spCopy'), 'click', async () => { try { await navigator.clipboard.writeText(REDIRECT); toast(T('کپی شد')); } catch { toast(REDIRECT); } });
 $('#spRedirect').textContent = REDIRECT;
 on(document, 'zp:sheet', e => { if (e.detail && e.detail.name === 'spotify') { render(); if (connected()) { poll(); loadDevices(); if (!sp.me) afterConnect(); } schedule(); } });
+/* used by link tracks (links.js): play a Spotify track through the connected account */
+Z.spPlay = async uri => {
+  if (!connected()) return false;
+  try { pauseLocal(); await api('PUT', '/me/player/play' + (devParam() ? '?' + devParam().slice(1) : ''), { uris: [uri] }); setTimeout(poll, 800); return true; }
+  catch (e) { toast(errMsg(e)); return false; }
+};
 on(document, 'zp:lang', () => { if (connected()) { renderNP(); renderList(); } });
 render();
 if (connected()) afterConnect();
