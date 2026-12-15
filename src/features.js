@@ -1101,4 +1101,30 @@ on(document, 'zp:track', () => {
 on(document, 'zp:lang', () => { if (queueOpen()) renderQueue(); renderPlPane(); updateRestore(); updateSelBar(); renderLibIfOpen(); });
 
 renderPlPane(); updateRestore(); updateLibCounts();
+
+/* ── donate: a settings button + ONE quiet hint, ever (after a week of use and 60+ plays) ── */
+(() => {
+  const URL_ = 'https://donofa.com/zorochanw';
+  const open = () => { const N = window.ZoroNative; if (N && N.openUrl) N.openUrl(URL_); else invoke('open_url', { url: URL_ }).catch(() => window.open(URL_, '_blank')); };
+  const b = $('#donateBtn'); if (b) b.addEventListener('click', open);
+  if (!store.get('firstRun', 0)) store.set('firstRun', Date.now());
+  if (store.get('donHint', 0)) return;
+  const eligible = () => {
+    if (Date.now() - store.get('firstRun', Date.now()) < 7 * 864e5) return false;
+    try { const s = JSON.parse(localStorage.getItem('zp.stats') || '{}'); let n = 0; for (const k in s) n += (s[k] && s[k].p) || 0; return n >= 60; } catch { return false; }
+  };
+  setTimeout(() => {
+    if (store.get('donHint', 0) || !eligible()) return;
+    if (!document.hidden && !document.querySelector('#modal.open, #modal:not([hidden])')) { /* fine */ }
+    store.set('donHint', 1);
+    const el = document.createElement('div'); el.className = 'don-hint';
+    el.innerHTML = '<span></span><button class="btn" type="button"></button><button class="x" type="button" aria-label="close">✕</button>';
+    el.firstChild.textContent = T('از Zoro Player راضی‌ای؟ می‌تونی حمایتش کنی ♥');
+    const [go, x] = el.querySelectorAll('button'); go.textContent = T('حمایت');
+    const done = () => { el.classList.remove('show'); setTimeout(() => el.remove(), 400); };
+    go.onclick = () => { open(); done(); }; x.onclick = done;
+    document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show'));
+    setTimeout(done, 14000);
+  }, 90000);
+})();
 })();

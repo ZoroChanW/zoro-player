@@ -1044,3 +1044,11 @@ html.mobile #modal.alert .dlg-head { min-height: 46px; }
 html.mobile #modal.alert .dlg-body { flex: none; padding: 16px 14px; }
 html.mobile #modal.alert .dlg-foot { padding: 10px 14px 12px; }
 html.mobile #botnav button i .ni{width:24px;height:24px;display:block}
+
+/* donate hint: small, bottom, once, auto-hides */
+.don-hint{position:fixed;left:50%;bottom:calc(var(--bot,0px) + var(--mini-h,0px) + 78px);transform:translate(-50%,20px);z-index:60;display:flex;align-items:center;gap:10px;max-width:min(92vw,420px);padding:8px 8px 8px 14px;border:1px solid var(--line,rgba(255,255,255,.15));border-radius:var(--radius,12px);background:var(--panel,#222);color:var(--fg,#e8e4da);font-size:13px;opacity:0;pointer-events:none;transition:opacity .35s,transform .35s}
+.don-hint.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.don-hint .btn{padding:4px 12px;font-size:13px}
+.don-hint .x{background:none;border:0;color:inherit;opacity:.55;padding:4px 6px;font-size:13px}
+.don-hint{width:max-content;direction:rtl}
+.don-hint span{flex:1;min-width:0;line-height:1.5}
