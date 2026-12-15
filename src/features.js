@@ -30,6 +30,7 @@ const SYS = Z.smart.SYS;
 const plById = id => playlists.find(p => p.id === id) || SYS.find(p => p.id === id) || null;
 const plName = p => (p.sys ? T(p.name) : p.name);
 const allLists = () => [...SYS, ...playlists];
+Z.plApi = { list: () => playlists, byId: id => plById(id), create: (n, paths) => createPlaylist(n, paths), add: (id, paths) => addToPlaylist(id, paths) };
 Z.getPlaylistPaths = id => plIdx(id).idx.map(i => st.lib[i].path);
 
 function plIdx(id) {                        // tracks of a playlist that exist in the library + count of missing ones
@@ -672,6 +673,7 @@ function plMenu(id) {
     { sep: true },
     ...(p.smart ? [{ label: T('ویرایش شرط‌ها…'), act: () => smartDialog(p) }] : []),
     { label: T('خروجی M3U…'), act: () => exportM3U(id), disabled: !idx.length },
+    { label: T('اشتراک‌گذاری آنلاین…'), act: () => Z.sharePlaylist && Z.sharePlaylist(id), disabled: p.smart },
     { label: T('تغییر نام…'), act: () => renamePlaylistDialog(id) },
     { label: T('تغییر عکس…'), act: () => setPlaylistImage(id) },
     ...(p.cover ? [{ label: T('حذف عکس'), act: () => clearPlaylistImage(id) }] : []),

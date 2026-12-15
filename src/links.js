@@ -8,7 +8,15 @@ const KIND = { direct: 'MP3', soundcloud: 'SoundCloud', spotify: 'Spotify', yout
 let links = store.get('links', []);
 const save = () => store.set('links', links);
 const asTrack = l => ({ path: l.url, title: l.title, artist: l.artist || '', album: l.album || KIND[l.kind] || '', duration: l.duration || 0, year: 0, genre: '', added: l.added || 0, remote: true, kind: l.kind, cover: l.cover || '' });
-Z.setExtraTracks(() => links.map(asTrack));
+let temp = [];                                   // tracks from a playlist someone shared: playable now, saved only if the user keeps them
+Z.setExtraTracks(() => links.map(asTrack).concat(temp.filter(t => !links.some(l => l.url === t.url)).map(asTrack)));
+const norm = r => ({ url: r.url, kind: r.kind, title: r.title || r.url, artist: r.artist || '', album: r.album || '', cover: r.cover || '', duration: +r.duration || 0, added: Date.now(), pub: false });
+Z.linksApi = {
+  isLink: path => /^https?:\/\//i.test(path),
+  get: url => links.find(l => l.url === url) || temp.find(l => l.url === url) || null,
+  async addTemp(list) { temp = list.map(norm); await Z.rescan({ quiet: true }); return temp.map(l => l.url); },
+  async keep(list) { let n = 0; for (const r of list) if (!links.some(l => l.url === r.url)) { links.push(norm(r)); n++; } save(); await Z.rescan({ quiet: true }); return n; },
+};
 
 /* purge links when the user removes them from the app (the library keeps its own "excluded" list too) */
 const origRemove = Z.removeFromLibrary;

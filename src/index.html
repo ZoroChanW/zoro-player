@@ -112,6 +112,7 @@
         <div class="folder-actions">
           <button class="btn primary" id="btnNewPl">+ پلی‌لیست جدید</button>
           <button class="btn" id="btnNewSmart">+ هوشمند</button>
+          <button class="btn" id="btnExplore">اکسپلور آنلاین</button>
         </div>
         <p class="hint" id="plHint">هنوز پلی‌لیستی نساختی. روی هر آهنگ راست‌کلیک کن و «افزودن به پلی‌لیست» رو بزن، یا از بخش کتابخانه چند آهنگ رو با هم انتخاب کن.</p>
         <div data-no-i18n id="plList" class="folder-list"></div>
@@ -705,7 +706,7 @@
   // Scripts are loaded from here so that a newer, signed UI downloaded earlier (uiupdate.js) can take the place of the bundled
   // one: its markup, styles and scripts replace the ones of this page. Three starts in a row that never reach the end of app.js,
   // or one that stays dead for 12 s, throw the downloaded UI away again (back to the bundled one).
-  var FILES=['early.js','i18n.js','app.js','stats.js','features.js','updater.js','uiupdate.js','links.js','embeds.js','zoneedit.js','lyrics.js','mobile.js','native-media.js','spotify.js','onboarding.js','backup.js'];
+  var FILES=['early.js','i18n.js','app.js','stats.js','features.js','updater.js','uiupdate.js','links.js','embeds.js','explore.js','zoneedit.js','lyrics.js','mobile.js','native-media.js','spotify.js','onboarding.js','backup.js'];
   var ls=null,o=null;
   try{ls=window.localStorage;}catch(e){}
   function drop(){try{ls.removeItem('zp.ui.doc');ls.removeItem('zp.ui.meta');ls.setItem('zp.ui.n','0');}catch(e){}}
