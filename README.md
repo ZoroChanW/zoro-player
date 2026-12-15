@@ -198,6 +198,12 @@ Your music files remain in their original locations. Removing a track from Zoro 
 
 The project bundles [JetBrains Mono](https://www.jetbrains.com/lp/mono/) and [Vazirmatn](https://github.com/rastikerdar/vazirmatn). Their Open Font License files are included in `src/fonts/`.
 
+## Support
+
+If Zoro Player is useful to you, you can support its development: **[donofa.com/zorochanw](https://donofa.com/zorochanw)** ❤️
+
+اگه از برنامه خوشت اومد، می‌تونی از طریق لینک بالا حمایت کنی. ممنون!
+
 ---
 
 Made with care by [ZoroChanW](https://github.com/ZoroChanW).
