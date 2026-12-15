@@ -1052,3 +1052,8 @@ html.mobile #botnav button i .ni{width:24px;height:24px;display:block}
 .don-hint .x{background:none;border:0;color:inherit;opacity:.55;padding:4px 6px;font-size:13px}
 .don-hint{width:max-content;direction:rtl}
 .don-hint span{flex:1;min-width:0;line-height:1.5}
+/* phone: settings tabs as a tidy grid instead of a sideways-scrolling strip */
+html.mobile .set-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; overflow: visible; position: static; padding: 6px 0 12px; border-bottom: 0; background: none; }
+html.mobile .set-tabs button { width: 100%; min-height: 44px; padding: 8px 6px; border-radius: var(--radius, 12px); background: var(--panel, transparent); font-size: .92rem; text-align: center; white-space: nowrap; }
+html.mobile .set-tabs button.desk-only { display: none; }
+html.mobile .set-tabs button.on { background: var(--accent); border-color: var(--accent); color: var(--bg); }
