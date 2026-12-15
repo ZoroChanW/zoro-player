@@ -845,8 +845,10 @@ const mimeFor = p => MIME[(p.split('.').pop() || '').toLowerCase()] || 'audio/mp
 async function playPlatform(t, autoplay) {
   document.body.classList.remove('loading');
   if (!autoplay) return;
+  const tok = st.loadToken;
   try { audio.pause(); } catch {}
-  if (t.kind === 'spotify' && Z.spPlay) { const m = /track\/([A-Za-z0-9]+)/.exec(t.path); if (m && await Z.spPlay('spotify:track:' + m[1])) return; }
+  if (window.ZP.playEmbed && (t.kind === 'youtube' || t.kind === 'soundcloud')) { document.body.classList.add('loading'); const ok = await window.ZP.playEmbed(t, true); document.body.classList.remove('loading'); if (ok) return; }
+  if (t.kind === 'spotify' && window.ZP.spPlay) { const m = /track\/([A-Za-z0-9]+)/.exec(t.path); if (m && await window.ZP.spPlay('spotify:track:' + m[1])) return; }
   openExternal(t.path);
   toast(T('این لینک توی برنامهٔ خودش باز شد'));
 }
@@ -857,6 +859,7 @@ function openExternal(url) {
 async function playIndex(i, o = {}) {
   const { autoplay = true, startAt = 0, rebuild = false, base = null } = o;
   if (i < 0 || i >= st.lib.length) return;
+  if (audio._emb && window.ZP.embedStop) window.ZP.embedStop();
   if (rebuild || st.order.indexOf(i) < 0) rebuildOrder(i, base || undefined);
   st.cur = i; st.pos = st.order.indexOf(i);
   resetFade(); clearPre();
@@ -961,6 +964,7 @@ function peekNext() {
   return st.repeat === 'all' && !st.shuffle ? st.order[0] : -1;
 }
 async function preloadNext() {
+  if (audio._emb) return;
   const i = peekNext();
   if (i < 0 || i === st.cur || xf.active || pre.idx === i || pre.bad === i) return;
   clearPre();

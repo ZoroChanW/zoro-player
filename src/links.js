@@ -27,6 +27,7 @@ Z.audio.addEventListener('loadedmetadata', () => {
 });
 
 const rescan = () => Z.rescan({ quiet: true });
+if (links.length) setTimeout(rescan, 1500);   // the startup list comes from the cache: merge the links in
 
 async function addLinkDialog() {
   const wrap = document.createElement('div'); wrap.className = 'lk-box';
