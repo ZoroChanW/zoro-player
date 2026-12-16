@@ -1126,3 +1126,6 @@ html.mobile.m-float #library, html.mobile.m-float .sheet, html.mobile.m-float.ha
 html.mobile.m-float #list, html.mobile.m-float #albumView, html.mobile.m-float #plList, html.mobile.m-float #folderList,
 html.mobile.m-float .q-list, html.mobile.m-float .sheet .sheet-body, html.mobile.m-float .sheet .lv-scroll { padding-bottom: var(--under); }
 html.mobile.m-float .sheet .sheet-body.q-body { padding-bottom: 0; }
+/* floating mode: the pages sit under the bottom bars, so the bars must stay on top to be tappable */
+html.mobile.m-float .sheet { z-index: 50; }
+html.mobile.m-float #queueSheet { z-index: 50; }
