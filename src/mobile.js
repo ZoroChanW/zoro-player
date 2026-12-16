@@ -69,7 +69,8 @@ document.addEventListener('zp:track', syncMini);
 document.addEventListener('zp:lib', syncMini);
 setInterval(() => {
   const a = Z.audio; if (!a) return;
-  const d = a.duration; $('#miniBar').style.width = (d > 0 ? Math.min(100, a.currentTime / d * 100) : 0) + '%';
+  const d = a.duration, pct = d > 0 ? Math.min(100, a.currentTime / d * 100) : 0; $('#miniBar').style.width = pct + '%';
+  const rg = $('#miniRing'); if (rg) rg.style.strokeDashoffset = String(100 - pct);
   if (st.cur >= 0 && mini.hidden) syncMini();
 }, 400);
 syncMini();
