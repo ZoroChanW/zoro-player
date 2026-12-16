@@ -1119,3 +1119,10 @@ html.mobile.m-float #botnav { background: var(--pane-hi); -webkit-backdrop-filte
 .lv-scroll.albums { display: block; overflow-y: auto; padding: 8px 4px 16px; }
 html:not(.mobile) .al-grid { grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 16px; }
 html:not(.mobile) .al-n { font-size: .92rem; }
+/* floating mode: every page runs under the (translucent) bottom bars like the queue does, and its last item can still be scrolled clear of them */
+html.mobile.m-float { --under: calc(var(--nav-h) + var(--bot) + 8px); }
+html.mobile.m-float.has-track { --under: calc(var(--nav-h) + var(--mini-h) + var(--bot) + 8px); }
+html.mobile.m-float #library, html.mobile.m-float .sheet, html.mobile.m-float.has-track #library, html.mobile.m-float.has-track .sheet { bottom: 0; }
+html.mobile.m-float #list, html.mobile.m-float #albumView, html.mobile.m-float #plList, html.mobile.m-float #folderList,
+html.mobile.m-float .q-list, html.mobile.m-float .sheet .sheet-body, html.mobile.m-float .sheet .lv-scroll { padding-bottom: var(--under); }
+html.mobile.m-float .sheet .sheet-body.q-body { padding-bottom: 0; }
