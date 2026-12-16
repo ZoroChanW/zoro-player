@@ -1088,3 +1088,9 @@ html.mobile .lib-tools .search.open input { cursor: text; }
 html.mobile .lib-tools.searching > :not(.search) { display: none !important; }
 html.mobile .lib-tools .search.open .search-x { display: grid; }
 html.mobile .lib-tools .search.open .search-x[hidden] { display: grid; }  /* always offer ✕ to close */
+/* phone tools row: no pill backgrounds (like a Telegram top bar), evenly spread edge to edge */
+html.mobile .lib-tools { justify-content: space-between; padding-inline: 8px; }
+html.mobile .lib-tools .mob-tool, html.mobile .lib-tools .search:not(.open) { background: none; border-color: transparent; }
+html.mobile .lib-tools .mob-tool:hover, html.mobile .lib-tools .mob-tool:active { background: none; }
+html.mobile .lib-tools .mob-tool { padding: 0 10px; }
+html.mobile .lib-tools .search.open { background: color-mix(in srgb, var(--fg) 8%, transparent); }
