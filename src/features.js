@@ -731,7 +731,15 @@ function updateRestore() {
   });
   on(vb, 'click', () => { const o = ['list', 'grid', 'cards']; Z.setSetting('m_lib', o[(o.indexOf(Z.S.m_lib) + 1) % 3]); upd(); });
   on(inp, 'input', upd);
-  on(clr, 'click', () => { inp.value = ''; inp.dispatchEvent(new Event('input')); inp.focus(); });
+  /* phone: the search box is just an icon until tapped; it then takes the whole row, and folds back when it's empty and loses focus */
+  const box = inp.closest('.search'), bar = box && box.closest('.lib-tools');
+  const setOpen = o => { if (!box) return; box.classList.toggle('open', o); bar.classList.toggle('searching', o); };
+  const mobile = () => document.documentElement.classList.contains('mobile');
+  on(box, 'click', e => { if (!mobile() || box.classList.contains('open') || e.target.closest('.search-x')) return; e.preventDefault(); setOpen(true); setTimeout(() => inp.focus(), 30); });
+  on(inp, 'blur', () => { if (mobile() && !inp.value) setTimeout(() => { if (document.activeElement !== inp && !inp.value) setOpen(false); }, 120); });
+  on(inp, 'keydown', e => { if (e.key === 'Escape' || e.key === 'Enter') { if (!inp.value) setOpen(false); inp.blur(); } });
+  on(clr, 'click', () => { inp.value = ''; inp.dispatchEvent(new Event('input')); inp.blur(); setOpen(false); });
+  setOpen(!!inp.value);
   on(document, 'zp:lang', upd); on(document, 'zp:setting', upd);
   upd();
 })();

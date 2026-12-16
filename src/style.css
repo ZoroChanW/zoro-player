@@ -1079,3 +1079,12 @@ html.mobile .al-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
 #albumsBtn .i { width: 16px; height: 16px; }
 html:not(.mobile) #albumsBtn { background: transparent; color: var(--fg); border: 1px solid var(--line); padding: 4px 10px; font: inherit; cursor: pointer; }
 html:not(.mobile) #albumsBtn.on, html:not(.mobile) #albumsBtn:hover { border-color: var(--accent); color: var(--accent); }
+/* phone search: icon only → tap → full-width field (+ back to icon when empty) */
+html.mobile .lib-tools .search:not(.open) { flex: none; width: 44px; min-height: 44px; padding: 0; justify-content: center; gap: 0; cursor: pointer; }
+html.mobile .lib-tools .search:not(.open) input, html.mobile .lib-tools .search:not(.open) .search-x { display: none; }
+html.mobile .lib-tools .search:not(.open) .search-ic { width: 20px; height: 20px; color: var(--fg2); }
+html.mobile .lib-tools .search.open { flex: 1; border-color: var(--accent); }
+html.mobile .lib-tools .search.open input { cursor: text; }
+html.mobile .lib-tools.searching > :not(.search) { display: none !important; }
+html.mobile .lib-tools .search.open .search-x { display: grid; }
+html.mobile .lib-tools .search.open .search-x[hidden] { display: grid; }  /* always offer ✕ to close */
