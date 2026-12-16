@@ -1094,3 +1094,12 @@ html.mobile .lib-tools .mob-tool, html.mobile .lib-tools .search:not(.open) { ba
 html.mobile .lib-tools .mob-tool:hover, html.mobile .lib-tools .mob-tool:active { background: none; }
 html.mobile .lib-tools .mob-tool { padding: 0 10px; }
 html.mobile .lib-tools .search.open { background: color-mix(in srgb, var(--fg) 8%, transparent); }
+/* phone, optional "floating" look (Settings → Look → Phone): rounded translucent bars that float above the page */
+html.mobile.m-float { --nav-h: 78px; }
+html.mobile.m-float #botnav { left: 12px; right: 12px; bottom: calc(var(--bot) + 10px); height: 58px; padding: 0 6px; border: 1px solid var(--line); border-radius: 30px; background: color-mix(in srgb, var(--bg) 78%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3); box-shadow: 0 6px 22px rgba(0,0,0,.35); align-items: center; }
+html.mobile.m-float #botnav button { height: 46px; flex: 1; border-radius: 24px; }
+html.mobile.m-float #botnav button.on { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+html.mobile.m-float #botnav button.on::before { display: none; }
+html.mobile.m-float #mini:not([hidden]) { left: 12px; right: 12px; bottom: calc(var(--nav-h) + var(--bot) - 4px); height: calc(var(--mini-h) - 6px); border: 1px solid var(--line); border-radius: 22px; background: color-mix(in srgb, var(--bg) 78%, transparent); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: 0 6px 22px rgba(0,0,0,.3); padding: 0 8px; overflow: hidden; }
+html.mobile.m-float #library, html.mobile.m-float .sheet { bottom: calc(var(--nav-h) + var(--bot)); }
+html.mobile.m-float.has-track #library, html.mobile.m-float.has-track .sheet { bottom: calc(var(--nav-h) + var(--mini-h) + var(--bot)); }

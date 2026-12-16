@@ -76,7 +76,7 @@ const DEF = {
   gradA: '#0a0a0a', gradB: '#262626', gradAngle: 160, solid: '#0a0a0a', vignette: 0,
   accentMode: 'custom', accent: '#e8e8e8',
   glass: 94, radius: 0, fontScale: 100, fontFamily: 'jetbrains',
-  m_ctl: 'icons', m_prog: 'line', m_now: 'classic', m_inv: true, m_gest: true, m_lib: 'list', m_cols: 3, m_pl: 'cards',
+  m_ctl: 'icons', m_prog: 'line', m_now: 'classic', m_inv: true, m_gest: true, m_float: false, m_lib: 'list', m_cols: 3, m_pl: 'cards',
   vizStyle: 'blocks', vizColor: 'accent', vizBars: 48, vizSens: 1,
   coverShape: 'square', coverSize: 300,
   wg_mini_auto: false, wg_mini_top: false, wg_mini_opacity: 96, wg_mini_scale: 1,
@@ -1588,6 +1588,7 @@ function syncSettingsUI() {
   rd.mCtl = S.m_ctl; rd.mProg = S.m_prog; rd.mNow = S.m_now; rd.mLib = S.m_lib; rd.mPl = S.m_pl;
   document.documentElement.style.setProperty('--m-cols', S.m_cols);
   document.documentElement.classList.toggle('m-inv', !!S.m_inv);
+  document.documentElement.classList.toggle('m-float', !!S.m_float);
 }
 function renderThemeChips() {
   $('#themeChips').innerHTML = THEME_GROUPS.map(([g, gl]) =>
