@@ -839,6 +839,15 @@ function emptyMsg(sc, text) { sc.innerHTML = `<div class="lv-empty">${esc(text)}
 function renderTracksView() {
   lv.list = lvVisible();
   const sc = $('#lvScroll');
+  if (lv.view === 'albums' && Z.lvAlbums) {
+    sc.className = 'lv-scroll albums';
+    $('#lvInfo').textContent = '';
+    $$('#lvViewSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === lv.view));
+    $('#lvSort').hidden = true;
+    Z.lvAlbums.render(); return;
+  }
+  if (Z.lvAlbums) Z.lvAlbums.stop();
+  $('#lvSort').hidden = false;
   sc.className = 'lv-scroll ' + (lv.view === 'grid' ? 'grid' : 'list');
   $('#lvInfo').textContent = `${lv.q ? lv.list.length + ' / ' : ''}${Z.nTracks(lv.q ? st.lib.length : lv.list.length)} • ${fmtLong(totalDur(lv.list))}`;
   $$('#lvViewSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === lv.view));

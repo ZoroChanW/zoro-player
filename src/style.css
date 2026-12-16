@@ -1117,3 +1117,6 @@ html.mobile.m-float #paneTracks #filterChip:not([hidden]) ~ #list, html.mobile.m
 /* floating mode: bottom menu has no bar background at all, just the icons (the active tab keeps its soft capsule) */
 html.mobile.m-float #botnav { background: none; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 html.mobile.m-float #botnav button { text-shadow: 0 1px 6px rgba(0,0,0,.55); }
+.lv-scroll.albums { display: block; overflow-y: auto; padding: 8px 4px 16px; }
+html:not(.mobile) .al-grid { grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 16px; }
+html:not(.mobile) .al-n { font-size: .92rem; }
