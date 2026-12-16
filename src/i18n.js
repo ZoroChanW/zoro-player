@@ -147,6 +147,8 @@ const EN_RAW = {
   'هنرمندان مختلف': 'Various artists',
   'هیچ آهنگی آلبوم نداره. اسم آلبوم رو می‌تونی از «ویرایش نام و تگ‌ها» بذاری.': 'No track has an album. You can set one in “Edit name & tags”.',
   'نوار پایین شناور و گرد (سبک تلگرام)': 'Floating rounded bottom bar (Telegram style)',
+  'شفافیت پس‌زمینهٔ صفحه‌ها (۰ = والپیپر کامل پیداست)': 'Page background opacity (0 = wallpaper fully visible)',
+  'شفافیت پس‌زمینهٔ نوارها (پایین و مینی‌پلیر)': 'Bar background opacity (bottom menu & mini player)',
   'تمام': 'Done',
   'نوشته‌ها': 'Text',
   'ویژوالایزر': 'Visualizer',

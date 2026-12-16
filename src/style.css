@@ -769,8 +769,8 @@ html.android [data-set="trayClose"], html.android label:has([data-set="trayClose
    Every mobile panel used a solid var(--bg), which hid #bg completely (so every background option looked black). */
 html.mobile body { --pane: var(--bg); --pane-hi: var(--bg); }
 html.mobile body[data-bg]:not([data-bg="solid"]) {
-  --pane: color-mix(in srgb, var(--bg) 18%, transparent);
-  --pane-hi: color-mix(in srgb, var(--bg) 82%, transparent);
+  --pane: color-mix(in srgb, var(--bg) calc(var(--m-pane, .18) * 100%), transparent);
+  --pane-hi: color-mix(in srgb, var(--bg) calc(var(--m-bar, .82) * 100%), transparent);
 }
 html.mobile #library, html.mobile #stage, html.mobile .sheet { background: var(--pane); }
 html.mobile #botnav, html.mobile #mini:not([hidden]), html.mobile #playbar { background: var(--pane-hi); }
@@ -1096,11 +1096,11 @@ html.mobile .lib-tools .mob-tool { padding: 0 10px; }
 html.mobile .lib-tools .search.open { background: color-mix(in srgb, var(--fg) 8%, transparent); }
 /* phone, optional "floating" look (Settings → Look → Phone): rounded translucent bars that float above the page */
 html.mobile.m-float { --nav-h: 78px; }
-html.mobile.m-float #botnav { left: 12px; right: 12px; bottom: calc(var(--bot) + 10px); height: 58px; padding: 0 6px; border: 1px solid var(--line); border-radius: 30px; background: color-mix(in srgb, var(--bg) 78%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3); box-shadow: 0 6px 22px rgba(0,0,0,.35); align-items: center; }
+html.mobile.m-float #botnav { left: 12px; right: 12px; bottom: calc(var(--bot) + 10px); height: 58px; padding: 0 6px; border: 1px solid var(--line); border-radius: 30px; -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3); box-shadow: 0 6px 22px rgba(0,0,0,.35); align-items: center; }
 html.mobile.m-float #botnav button { height: 46px; flex: 1; border-radius: 24px; }
 html.mobile.m-float #botnav button.on { background: color-mix(in srgb, var(--accent) 16%, transparent); }
 html.mobile.m-float #botnav button.on::before { display: none; }
-html.mobile.m-float #mini:not([hidden]) { left: 12px; right: 12px; bottom: calc(var(--nav-h) + var(--bot) - 4px); height: calc(var(--mini-h) - 6px); border: 1px solid var(--line); border-radius: 22px; background: color-mix(in srgb, var(--bg) 78%, transparent); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: 0 6px 22px rgba(0,0,0,.3); padding: 0 8px; overflow: hidden; }
+html.mobile.m-float #mini:not([hidden]) { left: 12px; right: 12px; bottom: calc(var(--nav-h) + var(--bot) - 4px); height: calc(var(--mini-h) - 6px); border: 1px solid var(--line); border-radius: 22px; background: var(--pane-hi); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: 0 6px 22px rgba(0,0,0,.3); padding: 0 8px; overflow: hidden; }
 html.mobile.m-float #library, html.mobile.m-float .sheet { bottom: calc(var(--nav-h) + var(--bot)); }
 html.mobile.m-float.has-track #library, html.mobile.m-float.has-track .sheet { bottom: calc(var(--nav-h) + var(--mini-h) + var(--bot)); }
 /* floating mode: the song's progress runs around the whole rounded mini player, and the tracks header has no background — the list scrolls under it */
@@ -1115,8 +1115,7 @@ html.mobile.m-float #paneTracks #list, html.mobile.m-float #paneTracks #albumVie
 html.mobile.m-float #paneTracks #filterChip:not([hidden]) { margin-top: 62px; position: relative; z-index: 3; }
 html.mobile.m-float #paneTracks #filterChip:not([hidden]) ~ #list, html.mobile.m-float #paneTracks #filterChip:not([hidden]) ~ #albumView { padding-top: 6px; -webkit-mask-image: none; mask-image: none; }
 /* floating mode: bottom menu has no bar background at all, just the icons (the active tab keeps its soft capsule) */
-html.mobile.m-float #botnav { background: none; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-html.mobile.m-float #botnav button { text-shadow: 0 1px 6px rgba(0,0,0,.55); }
+html.mobile.m-float #botnav { background: var(--pane-hi); -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3); }
 .lv-scroll.albums { display: block; overflow-y: auto; padding: 8px 4px 16px; }
 html:not(.mobile) .al-grid { grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 16px; }
 html:not(.mobile) .al-n { font-size: .92rem; }
