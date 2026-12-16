@@ -1074,3 +1074,8 @@ html.mobile .al-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
 .al-row b { color: var(--fg3); font-weight: 400; } .al-row span { flex: 1; min-width: 0; } .al-row small { display: block; color: var(--fg3); font-size: .75rem; } .al-row i { color: var(--fg3); font-style: normal; font-size: .8rem; }
 .al-row.on { color: var(--accent); }
 #albumsBtn.on { border-color: var(--accent); color: var(--accent); }
+/* albums toggle is visible on desktop too */
+#albumsBtn { display: inline-flex; align-items: center; gap: 6px; }
+#albumsBtn .i { width: 16px; height: 16px; }
+html:not(.mobile) #albumsBtn { background: transparent; color: var(--fg); border: 1px solid var(--line); padding: 4px 10px; font: inherit; cursor: pointer; }
+html:not(.mobile) #albumsBtn.on, html:not(.mobile) #albumsBtn:hover { border-color: var(--accent); color: var(--accent); }
