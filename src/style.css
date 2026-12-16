@@ -1114,3 +1114,6 @@ html.mobile.m-float #paneTracks .lib-tools { position: absolute; top: 0; left: 0
 html.mobile.m-float #paneTracks #list, html.mobile.m-float #paneTracks #albumView { padding-top: 66px; -webkit-mask-image: linear-gradient(to bottom, transparent 0, transparent 22px, #000 74px); mask-image: linear-gradient(to bottom, transparent 0, transparent 22px, #000 74px); }
 html.mobile.m-float #paneTracks #filterChip:not([hidden]) { margin-top: 62px; position: relative; z-index: 3; }
 html.mobile.m-float #paneTracks #filterChip:not([hidden]) ~ #list, html.mobile.m-float #paneTracks #filterChip:not([hidden]) ~ #albumView { padding-top: 6px; -webkit-mask-image: none; mask-image: none; }
+/* floating mode: bottom menu has no bar background at all, just the icons (the active tab keeps its soft capsule) */
+html.mobile.m-float #botnav { background: none; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.mobile.m-float #botnav button { text-shadow: 0 1px 6px rgba(0,0,0,.55); }
