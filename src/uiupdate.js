@@ -58,7 +58,11 @@
         log('manual check…');
         const b = await inv('ui_fetch', { have });
         ls.set('zp.ui.chk', String(Date.now()));
-        if (!b || !b.doc) return { state: 'none', msg: 'UI به‌روزه — چیز جدیدی نیست' };
+        if (!b || !b.doc) {
+          const pend = meta();                      // already downloaded by the automatic check, but this page is still running the old one
+          if (pend && pend.build > (+window.__zpOverride || 0)) { log('manual: pending UI ' + pend.build + ' → reload'); return { state: 'new', msg: 'UI جدید آماده بود' }; }
+          return { state: 'none', msg: 'UI به‌روزه — چیز جدیدی نیست' };
+        }
         if (!ls.set('zp.ui.doc', b.doc)) return { state: 'err', msg: 'جا برای ذخیره نبود' };
         ls.set('zp.ui.meta', JSON.stringify({ build: b.build, api: b.api, channel: b.channel })); ls.set('zp.ui.n', '0');
         log('manual: new UI ' + b.build + ' ready'); return { state: 'new', msg: 'UI جدید دانلود شد' };
