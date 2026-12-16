@@ -88,6 +88,7 @@
         <div class="lib-tools">
           <label class="search"><svg class="i search-ic"><use href="#i-search"/></svg><input id="search" placeholder="جستجوی آهنگ، هنرمند، آلبوم…" autocomplete="off" spellcheck="false"><button type="button" class="search-x" id="searchClr" title="پاک‌کردن" hidden>&times;</button></label>
           <button type="button" class="tbtn mob-tool" id="sortBtn" title="مرتب‌سازی"><svg class="i"><use href="#i-eq"/></svg><span id="sortLbl"></span></button>
+          <button type="button" class="tbtn mob-tool" id="albumsBtn" title="آلبوم‌ها"><svg class="i"><use href="#i-music"/></svg><span>آلبوم‌ها</span></button>
           <button type="button" class="tbtn mob-tool" id="viewBtn" title="نمای لیست"><svg class="i"><use href="#i-music"/></svg></button>
           <select id="sort" title="مرتب‌سازی">
             <option value="path">ترتیب پوشه</option>
@@ -99,6 +100,7 @@
         </div>
         <div id="filterChip" class="filter-chip" hidden></div>
         <div data-no-i18n id="list" class="list"></div>
+        <div data-no-i18n id="albumView" class="al-view" hidden></div>
         <div id="empty" class="empty" hidden>
           <div class="empty-ic"><svg class="i"><use href="#i-folder"/></svg></div>
           <h3>هنوز آهنگی اضافه نشده</h3>
@@ -704,7 +706,7 @@
   // Scripts are loaded from here so that a newer, signed UI downloaded earlier (uiupdate.js) can take the place of the bundled
   // one: its markup, styles and scripts replace the ones of this page. Three starts in a row that never reach the end of app.js,
   // or one that stays dead for 12 s, throw the downloaded UI away again (back to the bundled one).
-  var FILES=['early.js','i18n.js','app.js','stats.js','features.js','updater.js','uiupdate.js','zoneedit.js','lyrics.js','mobile.js','native-media.js','spotify.js','onboarding.js','backup.js'];
+  var FILES=['early.js','i18n.js','app.js','stats.js','features.js','albums.js','updater.js','uiupdate.js','zoneedit.js','lyrics.js','mobile.js','native-media.js','spotify.js','onboarding.js','backup.js'];
   var ls=null,o=null;
   try{ls=window.localStorage;}catch(e){}
   function drop(){try{ls.removeItem('zp.ui.doc');ls.removeItem('zp.ui.meta');ls.setItem('zp.ui.n','0');}catch(e){}}

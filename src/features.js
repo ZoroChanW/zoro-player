@@ -612,6 +612,7 @@ function playlistSub(paths) {
   items.push({ label: T('+ پلی‌لیست جدید…'), act: () => { newPlaylistDialog(paths); } });
   return items;
 }
+Z.trackMenuFor = (idxs, opts) => trackMenu(idxs, opts); Z.showMenuAt = (x, y, items) => showMenu(x, y, items);
 function trackMenu(idxs, opts = {}) {
   const many = idxs.length > 1, paths = idxs.map(i => st.lib[i].path), i0 = idxs[0], t = st.lib[i0];
   const items = [
