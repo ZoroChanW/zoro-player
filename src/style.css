@@ -1129,3 +1129,7 @@ html.mobile.m-float .sheet .sheet-body.q-body { padding-bottom: 0; }
 /* floating mode: the pages sit under the bottom bars, so the bars must stay on top to be tappable */
 html.mobile.m-float .sheet { z-index: 50; }
 html.mobile.m-float #queueSheet { z-index: 50; }
+/* classic mode: the queue sheet used `inset:0` (id selector) so it ran under the bottom bars and showed through them; stop it above the bars like the other pages */
+html.mobile:not(.m-float) #queueSheet { bottom: calc(var(--nav-h) + var(--bot)); }
+html.mobile.has-track:not(.m-float) #queueSheet { bottom: calc(var(--nav-h) + var(--mini-h) + var(--bot)); }
+html.mobile.has-track[data-view="now"]:not(.m-float) #queueSheet { bottom: 0; }
