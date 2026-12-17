@@ -151,6 +151,7 @@ const EN_RAW = {
   'سبک نوارهای پایین': 'Bottom bar style',
   'شناور و گرد': 'Floating',
   'استاندارد': 'Standard',
+  'حالت شیشه‌ای: تاری پشت نوارها (۰ = خاموش)': 'Glass mode: blur behind bars (0 = off)',
   'تمام': 'Done',
   'نوشته‌ها': 'Text',
   'ویژوالایزر': 'Visualizer',

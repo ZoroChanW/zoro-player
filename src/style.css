@@ -1133,3 +1133,5 @@ html.mobile.m-float #queueSheet { z-index: 50; }
 html.mobile:not(.m-float) #queueSheet { bottom: calc(var(--nav-h) + var(--bot)); }
 html.mobile.has-track:not(.m-float) #queueSheet { bottom: calc(var(--nav-h) + var(--mini-h) + var(--bot)); }
 html.mobile.has-track[data-view="now"]:not(.m-float) #queueSheet { bottom: 0; }
+/* glass mode (mobile): frosted blur behind the bottom bars, strength from the m_blur slider */
+html.mobile.m-glass[class] #botnav, html.mobile.m-glass[class] #mini:not([hidden]), html.mobile.m-glass[class].m-float .lib-tools { -webkit-backdrop-filter: blur(var(--m-blur)) saturate(1.3); backdrop-filter: blur(var(--m-blur)) saturate(1.3); }

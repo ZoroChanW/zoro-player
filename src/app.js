@@ -76,7 +76,7 @@ const DEF = {
   gradA: '#0a0a0a', gradB: '#262626', gradAngle: 160, solid: '#0a0a0a', vignette: 0,
   accentMode: 'custom', accent: '#e8e8e8',
   glass: 94, radius: 0, fontScale: 100, fontFamily: 'jetbrains',
-  m_ctl: 'icons', m_prog: 'line', m_now: 'classic', m_inv: true, m_gest: true, m_bars: 'classic', m_pane: 18, m_bar: 82, m_lib: 'list', m_cols: 3, m_pl: 'cards',
+  m_ctl: 'icons', m_prog: 'line', m_now: 'classic', m_inv: true, m_gest: true, m_bars: 'classic', m_pane: 18, m_bar: 82, m_blur: 0, m_lib: 'list', m_cols: 3, m_pl: 'cards',
   vizStyle: 'blocks', vizColor: 'accent', vizBars: 48, vizSens: 1,
   coverShape: 'square', coverSize: 300,
   wg_mini_auto: false, wg_mini_top: false, wg_mini_opacity: 96, wg_mini_scale: 1,
@@ -242,6 +242,8 @@ function applyTheme() {
   root.setProperty('--glass', S.glass / 100);
   root.setProperty('--m-pane', (S.m_pane == null ? 18 : S.m_pane) / 100);
   root.setProperty('--m-bar', (S.m_bar == null ? 82 : S.m_bar) / 100);
+  root.setProperty('--m-blur', (S.m_blur || 0) + 'px');
+  document.documentElement.classList.toggle('m-glass', (S.m_blur || 0) > 0);
   root.setProperty('--radius', S.radius + 'px');
   root.setProperty('--bgblur', S.bgBlur + 'px');
   root.setProperty('--bgbright', S.bgBright / 100);
@@ -1565,7 +1567,7 @@ function closeSheets() { openSheet(null); setTimeout(healList, 0); }
 
 const fmtOut = (k, v) => ({
   vizSens: (+v).toFixed(1) + '×',
-  wg_mini_scale: v + '×', wg_lyrics_scale: v + '×', wg_spectrum_scale: v + '×', wg_wall_fontSize: v + 'px', wg_wall_lines: String(v), wg_wall_bgDim: v + '%', wg_wall_bgBlur: v + 'px', wg_wall_bgAngle: v + '°', wg_wall_ctxScale: v + '%', wg_wall_ctxOpacity: v + '%', wg_wall_ctxBlur: v + 'px', wg_wall_spacing: v + '%', wg_wall_pad: v + '%', wg_wall_coverSize: v + 'px', gradAngle: v + '°', xfade: v + ' s', radius: v + 'px', coverSize: v + 'px',
+  wg_mini_scale: v + '×', wg_lyrics_scale: v + '×', wg_spectrum_scale: v + '×', wg_wall_fontSize: v + 'px', wg_wall_lines: String(v), wg_wall_bgDim: v + '%', wg_wall_bgBlur: v + 'px', wg_wall_bgAngle: v + '°', wg_wall_ctxScale: v + '%', wg_wall_ctxOpacity: v + '%', wg_wall_ctxBlur: v + 'px', wg_wall_spacing: v + '%', wg_wall_pad: v + '%', wg_wall_coverSize: v + 'px', gradAngle: v + '°', xfade: v + ' s', radius: v + 'px', m_blur: v + 'px', coverSize: v + 'px',
 }[k] || (v + '%'));
 function syncSettingsUI() {
   $$('[data-set]').forEach(el => {
