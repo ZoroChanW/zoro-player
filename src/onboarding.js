@@ -90,7 +90,8 @@ const view = {
     ${IS_ANDROID ? `<h3>دکمه‌های پخش</h3>${seg('m_ctl', [['icons', 'فقط آیکون'], ['text', 'نوشته‌ای']])}
     <h3>نوار پیشرفت</h3>${seg('m_prog', [['line', 'ساده'], ['glow', 'خط نوری'], ['wave', 'موجی (ساندکلود)']])}
     <h3>صفحهٔ پخش</h3>${seg('m_now', [['classic', 'کلاسیک'], ['immersive', 'تمام‌صفحه']])}
-    <h3>نمایش آهنگ‌ها در لایبری</h3>${seg('m_lib', [['list', 'لیست'], ['grid', 'مربعی (کاور)'], ['cards', 'کارتی']])}` : ''}
+    <h3>نمایش آهنگ‌ها در لایبری</h3>${seg('m_lib', [['list', 'لیست'], ['grid', 'مربعی (کاور)'], ['cards', 'کارتی']])}
+    <h3>سبک نوارهای پایین</h3>${seg('m_bars', [['classic', 'استاندارد'], ['floating', 'شناور و گرد']])}` : ''}
     <h3>فونت</h3>${seg('fontFamily', [['jetbrains', 'JetBrains Mono'], ['plex', 'IBM Plex Mono'], ['fira', 'Fira Code'], ['space', 'Space Mono'], ['source', 'Source Code Pro'], ['inter', 'Inter'], ['grotesk', 'Space Grotesk']])}
     <h3>نمایشگر موسیقی</h3>
     <div class="seg" data-ob-seg="vizStyle">${VIZ.concat(['off']).map(v => `<button data-v="${v}"${Z.S.vizStyle === v ? ' class="on"' : ''}>${v}</button>`).join('')}</div>`,
