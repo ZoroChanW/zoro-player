@@ -1862,7 +1862,7 @@ function bindUI() {
   // media keys / OS media overlay
   if ('mediaSession' in navigator) {
     const h = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch { /* ignore */ } };
-    h('play', togglePlay); h('pause', togglePlay); h('previoustrack', prev); h('nexttrack', next);
+    h('play', () => { if (audio.paused) togglePlay(); }); h('pause', () => { if (!audio.paused) togglePlay(); }); h('previoustrack', prev); h('nexttrack', next);
   }
 
   // keyboard shortcuts

@@ -77,7 +77,7 @@ class MediaService : Service() {
     private val actionReceiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context?, i: Intent?) {
             when (i?.action) {
-                ACT_TOGGLE -> MediaState.send(if (MediaState.playing) "pause" else "play")
+                ACT_TOGGLE -> MediaState.send("toggle")   // decided by the player that really owns the audio, not by our possibly stale copy of its state
                 ACT_NEXT -> MediaState.send("next")
                 ACT_PREV -> MediaState.send("prev")
                 ACT_FAV -> MediaState.send("fav")

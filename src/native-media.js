@@ -7,9 +7,18 @@ if (!N || !Z) return;
 const { $, st } = Z;
 
 /* commands coming from the notification / lock screen / headset */
+let lastCmd = '', lastCmdAt = 0;
 window.__zpMedia = cmd => {
-  try { window.ZoroNative && ZoroNative.diagLog && ZoroNative.diagLog('js: got ' + cmd + ' (playing=' + document.body.classList.contains('playing') + ', ' + document.visibilityState + ')'); } catch {}
-  const playing = document.body.classList.contains('playing');
+  const a0 = Z.audio;
+  const isPlaying = () => { const a = Z.audio; return !!(a && !a.paused); };   // the real state, not the (possibly stale) body class
+  try { window.ZoroNative && ZoroNative.diagLog && ZoroNative.diagLog('js: got ' + cmd + ' (audioPlaying=' + isPlaying() + ', ' + document.visibilityState + ')'); } catch {}
+  // the same play/pause/toggle can arrive twice (notification + media session + widget): ignore a repeat within 700 ms
+  if (cmd === 'play' || cmd === 'pause' || cmd === 'toggle') {
+    const now = Date.now();
+    if (cmd === lastCmd && now - lastCmdAt < 700) { try { ZoroNative.diagLog('js: duplicate ' + cmd + ' ignored'); } catch {} return; }
+    lastCmd = cmd; lastCmdAt = now;
+  }
+  const playing = isPlaying();
   if (cmd === 'play') { if (!playing) $('#btnPlay').click(); }
   else if (cmd === 'pause') { if (playing) $('#btnPlay').click(); }
   else if (cmd === 'fav') { const t = st.lib[st.cur]; if (t) { Z.stats.toggleFav([t.path]); soon(); } }
@@ -37,7 +46,7 @@ function push(force) {
   const t = st.lib[st.cur];
   if (!t) return;
   const a = Z.audio;
-  const playing = document.body.classList.contains('playing');
+  const playing = !!(a && !a.paused);
   if (t.path !== lastPath) { lastPath = t.path; sentCover = false; N.clearCover(); }
   let cv = '';
   if (!sentCover) { cv = coverB64(); if (cv) sentCover = true; }
@@ -136,8 +145,9 @@ if (N.nativeState) {
     clearInterval(iv);
     try {
       const o = JSON.parse(ns), i = st.lib.findIndex(t => t.path === o.path);
+      try { N.nativeRelease(); } catch {}   // stop the native player first, so the two never play at the same time
       if (i >= 0) await Z.playIndex(i, { autoplay: !!o.playing, startAt: (o.pos || 0) / 1000, rebuild: true });
-    } catch (e) { dlog('handover failed: ' + e); }
+    } catch (e) { dlog('handover failed: ' + e); try { N.nativeRelease(); } catch {} }
     try { N.nativeRelease(); } catch {}
     lastQSig = ''; syncQueue();
     dlog('handover from native player done');
@@ -155,11 +165,24 @@ if (N.hasPending) {
   }, 400);
 }
 
+/* play / pause must reach the widget and the notification at once (the 150 ms timer is throttled while the app is in the background, which left the widget showing "playing" for a paused song) */
+{
+  const EV = ['play', 'playing', 'pause', 'ended'];
+  const hook = el => { if (!el || el.__zpnm) return; el.__zpnm = 1; EV.forEach(ev => el.addEventListener(ev, () => { try { push(); } catch {} })); };
+  try { (Z.players || []).forEach(p => p && p.el && hook(p.el)); } catch {}
+  hook(Z.audio);
+  let lastSent = '';
+  setInterval(() => {                       // heartbeat: if the widget could be out of step with the audio, correct it
+    const a = Z.audio; if (!a) return;
+    const k = (!a.paused) + '|' + st.cur;
+    if (k !== lastSent) { lastSent = k; try { push(); } catch {} }
+  }, 2000);
+}
 document.addEventListener('zp:track', soon);
 document.addEventListener('zp:stats', soon);
 document.addEventListener('seeked', soon, true);
 document.addEventListener('durationchange', soon, true);
-new MutationObserver(soon).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+new MutationObserver(() => { try { push(); } catch {} soon(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 if ($('#coverImg')) new MutationObserver(() => { sentCover = false; soon(); }).observe($('#coverImg'), { attributes: true, attributeFilter: ['src', 'hidden'] });
 $('#coverImg') && $('#coverImg').addEventListener('load', () => { sentCover = false; soon(); });
 })();
