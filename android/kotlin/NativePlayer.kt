@@ -27,6 +27,13 @@ object QueueStore {
         }.filter { it.path.isNotEmpty() }
     } catch (_: Exception) { emptyList() }
 
+    fun toJson(items: List<QItem>): String {
+        val a = JSONArray()
+        for (i in items) a.put(JSONObject().put("p", i.path).put("t", i.title).put("a", i.artist).put("al", i.album).put("d", i.durMs))
+        return a.toString()
+    }
+    fun saveRepeat(c: Context, repeat: String) { prefs(c).edit().putString("repeat", repeat).apply() }
+
     fun save(c: Context, json: String, index: Int, repeat: String) {
         prefs(c).edit().putString("items", json).putInt("index", index).putString("repeat", repeat).apply()
     }
@@ -53,6 +60,7 @@ object QueueStore {
         MediaState.qIndex = p.getInt("index", 0).coerceIn(0, items.size - 1)
         MediaState.repeat = p.getString("repeat", "off") ?: "off"
         MediaState.posMs = p.getLong("pos", 0)
+        MediaState.shuffle = c.getSharedPreferences("zoro_widget", Context.MODE_PRIVATE).getBoolean("shuf", false)
         return true
     }
 }
@@ -253,9 +261,39 @@ object NativePlayer {
             cmd == "next" -> next(c, false)
             cmd == "prev" -> prev(c)
             cmd == "close" -> close(c)
+            cmd == "repeat" -> cycleRepeat(c)
+            cmd == "shuffle" -> toggleShuffle(c)
             cmd.startsWith("seek:") -> { try { p?.seekTo(cmd.substring(5).toInt()) } catch (_: Exception) {}; refresh() }
             else -> Diag.log("native: ignored $cmd")
         }
+    }
+
+    /** widget "repeat" button: off → all → one → off */
+    fun cycleRepeat(c: Context) {
+        MediaState.repeat = when (MediaState.repeat) { "off" -> "all"; "all" -> "one"; else -> "off" }
+        QueueStore.saveRepeat(c, MediaState.repeat)
+        WidgetUi.modes(c, MediaState.shuffle, MediaState.repeat)
+    }
+
+    private var originalOrder: List<QItem>? = null
+    /** widget "shuffle" button: the current track stays, the rest of the queue is shuffled; pressing again restores the order */
+    fun toggleShuffle(c: Context) {
+        val q = MediaState.queue
+        val cur = q.getOrNull(MediaState.qIndex)
+        if (cur != null) {
+            if (!MediaState.shuffle) {
+                originalOrder = q
+                MediaState.queue = listOf(cur) + q.filter { it !== cur }.shuffled()
+                MediaState.qIndex = 0
+            } else {
+                val o = originalOrder
+                if (o != null) { val i = o.indexOf(cur); if (i >= 0) { MediaState.queue = o; MediaState.qIndex = i } }
+                originalOrder = null
+            }
+            QueueStore.save(c, QueueStore.toJson(MediaState.queue), MediaState.qIndex, MediaState.repeat)
+        }
+        MediaState.shuffle = !MediaState.shuffle
+        WidgetUi.modes(c, MediaState.shuffle, MediaState.repeat)
     }
 
     /** Called when the app's window goes away while music plays: carry on from where the web UI stopped. */
@@ -275,6 +313,8 @@ object NativePlayer {
             "play", "toggle" -> open(c, i, MediaState.posMs, true)
             "next" -> open(c, (i + 1) % q.size, 0, true)
             "prev" -> open(c, if (i - 1 < 0) q.size - 1 else i - 1, 0, true)
+            "repeat" -> cycleRepeat(c)
+            "shuffle" -> toggleShuffle(c)
             else -> return false
         }
         return true

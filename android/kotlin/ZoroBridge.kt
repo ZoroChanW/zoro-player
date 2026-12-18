@@ -257,6 +257,13 @@ class ZoroBridge(private val ctx: Context) {
     @JavascriptInterface
     fun setWidgetLyric(prev: String, cur: String, next: String) { WidgetUi.lyric(ctx, prev, cur, next) }
 
+    /** shuffle on/off and repeat mode ("off" | "all" | "one") of the web player, for the big widget */
+    @JavascriptInterface
+    fun setWidgetModes(shuffle: Boolean, repeat: String) {
+        if (!MediaState.nativeMode) { MediaState.shuffle = shuffle; MediaState.repeat = repeat }
+        WidgetUi.modes(ctx, shuffle, repeat)
+    }
+
     @JavascriptInterface
     fun setWidgetStyle(theme: String, opacity: Int) { WidgetUi.style(ctx, theme, opacity) }
 

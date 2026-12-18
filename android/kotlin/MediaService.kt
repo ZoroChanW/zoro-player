@@ -40,6 +40,7 @@ object MediaState {
     @Volatile var queue: List<QItem> = emptyList()
     @Volatile var qIndex = 0
     @Volatile var repeat = "off"
+    @Volatile var shuffle = false
     /** true while the native player (not the web UI) owns playback */
     @Volatile var nativeMode = false
     @Volatile var posAt = 0L

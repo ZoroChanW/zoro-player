@@ -24,6 +24,8 @@ window.__zpMedia = cmd => {
   else if (cmd === 'fav') { const t = st.lib[st.cur]; if (t) { Z.stats.toggleFav([t.path]); soon(); } }
   else if (cmd === 'close') { if (playing) $('#btnPlay').click(); N.stopMedia(); }
   else if (cmd === 'toggle') $('#btnPlay').click();
+  else if (cmd === 'shuffle') { const b = $('#btnShuffle'); if (b) b.click(); }
+  else if (cmd === 'repeat') { const b = $('#btnRepeat'); if (b) b.click(); }
   else if (cmd === 'next') $('#btnNext').click();
   else if (cmd === 'prev') $('#btnPrev').click();
   else if (cmd.startsWith('seek:')) { const a = Z.audio; if (a) a.currentTime = (+cmd.slice(5)) / 1000; }
@@ -53,6 +55,7 @@ function push(force) {
   const dur = a && isFinite(a.duration) ? a.duration : (t.duration || 0);
   N.updateMedia(t.title || $('#npTitle').textContent || '', t.artist || '', playing,
     Math.round(((a && a.currentTime) || 0) * 1000), Math.round(dur * 1000), cv, !!(Z.stats && Z.stats.fav(t.path)));
+  try { N.setWidgetModes && N.setWidgetModes(!!st.shuffle, st.repeat || 'off'); } catch {}
 }
 /* mirror the play queue (a window around the current track, in play order) so the native player can carry on when the app is closed */
 let lastQSig = '';
@@ -171,10 +174,11 @@ if (N.hasPending) {
   const hook = el => { if (!el || el.__zpnm) return; el.__zpnm = 1; EV.forEach(ev => el.addEventListener(ev, () => { try { push(); } catch {} })); };
   try { (Z.players || []).forEach(p => p && p.el && hook(p.el)); } catch {}
   hook(Z.audio);
+  ['#btnShuffle', '#btnRepeat'].forEach(sel => { const b = $(sel); if (b) b.addEventListener('click', () => setTimeout(() => { try { push(); } catch {} }, 0)); });
   let lastSent = '';
   setInterval(() => {                       // heartbeat: if the widget could be out of step with the audio, correct it
     const a = Z.audio; if (!a) return;
-    const k = (!a.paused) + '|' + st.cur;
+    const k = (!a.paused) + '|' + st.cur + '|' + st.shuffle + '|' + st.repeat;
     if (k !== lastSent) { lastSent = k; try { push(); } catch {} }
   }, 2000);
 }

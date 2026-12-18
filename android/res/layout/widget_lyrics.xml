@@ -25,12 +25,16 @@
       </LinearLayout>
       <FrameLayout android:id="@+id/w_fav" android:layout_width="40dp" android:layout_height="40dp"><ImageView android:id="@+id/w_fav_i" android:layout_width="match_parent" android:layout_height="match_parent" android:padding="9dp" android:src="@drawable/ic_w_heart" /></FrameLayout>
     </LinearLayout>
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center" android:paddingTop="8dp">
-      <FrameLayout android:id="@+id/w_prev" android:layout_width="46dp" android:layout_height="46dp"><ImageView android:id="@+id/w_prev_i" android:layout_width="match_parent" android:layout_height="match_parent" android:padding="10dp" android:src="@drawable/ic_w_prev" /></FrameLayout>
-      <FrameLayout android:layout_width="28dp" android:layout_height="1dp" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingTop="8dp">
+      <FrameLayout android:id="@+id/w_shuf" android:layout_width="40dp" android:layout_height="40dp"><ImageView android:id="@+id/w_shuf_i" android:layout_width="match_parent" android:layout_height="match_parent" android:padding="9dp" android:src="@drawable/ic_w_shuffle" /></FrameLayout>
+      <FrameLayout android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+      <FrameLayout android:id="@+id/w_prev" android:layout_width="44dp" android:layout_height="44dp"><ImageView android:id="@+id/w_prev_i" android:layout_width="match_parent" android:layout_height="match_parent" android:padding="10dp" android:src="@drawable/ic_w_prev" /></FrameLayout>
+      <FrameLayout android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
       <FrameLayout android:id="@+id/w_play" android:layout_width="56dp" android:layout_height="56dp"><ImageView android:id="@+id/w_play_bg" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/widget_circle" /><ImageView android:id="@+id/w_play_i" android:layout_width="match_parent" android:layout_height="match_parent" android:padding="14dp" android:src="@drawable/ic_w_play" /></FrameLayout>
-      <FrameLayout android:layout_width="28dp" android:layout_height="1dp" />
-      <FrameLayout android:id="@+id/w_next" android:layout_width="46dp" android:layout_height="46dp"><ImageView android:id="@+id/w_next_i" android:layout_width="match_parent" android:layout_height="match_parent" android:padding="10dp" android:src="@drawable/ic_w_next" /></FrameLayout>
+      <FrameLayout android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+      <FrameLayout android:id="@+id/w_next" android:layout_width="44dp" android:layout_height="44dp"><ImageView android:id="@+id/w_next_i" android:layout_width="match_parent" android:layout_height="match_parent" android:padding="10dp" android:src="@drawable/ic_w_next" /></FrameLayout>
+      <FrameLayout android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+      <FrameLayout android:id="@+id/w_rep" android:layout_width="40dp" android:layout_height="40dp"><ImageView android:id="@+id/w_rep_i" android:layout_width="match_parent" android:layout_height="match_parent" android:padding="9dp" android:src="@drawable/ic_w_repeat" /></FrameLayout>
     </LinearLayout>
   </LinearLayout>
 </FrameLayout>
