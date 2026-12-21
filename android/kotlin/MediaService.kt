@@ -185,6 +185,10 @@ class MediaService : Service() {
     override fun onTaskRemoved(rootIntent: Intent?) {
         // the app was swiped away: if the web UI was still the one playing, hand the music to the native player (idempotent)
         Diag.log("service onTaskRemoved (playing=${MediaState.playing}, native=${MediaState.nativeMode}, queue=${MediaState.queue.size})")
+        // pressing a widget button starts a tiny invisible activity in a task of its own; when that one is removed Android reports it here too.
+        // The real app window is still open then (the web UI keeps playing), so taking over would play every song twice.
+        val a = MediaState.activity
+        if (a != null && !a.isFinishing) { Diag.log("service onTaskRemoved ignored: the app window is still open"); return }
         NativePlayer.takeOver(this)
     }
 
