@@ -68,6 +68,7 @@ if ($('#coverImg')) mo.observe($('#coverImg'), { attributes: true, attributeFilt
 document.addEventListener('zp:track', syncMini);
 document.addEventListener('zp:lib', syncMini);
 setInterval(() => {
+  if (document.hidden) return;
   const a = Z.audio; if (!a) return;
   const d = a.duration, pct = d > 0 ? Math.min(100, a.currentTime / d * 100) : 0; $('#miniBar').style.width = pct + '%';
   const rg = $('#miniRing'); if (rg) rg.style.strokeDashoffset = String(100 - pct);
@@ -117,7 +118,7 @@ $('#miniPrev').addEventListener('click', () => $('#btnPrev').click());
       g.fillRect(x, (Hh - hh) / 2, 2.4, hh);
     }
   }
-  setInterval(() => drawWave(false), 250);
+  setInterval(() => { if (!document.hidden) drawWave(false); }, 250);
   seek.addEventListener('input', () => drawWave(false));
   document.addEventListener('zp:track', () => { lastP = -1; setTimeout(() => drawWave(true), 60); });
   new MutationObserver(() => drawWave(true)).observe(root, { attributes: true, attributeFilter: ['data-m-prog', 'data-view'] });

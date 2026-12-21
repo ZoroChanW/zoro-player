@@ -180,7 +180,7 @@ if (N.hasPending) {
     const a = Z.audio; if (!a) return;
     const k = (!a.paused) + '|' + st.cur + '|' + st.shuffle + '|' + st.repeat;
     if (k !== lastSent) { lastSent = k; try { push(); } catch {} }
-  }, 2000);
+  }, 4000);
 }
 document.addEventListener('zp:track', soon);
 document.addEventListener('zp:stats', soon);
@@ -251,5 +251,6 @@ function bars() {
     if (N.setSystemBars2) N.setSystemBars2(hexOf(top), hexOf(bg), lum < 0.5); else N.setSystemBars(hexOf(bg), lum < 0.5);
   } catch { /* ignore */ }
 }
-bars(); setInterval(bars, 1500);
+bars(); setInterval(() => { if (!document.hidden) bars(); }, 1500);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) bars(); });
 })();

@@ -1012,7 +1012,16 @@ function xfTick() {
   const xs = Math.min(xs0, dur / 3), rem = (dur - audio.currentTime) / (audio.playbackRate || 1);
   if (rem <= (xs > 0 ? xs : 0.05)) transition(xs);
 }
-setInterval(xfTick, 40);
+/* the crossfade / gapless check needs 25 ticks a second only in the last seconds of a track; the rest of the time once a second is plenty */
+(function xfLoop() {
+  try { xfTick(); } catch {}
+  let fast = false;
+  try {
+    const d = audio && !audio.paused ? curDur() : 0;
+    fast = !!(xf.active || (d > 0 && (d - audio.currentTime) / (audio.playbackRate || 1) < (+S.xfade || 0) + 4));
+  } catch {}
+  setTimeout(xfLoop, fast ? 40 : 1000);
+})();
 
 const playFrom = (i, base) => playIndex(i, { rebuild: true, base });
 
@@ -1921,10 +1930,15 @@ function bindUI() {
   });
 
   // remember position
+  let lastSaved = '';
   setInterval(() => {
     const t = st.lib[st.cur];
-    if (t && audio.src) store.set('last', { path: t.path, t: audio.currentTime || 0, at: Date.now() });
-  }, 3000);
+    if (!t || !audio.src) return;
+    const k = t.path + '|' + Math.floor(audio.currentTime || 0);
+    if (audio.paused && k === lastSaved) return;          // nothing changed: no need to write again
+    lastSaved = k;
+    store.set('last', { path: t.path, t: audio.currentTime || 0, at: Date.now() });
+  }, 5000);
   window.addEventListener('beforeunload', () => {
     const t = st.lib[st.cur];
     if (t) store.set('last', { path: t.path, t: audio.currentTime || 0, at: Date.now() });
@@ -1941,7 +1955,7 @@ async function init() {
   setVolume(st.vol); setShuffle(st.shuffle); setRepeat(st.repeat);
   applyTheme(); syncSettingsUI(); sizeViz(); drawEQCurve(); loadBgImage();
   $('#btnShuffle').classList.toggle('on', st.shuffle);
-  updateStatus(); setInterval(updateStatus, 20000);
+  updateStatus(); setInterval(() => { if (!document.hidden) updateStatus(); }, 20000);
   new ResizeObserver(fitAscii).observe($('#cover'));
   document.addEventListener('pointerdown', e => {          // Hyprland-style focused tile
     const tile = e.target.closest('.tile');

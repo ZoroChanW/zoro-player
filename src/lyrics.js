@@ -62,7 +62,7 @@ function applyLook() {
   const bg = $('#lyBg'); const u = on ? `url("${lowRes(st.coverUrl)}")` : '';
   if (bg && bg.dataset.u !== u) { bg.dataset.u = u; bg.style.backgroundImage = u; }
 }
-setInterval(applyLook, 1000);
+setInterval(() => { if (!document.hidden) applyLook(); }, 1000);
 function setInfo(txt) { const e = $('#lyInfo'); if (e) e.textContent = txt || ''; }
 function emitLy(p, c, n) { document.dispatchEvent(new CustomEvent('zp:lyricline', { detail: { prev: p || '', cur: c || '', next: n || '' } })); }
 function setLine(txt) {
@@ -135,7 +135,7 @@ let raf = 0;
 function loop() { tick(false); raf = requestAnimationFrame(loop); }
 function startLoop() { if (!raf) raf = requestAnimationFrame(loop); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else startLoop(); });
-setInterval(() => { if (document.hidden) tick(false); }, 500);
+setInterval(() => { if (document.hidden && lines.length && Z.audio && !Z.audio.paused) tick(false); }, 1000);
 
 let deb = 0;
 document.addEventListener('zp:track', () => { clearTimeout(deb); deb = setTimeout(() => load(false), 350); setLine(''); emitLy(); });
